@@ -74,20 +74,18 @@ struct ButtonHighlight: View {
     enum Level { case none, hover, active, strong }
 
     let level: Level
-    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         RoundedRectangle(cornerRadius: 11, style: .continuous).fill(.white.opacity(opacity))
     }
 
     private var opacity: Double {
-        let light = switch level {
+        switch level {
         case .none: 0.0
-        case .hover: 0.08
-        case .active: 0.12
-        case .strong: 0.2
+        case .hover: 0.05
+        case .active: 0.06
+        case .strong: 0.11
         }
-        return colorScheme == .dark ? light * 0.5 : light
     }
 }
 
@@ -95,7 +93,6 @@ private struct TaskbarButtonView: View {
     let button: TaskbarButton
     let isDragged: Bool
     let model: TaskbarModel
-    @Environment(\.colorScheme) private var colorScheme
     @State private var isHovered = false
 
     private var iconSize: CGFloat { model.row.iconSize }
@@ -132,20 +129,21 @@ private struct TaskbarButtonView: View {
         return isHovered ? .hover : .none
     }
 
-    /// A long line for the active app, a short one for other open apps, none for a pin that is not open.
+    /// A long line for the active app, a short faint one for other open apps, none for a pin that is not open.
     @ViewBuilder private var indicator: some View {
         if !button.item.windows.isEmpty {
             HStack(spacing: 2) {
-                Capsule().frame(width: (button.item.isActive ? 18 : 6) * scale, height: 3)
-                if button.item.windows.count > 1 { Capsule().frame(width: 4 * scale, height: 3) }
+                if button.item.isActive {
+                    Capsule().frame(width: 18 * scale, height: 3)
+                } else {
+                    Rectangle().frame(width: 8 * scale, height: 3)
+                }
+                if button.item.windows.count > 1 { Rectangle().frame(width: 3 * scale, height: 3) }
             }
-            .foregroundStyle(button.item.isActive ? AnyShapeStyle(.tint) : AnyShapeStyle(dotColor))
+            .foregroundStyle(button.item.isActive ? AnyShapeStyle(.tint) : AnyShapeStyle(.black.opacity(0.35)))
             .padding(.bottom, 1)
         }
     }
-
-    /// A fixed color, because glass fades the system's text colors.
-    private var dotColor: Color { colorScheme == .dark ? .white.opacity(0.8) : .black.opacity(0.7) }
 
     @ViewBuilder private var profileBadge: some View {
         if let initial = button.id.profile?.first {
