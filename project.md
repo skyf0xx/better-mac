@@ -88,7 +88,7 @@ The existing Hammerspoon script (`~/.hammerspoon/init.lua`) is the behavioural r
 | ⌘X / ⌘V for files in Finder and on the desktop | ✅ | Finder can already move with ⌘C then ⌥⌘V. The event tap translates ⌘X and ⌘V into those, except while text is being edited. A cancelled or replaced cut moves nothing |
 | ⌘X / ⌘V in Explorer, and between Explorer and Finder | ✅ | Shared pasteboard file URLs with a "cut" marker |
 | Copy path in Explorer | ✅ | Pasteboard |
-| Three-finger tap opens the path box in a file dialog | 🧪 | macOS has no public global tap gesture, so this reads the trackpad through the private `MultitouchSupport` framework, then sends ⇧⌘G. It acts only in open/save dialogs, since ⇧⌘G means other things elsewhere, and must ignore movement so it coexists with three-finger drag. Fallback: a keyboard shortcut |
+| Three-finger tap opens the path box in a file dialog | 🟡 | macOS has no public global tap gesture, so this reads the trackpad through the private `MultitouchSupport` framework. A tap is exactly three fingers, down and up within 0.4 seconds, without moving, so three-finger drag is unaffected. Accessibility identifies open and save dialogs; anywhere else the tap does nothing. In a dialog it sends ⇧⌘G and fills in the last path from Explorer's "Copy as path" |
 
 ### 5. File explorer
 
@@ -102,6 +102,9 @@ The existing Hammerspoon script (`~/.hammerspoon/init.lua`) is the behavioural r
 | Open in default app, "Open with" | ✅ | `NSWorkspace` |
 | Create, rename, move, copy, delete | ✅ | `copyfile` for progress and cancel, and renames that refuse to overwrite. A copy is written under a hidden name and renamed when complete. A move to another drive removes the original only after that. Deleted and replaced files go to the Trash |
 | Drag-and-drop, context menus | ✅ | AppKit dragging and `NSMenu` |
+| Right-click menu for apps | ✅ | Open, Pin to taskbar, Show package contents, the usual file commands and Properties. Pins are saved in a shared file, and the taskbar reloads it at once |
+| Properties | ✅ | Opens Finder's Get Info window through its system service |
+| Aliases | ✅ | An alias to a folder opens in Explorer, and an alias to an app gets the app's menu |
 | Live updates when files change | ✅ | FSEvents |
 | Search and filter | ✅ | One search box. The current folder narrows while typing, and matching names from its subfolders follow from a direct walk of the disk, which also finds what Spotlight leaves out. `*` and `?` work as wildcards |
 | Previews | ✅ | Quick Look, with Space or the right-click menu |
