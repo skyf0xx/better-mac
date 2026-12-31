@@ -62,6 +62,7 @@ final class TaskbarController {
         screenObserver = NotificationCenter.default.addObserver(
             forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main
         ) { [weak self] _ in MainActor.assumeIsolated { self?.panel?.fitToScreen() } }
+        model.downloads.willOpen = { [weak previews] in previews?.hide() }
         model.bin.start()
         desktopPins.start()
         pins.observe { [weak self] in self?.reloadPins() }
@@ -73,6 +74,7 @@ final class TaskbarController {
         subscription = nil
         pins.stopObserving()
         model.bin.stop()
+        model.downloads.close()
         desktopPins.stop()
         resizeEnd?.cancel()
         if let screenObserver { NotificationCenter.default.removeObserver(screenObserver) }
@@ -101,6 +103,7 @@ final class TaskbarController {
             panel.orderFrontRegardless()
         } else {
             previews?.hide()
+            model.downloads.close()
             endDrag()
             panel.orderOut(nil)
         }
@@ -173,6 +176,8 @@ final class TaskbarController {
     private func applySize() {
         previews?.hide()
         previews?.barHeight = model.size.barHeight
+        model.downloads.close()
+        model.downloads.barHeight = model.size.barHeight
         Displays.taskbarHeight = model.size.barHeight - TaskbarPanel.windowOverlap
         panel?.fitToScreen()
     }
@@ -226,7 +231,7 @@ final class TaskbarController {
     }
 
     private func hovered(_ id: TaskbarItemID?) {
-        guard model.drag == nil else { return }
+        guard model.drag == nil, !model.downloads.isOpen else { return }
         guard let item = list.items.first(where: { $0.id == id }), !item.windows.isEmpty else {
             previews?.pointerLeft()
             return
