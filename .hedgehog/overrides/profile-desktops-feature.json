@@ -1,0 +1,7 @@
+{
+  "task": "PROFILE-DESKTOPS-FEATURE",
+  "scope_add": [
+    "Resources/**"
+  ],
+  "reason": "the release that carries profile pins needs a new version"
+}
