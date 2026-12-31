@@ -4,9 +4,7 @@
 
 An enhanced Dock, Explorer and window controls for your Mac.
 
-Free and open source. A Windows-style taskbar, window snapping, a window switcher, file cut and paste and a file manager, in one app.
-
-**[Download](https://github.com/skyf0xx/better-mac/releases/latest/download/Better-Mac.dmg)** · [Website](https://skyf0xx.github.io/better-mac/) · Needs macOS 27 and Apple Silicon
+**[Download](https://skyf0xx.github.io/better-mac/#install)**
 
 <table>
 <tr>
@@ -36,26 +34,15 @@ Free and open source. A Windows-style taskbar, window snapping, a window switche
 - <kbd>⌘</kbd> <kbd>X</kbd> then <kbd>⌘</kbd> <kbd>V</kbd> to cut and paste a file
 
 **Files**
-- An enhanced Mac Explorer to manage your files, a Finder alternative with tabs, split view and a navigation pane
+- An enhanced Mac Explorer to manage your files
 - Adjustable text size
 
 **Dock**
-- An enhanced Mac Dock to manage your apps, with a taskbar across the bottom of the screen
-- Hover over an app to preview its windows, and rest on a preview to see the window at full size
-- Click an app’s icon to minimise its window, and again to bring it back
+- An enhanced Mac Dock to manage your apps
+- Hover over an app to preview its windows
+- Click an app’s icon to toggle its window
 
 For settings, right-click an empty part of the taskbar.
-
-## If macOS blocks it
-
-macOS shows a warning the first time, because Better Mac is not registered with Apple.
-
-1. Open Better Mac. When macOS says it was not opened, click **Done**.
-2. Open **System Settings**, then **Privacy & Security**.
-3. Scroll down to the message about Better Mac and click **Open Anyway**.
-4. Confirm with your password or Touch ID, then click **Install**.
-
-You only need to do this once.
 
 ## Build it yourself
 
