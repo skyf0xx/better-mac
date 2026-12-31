@@ -1,0 +1,9 @@
+{
+  "id": "windows-remember",
+  "goal": "Window sizes from before a maximise or snap survive a restart of Better Mac",
+  "outcome": "After Better Mac restarts, restoring a maximised or snapped window that has not moved gives back its earlier size",
+  "priority": 100,
+  "requirements": [],
+  "depends_on": [],
+  "extends": "windows"
+}

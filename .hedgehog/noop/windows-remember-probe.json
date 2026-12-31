@@ -1,0 +1,6 @@
+{
+  "task": "WINDOWS-REMEMBER-PROBE",
+  "commit_message": "test(windows-remember): probe macOS behaviour",
+  "verified_at": "2026-12-31T20:47:06.693Z",
+  "verify_ran": false
+}
