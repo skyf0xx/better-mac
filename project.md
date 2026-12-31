@@ -100,7 +100,7 @@ The existing Hammerspoon script (`~/.hammerspoon/init.lua`) is the behavioural r
 | Address bar, back, forward, up, refresh | ✅ | A click on a folder goes there, its arrow lists the folders inside, and the empty part takes a typed path. Each pane has its own history |
 | Tabs, multiple windows, split pane | ✅ | Every pane is the same self-contained browser component |
 | Open in default app, "Open with" | ✅ | `NSWorkspace` |
-| Create, rename, move, copy, delete | ✅ | `FileManager`; `copyfile` for progress and cancel. Delete goes to the Trash |
+| Create, rename, move, copy, delete | ✅ | `copyfile` for progress and cancel, and renames that refuse to overwrite. A copy is written under a hidden name and renamed when complete. A move to another drive removes the original only after that. Deleted and replaced files go to the Trash |
 | Drag-and-drop, context menus | ✅ | AppKit dragging and `NSMenu` |
 | Live updates when files change | ✅ | FSEvents |
 | Search and filter | ✅ | Filter the current folder instantly; Spotlight (`NSMetadataQuery`) for deeper searches |
@@ -134,6 +134,8 @@ Denied access, disconnected drives, read-only locations and failed operations sh
 - **Displays:** the taskbar appears on the main display only.
 - **Snapping:** drag a window to the left or right edge for a half, a corner for a quarter, or the top edge to maximise. There are no snapping shortcuts.
 - **Explorer look:** follows Windows 11's File Explorer: tabs in the title bar, the address bar, the command bar, the navigation pane, yellow folders, pale blue selection, Windows column names, file types and sizes in KB, and a status bar. The look is fixed, with no appearance options.
+- **Name clashes:** folders with the same name are joined. For files, one question covers all of them: replace, skip or keep both.
+- **Dropping files:** moves on the same drive and copies to another drive. Option copies, Command moves.
 - **Explorer keys:** Return opens the item; F2 renames it.
 - **Explorer start:** reopens at the last folder and view.
 - **Three-finger tap:** in a file dialog, opens the path box with the last copied path filled in; the user presses Return.
