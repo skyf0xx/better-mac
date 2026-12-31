@@ -39,6 +39,54 @@ struct FolderContentEvents {
     var dragOver: (any NSDraggingInfo, FolderItem?) -> NSDragOperation = { _, _ in [] }
     var drop: (any NSDraggingInfo, FolderItem?) -> Bool = { _, _ in false }
     var canDrag: () -> Bool = { true }
+    /// A slow second click on the name of the selected item.
+    var rename: () -> Void = {}
+}
+
+/// Renames after a click on the name of the item that was already selected, as in Windows. It waits out the double-click
+/// time first, because a double click opens the item.
+@MainActor
+final class SlowClick {
+    private var waiting: Task<Void, Never>?
+    private weak var keyWindow: NSWindow?
+    /// When the window took the keyboard, on the same clock as events.
+    private var keySince: TimeInterval = 0
+    private var observer: (any NSObjectProtocol)?
+
+    init() {
+        observer = NotificationCenter.default.addObserver(forName: NSWindow.didBecomeKeyNotification, object: nil, queue: .main) { [weak self] note in
+            let window = note.object as? NSWindow
+            MainActor.assumeIsolated {
+                self?.keyWindow = window
+                self?.keySince = ProcessInfo.processInfo.systemUptime
+            }
+        }
+    }
+
+    isolated deinit {
+        observer.map(NotificationCenter.default.removeObserver)
+        waiting?.cancel()
+    }
+
+    /// Call for a press on the name of the only selected item. `view` is the list that shows it.
+    func press(_ event: NSEvent, in view: NSView, isStillSelected: @escaping () -> Bool, rename: @escaping () -> Void) {
+        cancel()
+        guard let window = view.window, window.isKeyWindow, window.firstResponder === view, event.clickCount == 1,
+              event.modifierFlags.isDisjoint(with: [.command, .shift, .control, .option]) else { return }
+        // The click that brings the window forward only does that.
+        guard window !== keyWindow || event.timestamp > keySince else { return }
+        waiting = Task { [weak view] in
+            try? await Task.sleep(for: .seconds(NSEvent.doubleClickInterval))
+            guard !Task.isCancelled, NSEvent.pressedMouseButtons == 0, let view, let window = view.window,
+                  window.isKeyWindow, window.firstResponder === view, isStillSelected() else { return }
+            rename()
+        }
+    }
+
+    func cancel() {
+        waiting?.cancel()
+        waiting = nil
+    }
 }
 
 enum ExplorerFormat {

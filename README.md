@@ -23,6 +23,7 @@ An enhanced Dock, Explorer and window controls for your Mac.
 
 **Dock**
 - An enhanced Mac Dock to manage your apps
+- Click an app’s icon to minimise its window, and again to bring it back
 
 For settings, right-click an empty part of the taskbar.
 

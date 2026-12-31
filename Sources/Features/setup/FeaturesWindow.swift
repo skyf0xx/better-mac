@@ -39,6 +39,7 @@ private struct FeaturesView: View {
             }
             FeatureGroup("Dock") {
                 FeatureRow("An enhanced Mac Dock to manage your apps") { Symbol("dock.rectangle") }
+                FeatureRow("Click an app’s icon to minimise its window, and again to bring it back") { Symbol("macwindow") }
             }
             HStack {
                 Spacer()

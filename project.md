@@ -53,6 +53,7 @@ The private functions named below exist on macOS 27.0.1, but their behaviour is 
 | Rearrange buttons by dragging | ✅ | Handled in the bar's own view. The other buttons slide aside, without motion when Reduce Motion is on. The order of the pins is saved |
 | Adjustable size | ✅ | Right-click on empty taskbar space for three sizes and a slider. When the buttons do not fit the display, they shrink. Maximised and snapped windows are moved to the new height through Accessibility and keep the size they restore to |
 | Recycle Bin | ✅ | The macOS Trash, at the right end. Its folder's link count says whether it is empty, which needs no permission. Finder empties it, on every drive, after macOS asks once to allow that |
+| Downloads | ✅ | A button left of the Recycle Bin. It lists the five items that arrived last, leaving out unfinished ones, with a link that opens the folder in Explorer. Rows open, drag out, and have a right-click menu |
 | Running apps and active indicator | ✅ | `NSWorkspace` notifications plus Accessibility focus events |
 | Click to activate, minimise or restore | ✅ | Accessibility: raise the window, set `AXMinimized` |
 | Apps with several windows | 🟡 | Accessibility lists windows on the current Space; those on other Spaces need private calls |
@@ -150,7 +151,7 @@ Denied access, disconnected drives, read-only locations and failed operations sh
 - **Finder:** can be pinned like any app. When it is not pinned, it has a button only while a Finder window is open.
 - **Red button:** quits any app when its last window closes. Finder only closes the window. Other exceptions are added by the user from the app's right-click menu in the taskbar, or from the settings menu.
 - **Shortcuts:** fixed, not configurable.
-- **Quitting from the taskbar:** the right-click menu has Quit. The close button on a preview works like the red button, so closing the last window quits the app.
+- **Quitting from the taskbar:** the right-click menu has Quit. For Finder, which macOS always keeps running, Quit closes all its windows. The close button on a preview works like the red button, so closing the last window quits the app.
 - **Bottom edge:** maximised and snapped windows reach 6 points under the taskbar, which stops the resize pointer appearing along the boundary.
 - **Taskbar extras:** no clock or status icons; the macOS menu bar has them.
 - **Displays:** the taskbar appears on the main display only.
@@ -158,7 +159,7 @@ Denied access, disconnected drives, read-only locations and failed operations sh
 - **Explorer look:** follows Windows 11's File Explorer: tabs in the title bar, the address bar, the command bar, the navigation pane, yellow folders, pale blue selection, Windows column names, file types and sizes in KB, and a status bar. The look is fixed, with no appearance options.
 - **Name clashes:** folders with the same name are joined. For files, one question covers all of them: replace, skip or keep both.
 - **Dropping files:** moves on the same drive and copies to another drive. Option copies, Command moves.
-- **Explorer keys:** Return opens the item; F2 renames it.
+- **Explorer keys:** Return opens the item; F2 renames it, as does a slow second click on the name.
 - **Explorer start:** reopens at the last folder and view.
 - **Three-finger tap:** in a file dialog, opens the path box with the last copied path filled in; the user presses Return.
 - **Name:** Better Mac. Explorer keeps its own name. Bundle identifiers and the settings folder still say "macdesktop", because permissions and settings follow them.

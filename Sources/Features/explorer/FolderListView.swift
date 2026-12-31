@@ -65,7 +65,10 @@ final class FolderListView: NSObject, FolderContent, NSTableViewDataSource, NSTa
         self.items = items
         table.sortDescriptors = [NSSortDescriptor(key: sort.key.rawValue, ascending: sort.isAscending)]
         // Rebuilding the rows between two clicks would lose the double click.
-        if !isSame { table.reloadData() }
+        if !isSame {
+            table.slowClick.cancel()
+            table.reloadData()
+        }
         isUpdating = false
     }
 
@@ -179,6 +182,10 @@ final class FolderListView: NSObject, FolderContent, NSTableViewDataSource, NSTa
 
     // MARK: Dragging
 
+    func tableView(_ tableView: NSTableView, draggingSession session: NSDraggingSession, willBeginAt screenPoint: NSPoint, forRowIndexes rowIndexes: IndexSet) {
+        table.slowClick.cancel()
+    }
+
     func tableView(_ tableView: NSTableView, pasteboardWriterForRow row: Int) -> (any NSPasteboardWriting)? {
         events.canDrag() ? items[row].url as NSURL : nil
     }
@@ -246,8 +253,29 @@ final class FolderListView: NSObject, FolderContent, NSTableViewDataSource, NSTa
 
     private final class Table: NSTableView {
         var events = FolderContentEvents()
+        let slowClick = SlowClick()
+
+        override func mouseDown(with event: NSEvent) {
+            slowClick.cancel()
+            let row = row(at: convert(event.locationInWindow, from: nil))
+            if row >= 0, selectedRowIndexes == [row], isOnName(event, row: row) {
+                slowClick.press(event, in: self, isStillSelected: { [weak self] in self?.selectedRowIndexes == [row] }, rename: events.rename)
+            }
+            super.mouseDown(with: event)
+        }
+
+        /// The name's own text, not the rest of its wide column.
+        private func isOnName(_ event: NSEvent, row: Int) -> Bool {
+            let column = column(withIdentifier: NSUserInterfaceItemIdentifier(FolderSort.Key.name.rawValue))
+            guard column >= 0, let label = (view(atColumn: column, row: row, makeIfNecessary: false) as? NSTableCellView)?.textField
+            else { return false }
+            var text = label.bounds
+            text.size.width = min(text.width, label.intrinsicContentSize.width)
+            return text.contains(label.convert(event.locationInWindow, from: nil))
+        }
 
         override func keyDown(with event: NSEvent) {
+            slowClick.cancel()
             if !events.key(event) { super.keyDown(with: event) }
         }
 
@@ -264,6 +292,7 @@ final class FolderListView: NSObject, FolderContent, NSTableViewDataSource, NSTa
         }
 
         override func menu(for event: NSEvent) -> NSMenu? {
+            slowClick.cancel()
             window?.makeFirstResponder(self)
             let row = row(at: convert(event.locationInWindow, from: nil))
             if row < 0 { deselectAll(nil) } else if !selectedRowIndexes.contains(row) {

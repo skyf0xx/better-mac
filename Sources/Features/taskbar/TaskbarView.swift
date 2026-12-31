@@ -25,8 +25,9 @@ final class TaskbarModel {
     var drag: Drag?
     var width: CGFloat = 0
     let bin = TaskbarBin()
-    /// The right end belongs to the Recycle Bin.
-    var row: TaskbarRow { TaskbarRow(size: size, count: buttons.count, width: width - size.buttonSize.width - Self.endMargin) }
+    let downloads = TaskbarDownloads()
+    /// The right end belongs to Downloads and the Recycle Bin.
+    var row: TaskbarRow { TaskbarRow(size: size, count: buttons.count, width: width - 2 * size.buttonSize.width - Self.endMargin) }
     static let endMargin: CGFloat = 6
 
     @ObservationIgnored var click: (TaskbarItemID) -> Void = { _ in }
@@ -56,7 +57,13 @@ struct TaskbarView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-        .overlay(alignment: .trailing) { TaskbarBinView(bin: model.bin, size: model.size).padding(.trailing, TaskbarModel.endMargin) }
+        .overlay(alignment: .trailing) {
+            HStack(spacing: 0) {
+                TaskbarDownloadsView(downloads: model.downloads, size: model.size)
+                TaskbarBinView(bin: model.bin, size: model.size)
+            }
+            .padding(.trailing, TaskbarModel.endMargin)
+        }
         .overlay(alignment: .top) { Rectangle().fill(.white.opacity(0.35)).frame(height: 0.5) }
         .animation(motion, value: Set(model.buttons.map(\.id)))
     }

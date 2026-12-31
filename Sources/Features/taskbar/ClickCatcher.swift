@@ -25,6 +25,10 @@ struct ClickCatcher: NSViewRepresentable {
     var menuPlace = MenuPlace.leftEdge
     var menu: (() -> NSMenu)?
     var fileDrop: FileTarget?
+    /// The file that dragging this view takes along.
+    var file: URL?
+    /// The file was dropped somewhere that took it.
+    var fileDragged: () -> Void = {}
 
     func makeNSView(context: Context) -> CatcherView { CatcherView() }
 
@@ -33,27 +37,46 @@ struct ClickCatcher: NSViewRepresentable {
         if fileDrop != nil, view.registeredDraggedTypes.isEmpty { view.registerForDraggedTypes(FileDrop.types) }
     }
 
-    final class CatcherView: NSView {
+    final class CatcherView: NSView, NSDraggingSource {
         /// Smaller movements still count as a click.
         private static let dragThreshold: CGFloat = 5
 
         var actions = ClickCatcher()
-        private var pressedX: CGFloat = 0
+        private var pressed = NSPoint.zero
         private var isDragging = false
 
         override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
         // Positions are in window coordinates, because this view moves along with a drag.
         override func mouseDown(with event: NSEvent) {
-            pressedX = event.locationInWindow.x
+            pressed = event.locationInWindow
             isDragging = false
         }
 
         override func mouseDragged(with event: NSEvent) {
+            if let file = actions.file { return dragOut(file, with: event) }
             guard let drag = actions.drag else { return }
-            let distance = event.locationInWindow.x - pressedX
+            let distance = event.locationInWindow.x - pressed.x
             if abs(distance) >= Self.dragThreshold { isDragging = true }
             if isDragging { drag(.moved(distance)) }
+        }
+
+        private func dragOut(_ file: URL, with event: NSEvent) {
+            guard !isDragging, abs(event.locationInWindow.x - pressed.x) >= Self.dragThreshold
+                    || abs(event.locationInWindow.y - pressed.y) >= Self.dragThreshold else { return }
+            isDragging = true
+            let item = NSDraggingItem(pasteboardWriter: file as NSURL)
+            let at = convert(event.locationInWindow, from: nil)
+            item.setDraggingFrame(NSRect(x: at.x - 16, y: at.y - 16, width: 32, height: 32), contents: NSWorkspace.shared.icon(forFile: file.path))
+            beginDraggingSession(with: [item], event: event, source: self)
+        }
+
+        func draggingSession(_ session: NSDraggingSession, sourceOperationMaskFor context: NSDraggingContext) -> NSDragOperation {
+            FileDrop.offered
+        }
+
+        func draggingSession(_ session: NSDraggingSession, endedAt screenPoint: NSPoint, operation: NSDragOperation) {
+            if operation != [] { actions.fileDragged() }
         }
 
         override func mouseUp(with event: NSEvent) {

@@ -151,6 +151,10 @@ kbd { display: inline-block; min-width: 1.7em; padding: 0 .35em; border-radius: 
 @keyframes rise { 0%, 30%, 100% { opacity: 0; translate: 0 2cqw; } 40%, 90% { opacity: 1; translate: 0 0; } }
 .playing .c-dock { animation-name: cdock; --t: 6s; }
 @keyframes cdock { 0% { left: 60%; top: 55%; opacity: 1; } 28%, 90% { left: 16%; top: 90%; opacity: 1; } 100% { left: 16%; top: 90%; opacity: 0; } }
+.playing .fold { animation-name: fold; --t: 6s; }
+@keyframes fold { 0%, 25%, 75%, 100% { left: 22%; top: 16%; width: 56%; height: 56%; opacity: 1; } 37%, 63% { left: 8%; top: 92%; width: 3%; height: 3%; opacity: 0; } }
+.playing .c-click { animation-name: cclick; --t: 6s; }
+@keyframes cclick { 0% { left: 40%; top: 60%; opacity: 1; } 18%, 80% { left: 9%; top: 94%; opacity: 1; scale: 1; } 23%, 61% { left: 9%; top: 94%; opacity: 1; scale: .8; } 28%, 56%, 66% { left: 9%; top: 94%; opacity: 1; scale: 1; } 100% { left: 9%; top: 94%; opacity: 0; } }
 html { scroll-behavior: smooth; }
 .install { max-width: 660px; margin: 0 auto; padding-top: clamp(96px, 14vw, 160px); }
 .install > h2 { margin: 0 0 48px; font-size: clamp(2.8rem, 8vw, 5.5rem); letter-spacing: -.045em; line-height: 1; text-align: center; }
@@ -210,6 +214,7 @@ html { scroll-behavior: smooth; }
   <section>
     <h2>Dock</h2>
     <article><h3>An enhanced Mac Dock to manage your apps</h3><div class="stage s-dock" role="img" aria-label="Pointing at an app on the Dock shows previews of its windows"><div class="pv"><div class="w mini" style=""><div class="wh"><b class="r"></b><b class="g"></b></div><div class="wb"><i class="ln" style="width:62%"></i><i class="ln" style="width:84%"></i><i class="ln" style="width:48%"></i></div></div><div class="w mini" style=""><div class="wh"><b class="r"></b><b class="g"></b></div><div class="wb"><i class="ln" style="width:62%"></i><i class="ln" style="width:84%"></i><i class="ln" style="width:48%"></i></div></div></div><div class="tb big"><b class="ic a"></b><b class="ic b"><u></u></b><b class="ic c"><u></u></b><b class="ic d"></b><b class="ic e"><u></u></b><b class="ic f"></b><b class="ic g"></b></div><svg class="cur c-dock" viewBox="0 0 16 22"><path d="M1 1v17l4.200-4 3 7 3-1.300-3-6.800H14z"/></svg></div></article>
+    <article><h3>Click an app’s icon to minimise its window, and again to bring it back</h3><div class="stage s-click" role="img" aria-label="Clicking an app's icon minimises its window, and clicking again brings it back"><div class="w fold"><div class="wh"><b class="r"></b><b class="g"></b></div><div class="wb"><i class="ln" style="width:62%"></i><i class="ln" style="width:84%"></i><i class="ln" style="width:48%"></i></div></div><div class="tb"><b class="ic a"></b><b class="ic b"><u></u></b><b class="ic c"></b></div><svg class="cur c-click" viewBox="0 0 16 22"><path d="M1 1v17l4.200-4 3 7 3-1.300-3-6.800H14z"/></svg></div></article>
   </section>
   </div>
 

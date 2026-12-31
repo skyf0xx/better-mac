@@ -62,6 +62,7 @@ final class TaskbarController {
         screenObserver = NotificationCenter.default.addObserver(
             forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main
         ) { [weak self] _ in MainActor.assumeIsolated { self?.panel?.fitToScreen() } }
+        model.downloads.willOpen = { [weak previews] in previews?.hide() }
         model.bin.start()
         desktopPins.start()
         pins.observe { [weak self] in self?.reloadPins() }
@@ -73,6 +74,7 @@ final class TaskbarController {
         subscription = nil
         pins.stopObserving()
         model.bin.stop()
+        model.downloads.close()
         desktopPins.stop()
         resizeEnd?.cancel()
         if let screenObserver { NotificationCenter.default.removeObserver(screenObserver) }
@@ -101,6 +103,7 @@ final class TaskbarController {
             panel.orderFrontRegardless()
         } else {
             previews?.hide()
+            model.downloads.close()
             endDrag()
             panel.orderOut(nil)
         }
@@ -173,6 +176,8 @@ final class TaskbarController {
     private func applySize() {
         previews?.hide()
         previews?.barHeight = model.size.barHeight
+        model.downloads.close()
+        model.downloads.barHeight = model.size.barHeight
         Displays.taskbarHeight = model.size.barHeight - TaskbarPanel.windowOverlap
         panel?.fitToScreen()
     }
@@ -226,7 +231,7 @@ final class TaskbarController {
     }
 
     private func hovered(_ id: TaskbarItemID?) {
-        guard model.drag == nil else { return }
+        guard model.drag == nil, !model.downloads.isOpen else { return }
         guard let item = list.items.first(where: { $0.id == id }), !item.windows.isEmpty else {
             previews?.pointerLeft()
             return
@@ -302,15 +307,24 @@ final class TaskbarController {
                 do { try exceptions.setKeepsRunning(!keeps, for: id.bundleID) } catch { NSAlert(error: error).runModal() }
             })
         }
-        let running = NSRunningApplication.runningApplications(withBundleIdentifier: id.bundleID)
-        if id.bundleID != QuitRule.finder, !running.isEmpty {
+        if let quit = quitAction(for: id.bundleID) {
             menu.addItem(.separator())
             // Profiles of one browser share a process, so quitting one quits all of them.
-            menu.addItem(ActionMenuItem("Quit \(icons.name(of: TaskbarItemID(bundleID: id.bundleID)))") {
-                running.forEach { $0.terminate() }
-            })
+            menu.addItem(ActionMenuItem("Quit \(icons.name(of: TaskbarItemID(bundleID: id.bundleID)))") { quit() })
         }
         return menu
+    }
+
+    /// Nil when there is nothing to quit. macOS reopens Finder after a quit, so quitting it closes its windows.
+    private func quitAction(for bundleID: String) -> (() -> Void)? {
+        if bundleID == QuitRule.finder {
+            let windows = catalog.windows.filter { $0.item.bundleID == bundleID }.map(\.id)
+            guard !windows.isEmpty else { return nil }
+            return { [weak self] in windows.forEach { self?.close($0) } }
+        }
+        let running = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID)
+        guard !running.isEmpty else { return nil }
+        return { running.forEach { $0.terminate() } }
     }
 
     /// Changes the row and saves its pins, on top of what Explorer may have saved meanwhile.
