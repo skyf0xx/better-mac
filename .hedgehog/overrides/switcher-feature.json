@@ -1,0 +1,8 @@
+{
+  "task": "SWITCHER-FEATURE",
+  "scope_add": [
+    "Sources/Features/windows/QuitExceptions.swift",
+    "Sources/Features/windows/AppChecklist.swift"
+  ],
+  "reason": "the switcher offers the same tick list of apps, so the list moves into its own file"
+}
