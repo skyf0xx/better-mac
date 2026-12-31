@@ -61,7 +61,7 @@ struct TaskbarBinView: View {
             .scaledToFit()
             .frame(width: size.iconSize, height: size.iconSize)
             .frame(width: size.buttonSize.width, height: size.buttonSize.height)
-            .background(RoundedRectangle(cornerRadius: 6).fill(.primary.opacity(isTargeted ? 0.2 : isHovered ? 0.09 : 0)))
+            .background(ButtonHighlight(level: isTargeted ? .strong : isHovered ? .hover : .none))
             .onHoverAlways { isHovered = $0 }
             .overlay {
                 ClickCatcher(

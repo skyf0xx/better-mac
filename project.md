@@ -137,6 +137,7 @@ Denied access, disconnected drives, read-only locations and failed operations sh
 - **Start menu:** none.
 - **Taskbar buttons:** one per app, icon only. Hovering shows window previews; clicking an app with several windows opens the same previews as a picker.
 - **Taskbar order:** one row without gaps. Any button, pinned or not, can be dragged to another place. A newly opened app joins the far right and keeps its place until it closes. Pinning or unpinning an open app leaves it in place; an app pinned from Explorer that is not open joins the far right. After a restart of the taskbar, pins come first in their saved order, then other open apps.
+- **Taskbar look:** macOS Liquid Glass across the full width, so the wallpaper tints it. The active app has a light rounded plate. Window previews use the same glass.
 - **Taskbar size:** Small (30-point icons in a 48-point bar), Medium (40 in 60, the default), Large (48 in 70), or any icon size from 30 to 80 points with the slider.
 - **Recycle Bin:** always at the right end of the taskbar, and last in Explorer's navigation pane. A click opens it in Explorer, the right-click menu empties it, and files dropped on it are deleted. Deleting inside it is permanent and asks first. It has no "Restore": Undo in Explorer brings back what Explorer deleted, and other items are dragged out.
 - **Browser profiles:** each profile gets its own button and can be pinned separately, as if it were a separate app.

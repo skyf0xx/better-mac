@@ -22,16 +22,12 @@ final class TaskbarPanel: NSPanel {
         hasShadow = false
         hidesOnDeactivate = false
         isReleasedWhenClosed = false
-        let background = NSVisualEffectView()
-        background.material = .sidebar
-        background.blendingMode = .behindWindow
-        background.state = .active
-        let host = NSHostingView(rootView: TaskbarView(model: model))
-        host.autoresizingMask = [.width, .height]
-        background.addSubview(host)
-        contentView = background
+        let glass = NSGlassEffectView()
+        glass.style = .regular
+        glass.cornerRadius = 0
+        glass.contentView = NSHostingView(rootView: TaskbarView(model: model))
+        contentView = glass
         fitToScreen()
-        host.frame = background.bounds
     }
 
     override var canBecomeKey: Bool { false }

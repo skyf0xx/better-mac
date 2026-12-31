@@ -57,8 +57,30 @@ struct TaskbarView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .overlay(alignment: .trailing) { TaskbarBinView(bin: model.bin, size: model.size).padding(.trailing, TaskbarModel.endMargin) }
-        .overlay(alignment: .top) { Divider() }
+        .overlay(alignment: .top) { Rectangle().fill(.white.opacity(0.35)).frame(height: 0.5) }
         .animation(motion, value: Set(model.buttons.map(\.id)))
+    }
+}
+
+/// The light plate behind a button. A dark one would disappear on glass.
+struct ButtonHighlight: View {
+    enum Level { case none, hover, active, strong }
+
+    let level: Level
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: 11, style: .continuous).fill(.white.opacity(opacity))
+    }
+
+    private var opacity: Double {
+        let light = switch level {
+        case .none: 0.0
+        case .hover: 0.14
+        case .active: 0.24
+        case .strong: 0.34
+        }
+        return colorScheme == .dark ? light * 0.5 : light
     }
 }
 
@@ -66,6 +88,7 @@ private struct TaskbarButtonView: View {
     let button: TaskbarButton
     let isDragged: Bool
     let model: TaskbarModel
+    @Environment(\.colorScheme) private var colorScheme
     @State private var isHovered = false
 
     private var iconSize: CGFloat { model.row.iconSize }
@@ -78,7 +101,7 @@ private struct TaskbarButtonView: View {
             .frame(width: iconSize, height: iconSize)
             .overlay(alignment: .bottomTrailing) { profileBadge }
             .frame(width: model.row.buttonWidth, height: model.size.buttonSize.height)
-            .background(RoundedRectangle(cornerRadius: 6).fill(.primary.opacity(fill)))
+            .background(ButtonHighlight(level: highlight))
             .overlay(alignment: .bottom) { indicator }
             .contentShape(Rectangle())
             .onHoverAlways { inside in
@@ -96,10 +119,10 @@ private struct TaskbarButtonView: View {
             .accessibilityAction { model.click(button.id) }
     }
 
-    private var fill: Double {
-        if isDragged { return 0.2 }
-        if button.item.isActive { return isHovered ? 0.2 : 0.14 }
-        return isHovered ? 0.09 : 0
+    private var highlight: ButtonHighlight.Level {
+        if isDragged || (button.item.isActive && isHovered) { return .strong }
+        if button.item.isActive { return .active }
+        return isHovered ? .hover : .none
     }
 
     /// A long line for the active app, a short one for other open apps, none for a pin that is not open.
@@ -109,10 +132,13 @@ private struct TaskbarButtonView: View {
                 Capsule().frame(width: (button.item.isActive ? 18 : 6) * scale, height: 3)
                 if button.item.windows.count > 1 { Capsule().frame(width: 4 * scale, height: 3) }
             }
-            .foregroundStyle(button.item.isActive ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+            .foregroundStyle(button.item.isActive ? AnyShapeStyle(.tint) : AnyShapeStyle(dotColor))
             .padding(.bottom, 1)
         }
     }
+
+    /// A fixed color, because glass fades the system's text colors.
+    private var dotColor: Color { colorScheme == .dark ? .white.opacity(0.8) : .black.opacity(0.7) }
 
     @ViewBuilder private var profileBadge: some View {
         if let initial = button.id.profile?.first {
