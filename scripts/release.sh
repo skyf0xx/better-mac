@@ -20,6 +20,7 @@ mkdir -p "$(dirname "$image")"
 SIGN_IDENTITY="$release_identity" SIGN_KEYCHAIN="$release_keychain" scripts/package.sh "$image"
 # An Apple certificate would publish the developer's name.
 [ "$(codesign -dvv "build/Better Mac.app" 2>&1 | grep -c '^Authority=')" = 1 ] || fail "the build has the wrong signature"
+if LC_ALL=C grep -rqaF "$HOME" "build/Better Mac.app"; then fail "the build contains paths of this Mac"; fi
 
 git push origin master
 gh release create "$tag" "$image" --target "$(git rev-parse HEAD)" --title "Better Mac $version" --notes "$changes
