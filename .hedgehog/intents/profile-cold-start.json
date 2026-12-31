@@ -1,0 +1,20 @@
+{
+  "id": "profile-cold-start",
+  "goal": "A browser that is not running opens only the clicked profile, on its desktop.",
+  "outcome": "Edge Personal and Edge Work open on their own desktops even when Edge was quit",
+  "priority": 100,
+  "requirements": [
+    {
+      "id": "PROFILE-COLD-START-ACCEPTANCE-1",
+      "kind": "acceptance",
+      "statement": "Starting the browser from a profile's button opens no other profile."
+    },
+    {
+      "id": "PROFILE-COLD-START-ACCEPTANCE-2",
+      "kind": "acceptance",
+      "statement": "The profile's desktop stays on screen while the browser starts."
+    }
+  ],
+  "depends_on": [],
+  "extends": "taskbar"
+}
