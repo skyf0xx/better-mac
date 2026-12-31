@@ -11,11 +11,18 @@ public enum FinderFiles {
     public static var hasKeyboard: Bool {
         guard NSWorkspace.shared.frontmostApplication?.bundleIdentifier == bundleID else { return false }
         // Spotlight and similar panels take the keyboard without becoming the front app.
-        guard let focus = AccessibilityElement(AXUIElementCreateSystemWide()).element(kAXFocusedUIElementAttribute),
-              let pid = focus.pid, NSRunningApplication(processIdentifier: pid)?.bundleIdentifier == bundleID,
-              let role = focus.role
-        else { return false }
+        let system = AccessibilityElement(AXUIElementCreateSystemWide())
+        guard let app = system.element(kAXFocusedApplicationAttribute), isFinder(app) else { return false }
+        guard let focus = system.element(kAXFocusedUIElementAttribute) else {
+            // Finder reports no focus on an untouched desktop, and also in its prompts, which are windows.
+            return app.elements(kAXWindowsAttribute).isEmpty
+        }
+        guard isFinder(focus), let role = focus.role else { return false }
         return !textRoles.contains(role)
+    }
+
+    private static func isFinder(_ element: AccessibilityElement) -> Bool {
+        element.pid.flatMap(NSRunningApplication.init(processIdentifier:))?.bundleIdentifier == bundleID
     }
 
     /// Command-C: Copy.
