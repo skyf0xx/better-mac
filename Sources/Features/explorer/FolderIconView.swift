@@ -11,8 +11,6 @@ final class FolderIconView: NSObject, FolderContent, NSCollectionViewDataSource,
     private let events: FolderContentEvents
     private var items: [FolderItem] = []
     private var cut: Set<String> = []
-    /// The folder under a drag, or nil for the shown folder.
-    private var target: FolderItem?
 
     init(pictures: FilePictures, events: FolderContentEvents) {
         self.pictures = pictures
@@ -33,6 +31,10 @@ final class FolderIconView: NSObject, FolderContent, NSCollectionViewDataSource,
         grid.events = events
         grid.registerForDraggedTypes(FileDrop.types)
         for isLocal in [true, false] { grid.setDraggingSourceOperationMask(FileDrop.offered, forLocal: isLocal) }
+        grid.folder = { [weak self] path in
+            guard let self, items.indices.contains(path.item), items[path.item].isFolder else { return nil }
+            return items[path.item]
+        }
         grid.find = { [weak self] in self?.selectFirst(startingWith: $0) }
         grid.setAccessibilityLabel("Files")
         scroll.documentView = grid
@@ -108,34 +110,20 @@ final class FolderIconView: NSObject, FolderContent, NSCollectionViewDataSource,
         items[indexPath.item].url as NSURL
     }
 
-    func collectionView(
-        _ collectionView: NSCollectionView, validateDrop info: any NSDraggingInfo,
-        proposedIndexPath: AutoreleasingUnsafeMutablePointer<NSIndexPath>,
-        dropOperation: UnsafeMutablePointer<NSCollectionView.DropOperation>
-    ) -> NSDragOperation {
-        target = nil
-        if let path = grid.indexPathForItem(at: grid.convert(info.draggingLocation, from: nil)), items[path.item].isFolder {
-            let operation = events.dragOver(info, items[path.item])
-            if operation != [] {
-                target = items[path.item]
-                proposedIndexPath.pointee = path as NSIndexPath
-                dropOperation.pointee = .on
-                return operation
-            }
-        }
-        return events.dragOver(info, nil)
-    }
-
-    func collectionView(
-        _ collectionView: NSCollectionView, acceptDrop info: any NSDraggingInfo, indexPath: IndexPath, dropOperation: NSCollectionView.DropOperation
-    ) -> Bool {
-        events.drop(info, target)
-    }
-
     private final class Grid: NSCollectionView {
         private static let typingPause: TimeInterval = 1
         var events = FolderContentEvents()
         var find: (String) -> Void = { _ in }
+        var folder: (IndexPath) -> FolderItem? = { _ in nil }
+        /// The folder under a drag.
+        private var dropPath: IndexPath? {
+            didSet {
+                guard dropPath != oldValue else { return }
+                for (path, state) in [(oldValue, NSCollectionViewItem.HighlightState.none), (dropPath, .asDropTarget)] {
+                    if let path { item(at: path)?.highlightState = state }
+                }
+            }
+        }
         private var typed = ""
         private var lastTyped: TimeInterval = 0
 
@@ -149,6 +137,28 @@ final class FolderIconView: NSObject, FolderContent, NSCollectionViewDataSource,
             lastTyped = event.timestamp
             find(typed)
         }
+
+        // The collection view's own handling is made for reordering, and marks the gaps between items.
+
+        override func draggingEntered(_ sender: any NSDraggingInfo) -> NSDragOperation { draggingUpdated(sender) }
+
+        override func draggingUpdated(_ sender: any NSDraggingInfo) -> NSDragOperation {
+            if let path = indexPathForItem(at: convert(sender.draggingLocation, from: nil)), let folder = folder(path) {
+                let operation = events.dragOver(sender, folder)
+                if operation != [] {
+                    dropPath = path
+                    return operation
+                }
+            }
+            dropPath = nil
+            return events.dragOver(sender, nil)
+        }
+
+        override func draggingExited(_ sender: (any NSDraggingInfo)?) { dropPath = nil }
+        override func draggingEnded(_ sender: any NSDraggingInfo) { dropPath = nil }
+        override func prepareForDragOperation(_ sender: any NSDraggingInfo) -> Bool { true }
+        override func performDragOperation(_ sender: any NSDraggingInfo) -> Bool { events.drop(sender, dropPath.flatMap(folder)) }
+        override func concludeDragOperation(_ sender: (any NSDraggingInfo)?) {}
 
         override func mouseDown(with event: NSEvent) {
             super.mouseDown(with: event)
@@ -190,6 +200,8 @@ private final class IconCell: NSCollectionViewItem {
         let box = IconBox()
         let image = NSImageView()
         image.imageScaling = .scaleProportionallyUpOrDown
+        // Image views take dropped pictures by default, which would keep files from reaching the folder.
+        image.unregisterDraggedTypes()
         let text = NSTextField(wrappingLabelWithString: "")
         text.alignment = .center
         text.maximumNumberOfLines = 2

@@ -183,6 +183,8 @@ final class FolderListView: NSObject, FolderContent, NSTableViewDataSource, NSTa
             var leading = leadingAnchor
             if hasIcon {
                 let image = NSImageView()
+                // Image views take dropped pictures by default, which would keep files from reaching the folder.
+                image.unregisterDraggedTypes()
                 image.translatesAutoresizingMaskIntoConstraints = false
                 addSubview(image)
                 imageView = image

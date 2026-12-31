@@ -169,7 +169,10 @@ final class NavigationPane: NSViewController, NSOutlineViewDataSource, NSOutline
         text.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         text.setContentHuggingPriority(.init(1), for: .horizontal)
         cell.textField = text
-        let row = NSStackView(views: [NSImageView(image: ExplorerIcons.icon(for: location, side: 18)), text])
+        let icon = NSImageView(image: ExplorerIcons.icon(for: location, side: 18))
+        // Image views take dropped pictures by default, which would keep files from reaching the place.
+        icon.unregisterDraggedTypes()
+        let row = NSStackView(views: [icon, text])
         row.distribution = .fill
         row.spacing = 8
         if node.isPinned {
