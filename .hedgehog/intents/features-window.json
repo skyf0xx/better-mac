@@ -1,0 +1,20 @@
+{
+  "id": "features-window",
+  "goal": "A Features window lists what Better Mac adds to the Mac.",
+  "outcome": "users learn about the features they would not find by themselves",
+  "priority": 100,
+  "requirements": [
+    {
+      "id": "FEATURES-WINDOW-ACCEPTANCE-1",
+      "kind": "acceptance",
+      "statement": "The settings menu has Features…, which opens the list."
+    },
+    {
+      "id": "FEATURES-WINDOW-ACCEPTANCE-2",
+      "kind": "acceptance",
+      "statement": "The list opens once by itself, when the setup window is closed for the first time."
+    }
+  ],
+  "depends_on": [],
+  "extends": "setup"
+}

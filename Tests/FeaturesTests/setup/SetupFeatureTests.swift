@@ -27,6 +27,16 @@ struct SetupStateTests {
         #expect(!state.isUnfinished)
     }
 
+    @Test func theFeaturesAreOfferedOncePerInstall() throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "setup-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let state = SetupState(settings: SettingsStore(directory: directory))
+        #expect(state.takeFeaturesOffer())
+        #expect(!state.takeFeaturesOffer())
+        try state.forget()
+        #expect(state.takeFeaturesOffer())
+    }
+
     @Test func screenRecordingIsAskedForLast() {
         let model = SetupModel()
         model.wasConfigured = true

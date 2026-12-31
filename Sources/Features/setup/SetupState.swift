@@ -7,6 +7,7 @@ import Foundation
 struct SetupState {
     private static let key = "setup-done"
     private static let unfinishedKey = "setup-unfinished"
+    private static let featuresKey = "features-shown"
     /// `open "build/Better Mac.app" --args -runInPlace YES`
     private static let inPlaceArgument = "runInPlace"
 
@@ -28,7 +29,16 @@ struct SetupState {
         }
     }
 
+    /// True once. An error only means the list is not offered, and the menu still has it.
+    func takeFeaturesOffer() -> Bool {
+        guard (try? settings.load(Bool.self, for: Self.featuresKey)) != true else { return false }
+        return (try? settings.save(true, for: Self.featuresKey)) != nil
+    }
+
     func markConfigured() throws { try settings.save(true, for: Self.key) }
     /// Makes the next install start from the beginning.
-    func forget() throws { try settings.remove(Self.key) }
+    func forget() throws {
+        try settings.remove(Self.key)
+        try settings.remove(Self.featuresKey)
+    }
 }
