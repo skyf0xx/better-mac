@@ -150,4 +150,24 @@ struct ExplorerStateTests {
         #expect(saved == state)
         #expect(saved.quickAccess(standard: standard).map(\.path) == ["/b", "/c"])
     }
+
+    @Test func pinnedFoldersMoveIntoTheChosenGap() {
+        let standard = [url("/a"), url("/b"), url("/c")]
+        func moved(_ path: String, to index: Int) -> [String] {
+            var state = ExplorerState()
+            state.movePinned(url(path), to: index, standard: standard)
+            return state.quickAccess(standard: standard).map(\.path)
+        }
+        #expect(moved("/a", to: 3) == ["/b", "/c", "/a"])
+        #expect(moved("/a", to: 2) == ["/b", "/a", "/c"])
+        #expect(moved("/c", to: 0) == ["/c", "/a", "/b"])
+        #expect(moved("/b", to: 2) == ["/a", "/b", "/c"])
+        #expect(moved("/x", to: 0) == ["/a", "/b", "/c"])
+    }
+
+    @Test func aDropInPlaceLeavesQuickAccessStandard() {
+        var state = ExplorerState()
+        state.movePinned(url("/a"), to: 1, standard: [url("/a"), url("/b")])
+        #expect(state == ExplorerState())
+    }
 }
