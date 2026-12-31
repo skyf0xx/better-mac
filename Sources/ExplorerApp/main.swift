@@ -1,4 +1,7 @@
-import DeskFeatures
-import DeskRuntime
+import AppKit
 
-print("Explorer: workspace ready")
+let delegate = ExplorerDelegate()
+let app = NSApplication.shared
+app.setActivationPolicy(.regular)
+app.delegate = delegate
+app.run()

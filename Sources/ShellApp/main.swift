@@ -1,4 +1,7 @@
-import DeskFeatures
-import DeskRuntime
+import AppKit
 
-print("Shell: workspace ready")
+let delegate = ShellDelegate()
+let app = NSApplication.shared
+app.setActivationPolicy(.accessory)
+app.delegate = delegate
+app.run()
