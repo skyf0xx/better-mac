@@ -1,0 +1,8 @@
+{
+  "task": "OPERATIONS-SYSTEM",
+  "scope_add": [
+    "Sources/System/clipboard/FileClipboard.swift",
+    "Tests/SystemTests/clipboard/**"
+  ],
+  "reason": "Explorer puts files on the shared clipboard that owns the cut marker"
+}

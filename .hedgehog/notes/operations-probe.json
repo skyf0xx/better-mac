@@ -1,0 +1,10 @@
+{
+  "task": "OPERATIONS-PROBE",
+  "notes": [
+    {
+      "kind": "decision",
+      "note": "copyfile reports a stopped copy as -1 with errno 0, so judge by the return value. Recursive cloning fails on folders without write permission: retry without COPYFILE_CLONE. renamex_np RENAME_EXCL returns ENOTSUP on ExFAT. Copies of locked files are locked too.",
+      "logged_at": "2026-12-31T08:34:20.732Z"
+    }
+  ]
+}

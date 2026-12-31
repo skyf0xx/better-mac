@@ -1,0 +1,9 @@
+{
+  "task": "OPERATIONS-FEATURE",
+  "scope_add": [
+    "Sources/Features/explorer/**",
+    "Tests/FeaturesTests/explorer/**",
+    "Sources/System/explorer/**"
+  ],
+  "reason": "The operations appear in the panes, menus and command bar that the explorer module owns"
+}
