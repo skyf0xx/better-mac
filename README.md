@@ -2,45 +2,45 @@
 
 # Better Mac
 
-An enhanced Dock, Explorer and window controls for your Mac.
+An enhanced Dock, Explorer and window controller for your Mac.
 
 **[Download](https://skyf0xx.github.io/better-mac/#install)**
 
 <table>
 <tr>
-<td width="50%" align="center"><img src="docs/readme/dock.gif" alt="Window previews above a Mac taskbar"><br>Window previews on the taskbar</td>
-<td width="50%" align="center"><img src="docs/readme/snap.gif" alt="A window snapping to the left half of the screen"><br>Window snapping</td>
+<td width="50%" align="center"><img src="docs/readme/dock.gif" alt="Window previews above a Mac taskbar"><br>Preview windows</td>
+<td width="50%" align="center"><img src="docs/readme/snap.gif" alt="A window snapping to the left half of the screen"><br>Snap windows</td>
 </tr>
 <tr>
-<td width="50%" align="center"><img src="docs/readme/tab.gif" alt="A window switcher showing every window"><br>Switch between windows, not just apps</td>
+<td width="50%" align="center"><img src="docs/readme/tab.gif" alt="A window switcher showing every window"><br>Switch windows</td>
 <td width="50%" align="center"><img src="docs/readme/cut.gif" alt="A file being cut from one folder and pasted into another"><br>Cut and paste files</td>
 </tr>
 <tr>
-<td width="50%" align="center"><img src="docs/readme/green.gif" alt="The green button maximising a window"><br>The green button maximises</td>
-<td width="50%" align="center"><img src="docs/readme/red.gif" alt="The red button closing a window and quitting its app"><br>The red button quits</td>
+<td width="50%" align="center"><img src="docs/readme/green.gif" alt="The green button maximising a window"><br>Maximise with the green button</td>
+<td width="50%" align="center"><img src="docs/readme/red.gif" alt="The red button closing a window and quitting its app"><br>Quit with the red button</td>
 </tr>
 </table>
 
 ## Features
 
 **Windows**
-- The green button maximises a window instead of going full screen
-- The red button quits an app when you close its last window
-- Drag a window to an edge or corner to snap it into place
-- <kbd>⌘</kbd> <kbd>Tab</kbd> for improved window switching
+- Maximise windows with the green button
+- Quit apps with the red button
+- Snap windows by dragging to an edge or corner
+- Switch windows with <kbd>⌘</kbd> <kbd>Tab</kbd>
 
 **Shortcuts**
-- Double tap the title bar or menu bar to maximise a window
-- <kbd>⌘</kbd> <kbd>X</kbd> then <kbd>⌘</kbd> <kbd>V</kbd> to cut and paste a file
+- Maximise windows by double tapping the title bar or menu bar
+- Cut and paste files with <kbd>⌘</kbd> <kbd>X</kbd> and <kbd>⌘</kbd> <kbd>V</kbd>
 
 **Files**
-- An enhanced Mac Explorer to manage your files
-- Adjustable text size
+- Manage files with an enhanced Mac Explorer
+- Adjust the text size
 
 **Dock**
-- An enhanced Mac Dock to manage your apps
-- Hover over an app to preview its windows
-- Click an app’s icon to toggle its window
+- Manage apps with an enhanced Mac Dock
+- Preview windows by hovering over an app
+- Toggle windows by clicking an app’s icon
 
 ## Build it yourself
 
