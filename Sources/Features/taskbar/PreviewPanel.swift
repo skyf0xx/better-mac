@@ -163,7 +163,7 @@ private struct PreviewCard: View {
         }
         .padding(8)
         .frame(width: 204, alignment: .leading)
-        .background(ButtonHighlight(level: isHovered ? .active : .none))
+        .background(ButtonHighlight(level: isHovered ? .strong : .none))
         .onHoverAlways { isHovered = $0 }
         // Both click areas are separate views, so the close button never also chooses the window.
         .overlay { ClickCatcher(click: choose) }

@@ -76,9 +76,9 @@ struct ButtonHighlight: View {
     private var opacity: Double {
         let light = switch level {
         case .none: 0.0
-        case .hover: 0.14
-        case .active: 0.24
-        case .strong: 0.34
+        case .hover: 0.08
+        case .active: 0.12
+        case .strong: 0.2
         }
         return colorScheme == .dark ? light * 0.5 : light
     }
