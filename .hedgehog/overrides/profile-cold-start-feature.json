@@ -1,0 +1,7 @@
+{
+  "task": "PROFILE-COLD-START-FEATURE",
+  "scope_add": [
+    "Resources/**"
+  ],
+  "reason": "the release that carries the fix needs a new version"
+}

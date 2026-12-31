@@ -16,6 +16,8 @@ final class DesktopPins {
     private var launchObserver: (any NSObjectProtocol)?
     /// The Dock may still hold the old desktop of these apps until it restarts.
     private var changed: Set<String> = []
+    /// Desktops of the browsers that are opening a profile.
+    private var opening: [String: String] = [:]
 
     init(settings: SettingsStore) {
         self.settings = settings
@@ -61,16 +63,33 @@ final class DesktopPins {
         if Desktops.pin(of: id.bundleID) != .none { try setApp(.none, for: id.bundleID) }
     }
 
-    private func setApp(_ pin: DesktopPin, for bundleID: String) throws {
-        try Desktops.save(pin, for: bundleID)
-        changed.insert(bundleID)
-        NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).forEach {
-            Desktops.apply(pin, to: $0.processIdentifier)
+    /// Opens a profile on its desktop. macOS cannot move the window later, so the desktop is shown first.
+    func open(_ id: TaskbarItemID, on desktop: String, focusWindow: () async -> Void) async throws {
+        opening[id.bundleID] = desktop
+        let wasRunning = !processes(of: id.bundleID).isEmpty
+        defer {
+            opening[id.bundleID] = nil
+            // The browser was tied to the desktop only for its start. Its other profiles belong elsewhere.
+            if !wasRunning { processes(of: id.bundleID).forEach { Desktops.apply(.none, to: $0) } }
+        }
+        try await Desktops.show(desktop) {
+            try await AppLauncher.openWindow(id)
+            await focusWindow()
         }
     }
 
+    private func processes(of bundleID: String) -> [pid_t] {
+        NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).map(\.processIdentifier)
+    }
+
+    private func setApp(_ pin: DesktopPin, for bundleID: String) throws {
+        try Desktops.save(pin, for: bundleID)
+        changed.insert(bundleID)
+        processes(of: bundleID).forEach { Desktops.apply(pin, to: $0) }
+    }
+
     private func launched(_ bundleID: String, process: pid_t) {
-        let pin = Desktops.pin(of: bundleID)
+        let pin = opening[bundleID].map(DesktopPin.only) ?? Desktops.pin(of: bundleID)
         guard pin != .none || changed.contains(bundleID) else { return }
         Desktops.apply(pin, to: process)
     }

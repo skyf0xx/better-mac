@@ -1,0 +1,6 @@
+{
+  "task": "PROFILE-COLD-START-PROBE",
+  "commit_message": "test(profile-cold-start): probe macOS behaviour",
+  "verified_at": "2026-12-31T12:25:39.827Z",
+  "verify_ran": false
+}

@@ -258,8 +258,7 @@ final class TaskbarController {
         Task {
             do {
                 guard let desktop = desktopPins.profileDesktop(of: id) else { return try await AppLauncher.open(id) }
-                try await AppLauncher.open(id, onDesktop: desktop)
-                await focusFirstWindow(of: id)
+                try await desktopPins.open(id, on: desktop) { await focusFirstWindow(of: id) }
             } catch { show(error, for: id) }
         }
     }
