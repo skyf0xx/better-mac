@@ -20,6 +20,7 @@ final class TaskbarController {
     private var subscription: CatalogSubscription?
     private let model = TaskbarModel()
     private let icons = AppIcons()
+    private let desktopPins = DesktopPins()
     private var list: TaskbarList
     private var panel: TaskbarPanel?
     private var previews: PreviewPanel?
@@ -58,6 +59,7 @@ final class TaskbarController {
             forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main
         ) { [weak self] _ in MainActor.assumeIsolated { self?.panel?.fitToScreen() } }
         model.bin.start()
+        desktopPins.start()
         pins.observe { [weak self] in self?.reloadPins() }
         subscription = catalog.subscribe { [weak self] in self?.refresh() }
     }
@@ -67,6 +69,7 @@ final class TaskbarController {
         subscription = nil
         pins.stopObserving()
         model.bin.stop()
+        desktopPins.stop()
         resizeEnd?.cancel()
         if let screenObserver { NotificationCenter.default.removeObserver(screenObserver) }
         previews?.hide()
@@ -272,6 +275,12 @@ final class TaskbarController {
         menu.addItem(ActionMenuItem(isPinned ? "Unpin from Taskbar" : "Pin to Taskbar") { [weak self] in
             self?.change { if isPinned { $0.unpin(id) } else { $0.pin(id) } }
         })
+        let desktopItems = desktopPins.menuItems(for: id.bundleID)
+        if !desktopItems.isEmpty {
+            menu.addItem(.separator())
+            desktopItems.forEach(menu.addItem)
+            menu.addItem(.separator())
+        }
         if id.bundleID != QuitRule.finder, let exceptions = QuitExceptions.active {
             let keeps = exceptions.rule.keepsRunning(id.bundleID)
             menu.addItem(ActionMenuItem("Keep Running When Closed", checked: keeps) {

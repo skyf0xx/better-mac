@@ -194,3 +194,27 @@ struct DockSettingsTests {
         #expect(try JSONDecoder().decode(DockSettings.self, from: data) == mine)
     }
 }
+
+struct DesktopPinTests {
+    private let desktops = DesktopList(ids: ["", "b", "c"], current: "b")
+
+    @Test func readsAndWritesWhatMacOSSaves() {
+        for pin in [DesktopPin.none, .all, .only(""), .only("c")] {
+            #expect(DesktopPin(saved: pin.saved, desktops: desktops) == pin)
+        }
+        #expect(DesktopPin(saved: "removed", desktops: desktops) == .none)
+    }
+
+    @Test func theMenuFollowsWhereTheAppIsPinned() {
+        let all = DesktopChoice(title: "Show on All Desktops", pin: .all)
+        let pinHere = DesktopChoice(title: "Pin to This Desktop", pin: .only("b"))
+        #expect(desktops.choices(for: .none) == [pinHere, all])
+        #expect(desktops.choices(for: .only("b")) == [DesktopChoice(title: "Unpin from This Desktop", pin: .none), all])
+        #expect(desktops.choices(for: .only("")) == [pinHere, DesktopChoice(title: "Unpin from Desktop 1", pin: .none), all])
+        #expect(desktops.choices(for: .all) == [pinHere, DesktopChoice(title: "Show on All Desktops", pin: .none, isChecked: true)])
+    }
+
+    @Test func oneDesktopOffersNothing() {
+        #expect(DesktopList(ids: [""], current: "").choices(for: .none).isEmpty)
+    }
+}

@@ -1,0 +1,25 @@
+{
+  "id": "desktop-pins",
+  "goal": "The right-click menu of an app pins it to a desktop or shows it on all desktops, as the Dock's Assign To menu did.",
+  "outcome": "the user controls which Space an app opens on without the Dock",
+  "priority": 100,
+  "requirements": [
+    {
+      "id": "DESKTOP-PINS-ACCEPTANCE-1",
+      "kind": "acceptance",
+      "statement": "An app's menu offers Pin to This Desktop, Unpin, and Show on All Desktops when there is more than one desktop."
+    },
+    {
+      "id": "DESKTOP-PINS-ACCEPTANCE-2",
+      "kind": "acceptance",
+      "statement": "A pinned app that runs moves at once, and one started later opens on its desktop."
+    },
+    {
+      "id": "DESKTOP-PINS-ACCEPTANCE-3",
+      "kind": "acceptance",
+      "statement": "The choices are the ones macOS stores, so existing assignments show and survive without Better Mac."
+    }
+  ],
+  "depends_on": [],
+  "extends": "taskbar"
+}

@@ -1,0 +1,7 @@
+{
+  "task": "DESKTOP-PINS-FEATURE",
+  "scope_add": [
+    "Resources/**"
+  ],
+  "reason": "the release that carries the new menu items needs a new version"
+}
