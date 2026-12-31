@@ -3,7 +3,12 @@
   "scope_add": [
     "Sources/Features/explorer/**",
     "Tests/FeaturesTests/explorer/**",
-    "Sources/System/explorer/**"
+    "Sources/System/explorer/**",
+    "Sources/System/operations/**",
+    "Tests/SystemTests/operations/**",
+    "Sources/Features/taskbar/**",
+    "Tests/FeaturesTests/taskbar/**",
+    "Sources/Features/tools/**"
   ],
-  "reason": "The operations appear in the panes, menus and command bar that the explorer module owns"
+  "reason": "The operations appear in the panes, menus and command bar that the explorer module owns; apps can be pinned to the taskbar from the right-click menu"
 }

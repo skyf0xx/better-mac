@@ -1,0 +1,9 @@
+{
+  "task": "PATHS-FEATURE",
+  "scope_add": [
+    "Sources/Features/operations/**",
+    "Tests/FeaturesTests/operations/**",
+    "Sources/Features/FeatureList.generated.swift"
+  ],
+  "reason": "Explorer's Copy as path records the path that the tap fills in"
+}
