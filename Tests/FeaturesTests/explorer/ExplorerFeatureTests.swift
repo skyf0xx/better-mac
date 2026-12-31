@@ -9,28 +9,45 @@ import Testing
 struct ExplorerStoreTests {
     private let directory = FileManager.default.temporaryDirectory.appending(path: "store-\(UUID().uuidString)")
 
-    @Test func theLastFolderAndViewSurviveARestart() throws {
-        defer { try? FileManager.default.removeItem(at: directory) }
-        var options = FolderViewOptions()
-        options.mode = .icons
-        try ExplorerStore(settings: SettingsStore(directory: directory)).remember(folder: URL(filePath: "/usr"), options: options)
-        let reloaded = try ExplorerStore(settings: SettingsStore(directory: directory))
-        #expect(reloaded.startFolder.path == "/usr")
-        #expect(reloaded.state.options.mode == .icons)
-        reloaded.remember(folder: URL(filePath: "/no/such/folder"), options: options)
-        #expect(reloaded.startFolder.path == URL.homeDirectory.path)
+    private func store() throws -> ExplorerStore {
+        try ExplorerStore(settings: SettingsStore(directory: directory), standard: [URL(filePath: "/usr")])
     }
 
-    @Test func favouritesAreReported() throws {
+    @Test func theLastPlaceAndViewSurviveARestart() throws {
         defer { try? FileManager.default.removeItem(at: directory) }
-        let store = try ExplorerStore(settings: SettingsStore(directory: directory))
+        #expect(try store().startLocation == .home)
+        var options = FolderViewOptions()
+        options.mode = .icons
+        try store().remember(.at(URL(filePath: "/usr")), options: options)
+        let reloaded = try store()
+        #expect(reloaded.startLocation == .at(URL(filePath: "/usr")))
+        #expect(reloaded.options.mode == .icons)
+        reloaded.remember(.at(URL(filePath: "/no/such/folder")), options: options)
+        #expect(reloaded.startLocation == .home)
+    }
+
+    @Test func quickAccessChangesAreReported() throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = try store()
         var changes = 0
-        store.onFavouritesChange = { changes += 1 }
-        store.setFavourite(true, URL(filePath: "/usr"))
-        #expect(store.isFavourite(URL(filePath: "/usr")))
-        store.setFavourite(false, URL(filePath: "/usr"))
-        #expect(!store.isFavourite(URL(filePath: "/usr")))
+        store.onQuickAccessChange = { changes += 1 }
+        #expect(store.isPinned(URL(filePath: "/usr")))
+        store.setPinned(false, URL(filePath: "/usr"))
+        store.setPinned(true, URL(filePath: "/bin"))
+        #expect(try self.store().quickAccess.map(\.path) == ["/bin"])
         #expect(changes == 2)
+    }
+}
+
+@MainActor
+struct TypedAddressTests {
+    @Test func understandsPlacesFoldersAndFiles() {
+        #expect(TypedAddress("this mac") == .location(.thisMac))
+        #expect(TypedAddress(" ~ ") == .location(.at(.homeDirectory)))
+        #expect(TypedAddress("/usr/") == .location(.at(URL(filePath: "/usr"))))
+        #expect(TypedAddress("/bin/ls") == .file(URL(filePath: "/bin/ls")))
+        #expect(TypedAddress("/no/such") == .unknown)
+        #expect(TypedAddress("nonsense") == .unknown)
     }
 }
 

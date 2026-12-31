@@ -10,15 +10,20 @@ public struct Place: Equatable, Sendable {
     }
 }
 
+public struct DriveSpace: Equatable, Sendable {
+    public let free: Int64
+    public let total: Int64
+
+    public var usedShare: Double { 1 - Double(free) / Double(total) }
+}
+
 /// The user's standard folders and the connected drives.
 @MainActor
 public enum Places {
-    public static func commonFolders() -> [Place] {
-        let folders: [URL] = [
-            .homeDirectory, .desktopDirectory, .documentsDirectory, .downloadsDirectory, .picturesDirectory, .musicDirectory,
-            .moviesDirectory, URL(filePath: "/Applications"),
-        ]
-        return folders.filter(FolderReader.exists).map { Place($0) }
+    /// The folders Quick access starts with.
+    public static func standardFolders() -> [URL] {
+        [.desktopDirectory, .downloadsDirectory, .documentsDirectory, .picturesDirectory, .musicDirectory, .moviesDirectory]
+            .filter(FolderReader.exists)
     }
 
     /// The top folder of every mounted volume, including ones macOS leaves out of its own lists.
@@ -34,6 +39,16 @@ public enum Places {
             let values = try? url.resourceValues(forKeys: Set(keys))
             return values?.volumeIsBrowsable == false ? nil : Place(url, name: values?.volumeLocalizedName)
         }
+    }
+
+    /// Nil when the drive does not say, as some network drives do not.
+    public static func space(on drive: URL) -> DriveSpace? {
+        let keys: Set<URLResourceKey> = [.volumeTotalCapacityKey, .volumeAvailableCapacityForImportantUsageKey, .volumeAvailableCapacityKey]
+        guard let values = try? drive.resourceValues(forKeys: keys), let total = values.volumeTotalCapacity, total > 0 else { return nil }
+        // The first figure counts space macOS can free up, and is zero on drives that do not support it.
+        let important = values.volumeAvailableCapacityForImportantUsage ?? 0
+        let free = important > 0 ? important : Int64(values.volumeAvailableCapacity ?? 0)
+        return DriveSpace(free: free, total: Int64(total))
     }
 }
 

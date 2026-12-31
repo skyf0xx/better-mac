@@ -1,14 +1,13 @@
 import AppKit
 import DeskRuntime
 
-/// The file manager window.
+/// The file manager, modelled on Windows Explorer.
 @MainActor
 public final class ExplorerFeature: NSObject, Feature, NSMenuDelegate {
     public static let host = AppHost.explorer
 
     private let context: AppContext
     private var windows: ExplorerWindows?
-    private var menu: ExplorerMenu?
     private var defaultManager: DefaultManagerSwitch?
     private let settingsMenu = NSMenu(title: "Settings")
 
@@ -19,12 +18,10 @@ public final class ExplorerFeature: NSObject, Feature, NSMenuDelegate {
     public func start() throws {
         let store = try ExplorerStore(settings: context.settings)
         let windows = ExplorerWindows(store: store)
-        let menu = ExplorerMenu(windows: windows)
-        menu.menus().forEach { NSApp.mainMenu?.addItem($0) }
+        ExplorerMenu.menuBar(windows).forEach { NSApp.mainMenu?.addItem($0) }
         addSettingsMenu()
         self.windows = windows
-        self.menu = menu
-        if !context.openRequests.hasWaiting { windows.openWindow(store.startFolder) }
+        if !context.openRequests.hasWaiting { windows.openWindow(store.startLocation) }
         context.openRequests.handler = { [windows] in windows.open($0) }
         NSApp.activate()
     }
@@ -32,7 +29,6 @@ public final class ExplorerFeature: NSObject, Feature, NSMenuDelegate {
     public func stop() {
         context.openRequests.handler = nil
         windows = nil
-        menu = nil
     }
 
     public func menuNeedsUpdate(_ menu: NSMenu) {

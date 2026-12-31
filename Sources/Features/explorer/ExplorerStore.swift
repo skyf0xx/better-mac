@@ -8,33 +8,39 @@ import Foundation
 final class ExplorerStore {
     private static let key = "explorer"
     private let settings: SettingsStore
-    private(set) var state: ExplorerState
-    var onFavouritesChange: () -> Void = {}
+    private let standard: [URL]
+    private var state: ExplorerState
+    var onQuickAccessChange: () -> Void = {}
 
-    init(settings: SettingsStore) throws {
+    init(settings: SettingsStore, standard: [URL] = Places.standardFolders()) throws {
         self.settings = settings
+        self.standard = standard
         state = try settings.load(ExplorerState.self, for: Self.key) ?? ExplorerState()
     }
 
-    /// The last folder, or home when it is gone.
-    var startFolder: URL {
-        guard let folder = state.folder, FolderReader.exists(folder) else { return .homeDirectory }
-        return folder
+    var options: FolderViewOptions { state.options ?? FolderViewOptions() }
+
+    /// The last location, or Home when it is gone.
+    var startLocation: ExplorerLocation {
+        guard let location = state.location else { return .home }
+        return location.folder.map(FolderReader.exists) == false ? .home : location
     }
 
-    func remember(folder: URL, options: FolderViewOptions) {
+    var quickAccess: [URL] { state.quickAccess(standard: standard) }
+
+    func remember(_ location: ExplorerLocation, options: FolderViewOptions) {
         change {
-            $0.folder = folder
+            $0.location = location
             $0.options = options
         }
     }
 
-    func setFavourite(_ isFavourite: Bool, _ folder: URL) {
-        change { if isFavourite { $0.addFavourite(folder) } else { $0.removeFavourite(folder) } }
-        onFavouritesChange()
-    }
+    func isPinned(_ folder: URL) -> Bool { quickAccess.contains { $0.path == folder.path } }
 
-    func isFavourite(_ folder: URL) -> Bool { state.favourites.contains { $0.path == folder.path } }
+    func setPinned(_ isPinned: Bool, _ folder: URL) {
+        change { $0.setPinned(isPinned, folder, standard: standard) }
+        onQuickAccessChange()
+    }
 
     private func change(_ body: (inout ExplorerState) -> Void) {
         var changed = state

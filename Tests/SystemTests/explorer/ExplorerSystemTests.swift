@@ -72,9 +72,17 @@ struct ExplorerSystemTests {
     }
 
     @Test func listsTheUsersPlaces() {
-        #expect(Places.commonFolders().first?.url.path == URL.homeDirectory.path)
+        #expect(Places.standardFolders().contains { $0.path == URL.downloadsDirectory.path })
+        let space = Places.space(on: URL(filePath: "/"))
+        #expect((space?.free ?? 0) > 0 && (space?.usedShare ?? 0) > 0)
         #expect(Places.drives().contains { $0.url.path == "/" })
         #expect(Set(Places.mountedVolumes().map(\.path)).isSuperset(of: Places.drives().map(\.url.path)))
+    }
+
+    @Test func recentFilesAreNewestFirst() async {
+        let recent = await RecentFiles.load(limit: 5)
+        #expect(recent.count <= 5)
+        #expect(recent.map(\.used) == recent.map(\.used).sorted(by: >))
     }
 
     /// The real setting is only read. Changing it would change which app every other app opens folders with.

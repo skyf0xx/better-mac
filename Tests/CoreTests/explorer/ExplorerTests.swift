@@ -37,27 +37,61 @@ struct FolderSortTests {
 }
 
 struct BrowserHistoryTests {
+    private func at(_ path: String) -> ExplorerLocation { .at(url(path)) }
+
     @Test func goesBackAndForward() {
-        var history = BrowserHistory(url("/a"))
-        history.visit(url("/b"))
-        history.visit(url("/c"))
+        var history = BrowserHistory(.home)
+        history.visit(at("/b"))
+        history.visit(at("/c"))
         history.goBack()
         history.goBack()
-        #expect(history.current == url("/a"))
+        #expect(history.current == .home)
         #expect(!history.canGoBack)
         history.goForward()
-        #expect(history.current == url("/b"))
+        #expect(history.current == at("/b"))
     }
 
-    @Test func aNewVisitDropsTheForwardFolders() {
-        var history = BrowserHistory(url("/a"))
-        history.visit(url("/b"))
+    @Test func aNewVisitDropsTheForwardLocations() {
+        var history = BrowserHistory(at("/a"))
+        history.visit(at("/b"))
         history.goBack()
-        history.visit(url("/c"))
+        history.visit(at("/c"))
         #expect(!history.canGoForward)
-        history.visit(url("/c"))
+        history.visit(at("/c/"))
         history.goBack()
-        #expect(history.current == url("/a"))
+        #expect(history.current == at("/a"))
+    }
+}
+
+struct ExplorerLocationTests {
+    private let drives = [url("/"), url("/Volumes/USB")]
+
+    @Test func theTrailStartsAtThisMac() {
+        #expect(ExplorerLocation.at(url("/Volumes/USB/a")).breadcrumbs(drives: drives) == [.thisMac, .at(url("/Volumes/USB")), .at(url("/Volumes/USB/a"))])
+        #expect(ExplorerLocation.home.breadcrumbs(drives: drives) == [.home])
+    }
+
+    @Test func upLeadsToThisMac() {
+        #expect(ExplorerLocation.at(url("/Users/me")).parent(drives: drives) == .at(url("/Users")))
+        #expect(ExplorerLocation.at(url("/Volumes/USB")).parent(drives: drives) == .thisMac)
+        #expect(ExplorerLocation.thisMac.parent(drives: drives) == nil)
+    }
+}
+
+struct FileDetailsTests {
+    @Test func typesReadLikeWindows() {
+        #expect(FileDetails.type(fileExtension: "TXT") == "Text Document")
+        #expect(FileDetails.type(fileExtension: "swift") == "SWIFT File")
+        #expect(FileDetails.type(fileExtension: "") == "File")
+    }
+
+    @Test func sizesReadLikeWindows() {
+        #expect(FileDetails.columnSize(0) == "0 KB")
+        #expect(FileDetails.columnSize(1) == "1 KB")
+        #expect(FileDetails.columnSize(2048) == "2 KB")
+        #expect(FileDetails.shortSize(10) == "10 bytes")
+        #expect(FileDetails.shortSize(2048) == "2.00 KB")
+        #expect(FileDetails.shortSize(1_610_612_736) == "1.50 GB")
     }
 }
 
@@ -104,15 +138,16 @@ struct ExplorerStateTests {
         #expect(options.arranged(items).count == 2)
     }
 
-    @Test func favouritesAreKeptOnceAndSurviveSaving() throws {
+    @Test func quickAccessStartsStandardAndSurvivesSaving() throws {
+        let standard = [url("/a"), url("/b")]
         var state = ExplorerState()
-        state.addFavourite(url("/a"))
-        state.addFavourite(url("/a"))
-        state.folder = url("/a")
+        #expect(state.quickAccess(standard: standard) == standard)
+        state.setPinned(true, url("/c"), standard: standard)
+        state.setPinned(true, url("/c"), standard: standard)
+        state.setPinned(false, url("/a"), standard: standard)
+        state.location = .thisMac
         let saved = try JSONDecoder().decode(ExplorerState.self, from: JSONEncoder().encode(state))
         #expect(saved == state)
-        #expect(saved.favourites.count == 1)
-        state.removeFavourite(url("/a"))
-        #expect(state.favourites.isEmpty)
+        #expect(saved.quickAccess(standard: standard).map(\.path) == ["/b", "/c"])
     }
 }

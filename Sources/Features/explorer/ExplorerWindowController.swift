@@ -1,133 +1,258 @@
 import AppKit
 import DeskCore
+import DeskRuntime
 import DeskSystem
+import SwiftUI
 
-/// One window or tab: a sidebar and one or two panes.
+/// One window: the bars, the navigation pane and the tabs.
 @MainActor
 final class ExplorerWindowController: NSWindowController, NSWindowDelegate {
-    struct Events {
-        var openTab: (URL, ExplorerWindowController) -> Void
-        var openWindow: (URL) -> Void
-        var closed: (ExplorerWindowController) -> Void
-    }
+    private static let navigationWidth: CGFloat = 220
+    private static let size = NSSize(width: 1120, height: 700)
 
     private let store: ExplorerStore
     private let pictures: FilePictures
-    private let events: Events
-    private let split = NSSplitViewController()
-    private lazy var sidebar = SidebarController(store: store) { [weak self] in
-        self?.activePane.go(to: $0)
-    }
-    private var panes: [PaneController] = []
-    private var activeIndex = 0
+    private unowned let windows: ExplorerWindows
+    private let model = ChromeModel()
+    private let tabHolder = NSViewController()
+    private lazy var navigation = NavigationPane(
+        store: store, choose: { [weak self] in self?.activePane.go(to: $0) }, openInNewTab: { [weak self] in self?.openTab($0) }
+    )
+    private var tabs: [ExplorerTab] = []
+    private var activeTab: ExplorerTab
 
-    init(folder: URL, store: ExplorerStore, pictures: FilePictures, events: Events) {
+    init(location: ExplorerLocation, store: ExplorerStore, pictures: FilePictures, windows: ExplorerWindows) {
         self.store = store
         self.pictures = pictures
-        self.events = events
+        self.windows = windows
+        let box = PaneEventsBox()
+        let pane = PaneController(location: location, options: store.options, store: store, pictures: pictures, events: box.events)
+        activeTab = ExplorerTab(pane: pane)
         let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 1080, height: 680),
+            contentRect: NSRect(origin: .zero, size: Self.size),
             styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView], backing: .buffered, defer: true
         )
-        window.tabbingIdentifier = "explorer"
-        window.minSize = NSSize(width: 560, height: 320)
+        window.titlebarAppearsTransparent = true
+        window.titleVisibility = .hidden
+        window.tabbingMode = .disallowed
+        window.minSize = NSSize(width: 640, height: 360)
         window.isReleasedWhenClosed = false
         super.init(window: window)
-        panes = [makePane(folder: folder)]
-        let side = NSSplitViewItem(sidebarWithViewController: sidebar)
-        side.minimumThickness = 170
-        side.maximumThickness = 360
-        split.addSplitViewItem(side)
-        split.addSplitViewItem(paneItem(activePane))
-        window.contentViewController = split
-        window.setContentSize(NSSize(width: 1080, height: 680))
+        box.owner = self
+        window.contentView = layout()
+        window.setContentSize(Self.size)
         window.center()
         window.setFrameAutosaveName("explorer")
         window.delegate = self
-        paneChanged(activePane)
+        tabs = [activeTab]
+        showTab(activeTab)
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("ExplorerWindowController is created in code") }
 
-    /// The pane the sidebar and menus act on.
-    var activePane: PaneController { panes[activeIndex] }
-    var isSplit: Bool { panes.count > 1 }
+    /// The pane the bars act on.
+    var activePane: PaneController { activeTab.active }
 
-    /// Opens a second pane beside the first, or closes the inactive one.
-    func toggleSplit() {
-        if isSplit {
-            let closing = panes.remove(at: 1 - activeIndex)
-            activeIndex = 0
-            if let item = split.splitViewItem(for: closing) { split.removeSplitViewItem(item) }
-            showActive()
+    func openTab(_ location: ExplorerLocation, selecting child: URL? = nil) {
+        let tab = ExplorerTab(pane: makePane(location))
+        tabs.append(tab)
+        showTab(tab)
+        if let child { tab.active.go(to: location, selecting: child) }
+    }
+
+    /// Returns false when no tab shows the location.
+    func showTab(showing location: ExplorerLocation) -> Bool {
+        guard let tab = tabs.first(where: { $0.active.location == location }) else { return false }
+        showTab(tab)
+        return true
+    }
+
+    func closeActiveTab() { close(activeTab.id) }
+
+    func quickAccessChanged() {
+        navigation.reload()
+        tabs.flatMap(\.all).filter { $0.location == .home }.forEach { $0.refresh() }
+    }
+
+    func drivesChanged() {
+        navigation.reload()
+        tabs.flatMap(\.all).forEach { $0.refresh() }
+    }
+
+    func windowDidBecomeKey(_ notification: Notification) { store.remember(activePane.location, options: activePane.options) }
+    func windowWillClose(_ notification: Notification) { windows.closed(self) }
+
+    // MARK: Tabs
+
+    private func showTab(_ tab: ExplorerTab) {
+        activeTab.view.removeFromSuperview()
+        activeTab = tab
+        fill(tabHolder.view, with: tab.view)
+        model.isEditingPath = false
+        updateChrome()
+        tab.active.takeKeyboard()
+    }
+
+    private func close(_ id: UUID) {
+        guard let index = tabs.firstIndex(where: { $0.id == id }) else { return }
+        guard tabs.count > 1 else { return window?.performClose(nil) ?? () }
+        let closing = tabs.remove(at: index)
+        if closing === activeTab { showTab(tabs[min(index, tabs.count - 1)]) } else { updateChrome() }
+    }
+
+    private func toggleSplit() {
+        if activeTab.isSplit {
+            activeTab.unsplit()
         } else {
-            let pane = makePane(folder: activePane.folder, options: activePane.options)
-            panes.append(pane)
-            split.addSplitViewItem(paneItem(pane))
-            balance()
-            pane.takeKeyboard()
-            return
+            activeTab.split(with: makePane(activePane.location, options: activePane.options))
         }
+        updateChrome()
         activePane.takeKeyboard()
     }
 
-    func placesChanged() { sidebar.reload() }
-
-    func drivesChanged() {
-        sidebar.reload()
-        panes.forEach { $0.refresh() }
+    private func makePane(_ location: ExplorerLocation, options: FolderViewOptions? = nil) -> PaneController {
+        let box = PaneEventsBox()
+        box.owner = self
+        return PaneController(location: location, options: options ?? store.options, store: store, pictures: pictures, events: box.events)
     }
 
-    func openTab(_ folder: URL) { events.openTab(folder, self) }
-
-    /// The plus button in the tab bar.
-    override func newWindowForTab(_ sender: Any?) { openTab(activePane.folder) }
-
-    func windowDidBecomeKey(_ notification: Notification) {
-        store.remember(folder: activePane.folder, options: activePane.options)
+    fileprivate func paneFocused(_ pane: PaneController) {
+        guard activePane !== pane else { return }
+        activeTab.activate(pane)
+        updateChrome()
     }
 
-    func windowWillClose(_ notification: Notification) { events.closed(self) }
-
-    private func makePane(folder: URL, options: FolderViewOptions? = nil) -> PaneController {
-        PaneController(folder: folder, options: options ?? store.state.options, pictures: pictures, events: PaneController.Events(
-            changed: { [weak self] in self?.paneChanged($0) },
-            focused: { [weak self] in self?.paneFocused($0) },
-            menu: { [weak self] pane in self.map { ExplorerMenu.contextMenu(for: pane, in: $0, store: $0.store, openWindow: $0.events.openWindow) } ?? NSMenu() }
-        ))
-    }
-
-    private func paneItem(_ pane: PaneController) -> NSSplitViewItem {
-        let item = NSSplitViewItem(viewController: pane)
-        item.minimumThickness = 320
-        return item
-    }
-
-    private func balance() {
-        window?.layoutIfNeeded()
-        let view = split.splitView
-        guard view.arrangedSubviews.count == 3 else { return }
-        let left = view.arrangedSubviews[0].frame.maxX
-        view.setPosition(left + (view.bounds.width - left) / 2, ofDividerAt: 1)
-    }
-
-    private func paneFocused(_ pane: PaneController) {
-        guard activePane !== pane, let index = panes.firstIndex(where: { $0 === pane }) else { return }
-        activeIndex = index
-        showActive()
-        paneChanged(pane)
-    }
-
-    private func showActive() {
-        panes.forEach { $0.isMarkedActive = isSplit && $0 === activePane }
-    }
-
-    private func paneChanged(_ pane: PaneController) {
+    fileprivate func paneChanged(_ pane: PaneController) {
         guard pane === activePane else { return }
-        window?.title = FileManager.default.displayName(atPath: pane.folder.path)
-        window?.representedURL = pane.folder
-        sidebar.mark(pane.folder)
-        store.remember(folder: pane.folder, options: pane.options)
+        updateChrome()
+        store.remember(pane.location, options: pane.options)
+    }
+
+    fileprivate func menu(for pane: PaneController) -> NSMenu { ExplorerMenu.contextMenu(for: pane, store: store, windows: windows) }
+
+    // MARK: Bars
+
+    private func updateChrome() {
+        let pane = activePane
+        model.tabs = tabs.map {
+            ChromeModel.Tab(id: $0.id, title: LocationNames.name(of: $0.active.location), location: $0.active.location)
+        }
+        model.selectedTab = activeTab.id
+        model.canGoBack = pane.history.canGoBack
+        model.canGoForward = pane.history.canGoForward
+        model.canGoUp = pane.parentLocation != nil
+        model.crumbs = pane.breadcrumbs.map { ChromeModel.Crumb(location: $0, name: LocationNames.name(of: $0)) }
+        model.options = pane.options
+        model.isSplit = activeTab.isSplit
+        model.status = pane.status
+        window?.title = LocationNames.name(of: pane.location)
+        navigation.mark(pane.location)
+    }
+
+    private func layout() -> NSView {
+        let actions = ChromeActions(
+            selectTab: { [weak self] id in self.map { me in me.tabs.first { $0.id == id }.map(me.showTab) } },
+            closeTab: { [weak self] in self?.close($0) }, newTab: { [weak self] in self?.openTab(.home) },
+            back: { [weak self] in self?.activePane.goBack() }, forward: { [weak self] in self?.activePane.goForward() },
+            up: { [weak self] in self?.activePane.goUp() }, refresh: { [weak self] in self?.activePane.refresh() },
+            go: { [weak self] in self?.activePane.go(to: $0) }, goToText: { [weak self] in self?.go(toTyped: $0) },
+            returnToFiles: { [weak self] in self?.activePane.takeKeyboard() },
+            showChildren: { [weak self] in self?.showChildren(of: $0) },
+            change: { [weak self] in self?.activePane.changeOptions($0) }, toggleSplit: { [weak self] in self?.toggleSplit() }
+        )
+        let chrome = NSHostingView(rootView: ExplorerChrome(model: model, actions: actions))
+        // The tab strip sits in the title bar's space.
+        chrome.safeAreaRegions = []
+        chrome.sizingOptions = [.intrinsicContentSize]
+        let status = NSHostingView(rootView: ExplorerStatusBar(model: model, actions: actions))
+        status.sizingOptions = [.intrinsicContentSize]
+        tabHolder.view = NSView()
+        let split = NSSplitView()
+        split.isVertical = true
+        split.dividerStyle = .thin
+        split.addArrangedSubview(navigation.view)
+        split.addArrangedSubview(tabHolder.view)
+        split.setHoldingPriority(.defaultLow + 1, forSubviewAt: 0)
+        let root = NSView(frame: NSRect(origin: .zero, size: Self.size))
+        for part in [chrome, split, status] {
+            part.translatesAutoresizingMaskIntoConstraints = false
+            root.addSubview(part)
+            part.leadingAnchor.constraint(equalTo: root.leadingAnchor).isActive = true
+            part.trailingAnchor.constraint(equalTo: root.trailingAnchor).isActive = true
+        }
+        NSLayoutConstraint.activate([
+            chrome.topAnchor.constraint(equalTo: root.topAnchor),
+            split.topAnchor.constraint(equalTo: chrome.bottomAnchor),
+            status.topAnchor.constraint(equalTo: split.bottomAnchor),
+            status.bottomAnchor.constraint(equalTo: root.bottomAnchor),
+            navigation.view.widthAnchor.constraint(greaterThanOrEqualToConstant: 150),
+            navigation.view.widthAnchor.constraint(lessThanOrEqualToConstant: 420),
+        ])
+        root.layoutSubtreeIfNeeded()
+        split.setPosition(Self.navigationWidth, ofDividerAt: 0)
+        return root
+    }
+
+    private func fill(_ holder: NSView, with part: NSView) {
+        part.translatesAutoresizingMaskIntoConstraints = false
+        holder.addSubview(part)
+        NSLayoutConstraint.activate([
+            part.topAnchor.constraint(equalTo: holder.topAnchor), part.bottomAnchor.constraint(equalTo: holder.bottomAnchor),
+            part.leadingAnchor.constraint(equalTo: holder.leadingAnchor), part.trailingAnchor.constraint(equalTo: holder.trailingAnchor),
+        ])
+    }
+
+    private func go(toTyped text: String) {
+        switch TypedAddress(text) {
+        case .location(let location):
+            activePane.go(to: location)
+            activePane.takeKeyboard()
+        case .file(let file): activePane.open(file: file)
+        case .unknown:
+            let alert = NSAlert()
+            alert.messageText = "Explorer can’t find “\(text)”"
+            alert.informativeText = "Check the spelling and try again."
+            if let window { alert.beginSheetModal(for: window) }
+        }
+    }
+
+    /// The menu behind each arrow in the address bar.
+    private func showChildren(of location: ExplorerLocation) {
+        let point = NSEvent.mouseLocation
+        Task { [weak self, store] in
+            let children: [(location: ExplorerLocation, name: String)] = switch location {
+            case .home: store.quickAccess.map { (.at($0), LocationNames.name(of: .at($0))) }
+            case .thisMac: Places.drives().map { (.at($0.url), $0.name) }
+            case .folder(let folder):
+                FolderSort().sorted(((try? await FolderReader.read(folder)) ?? []).filter { $0.isFolder && !$0.isHidden })
+                    .map { (.at($0.url), $0.name) }
+            }
+            let menu = NSMenu()
+            menu.items = children.map { child in
+                let item = ActionMenuItem(child.name) { self?.activePane.go(to: child.location) }
+                item.image = ExplorerIcons.icon(for: child.location, side: 16)
+                return item
+            }
+            if menu.items.isEmpty {
+                let none = NSMenuItem(title: "No folders here", action: nil, keyEquivalent: "")
+                none.isEnabled = false
+                menu.items = [none]
+            }
+            menu.popUp(positioning: nil, at: NSPoint(x: point.x - 8, y: point.y - 14), in: nil)
+        }
+    }
+}
+
+/// Lets a pane be made before the window that owns it is ready.
+@MainActor
+private final class PaneEventsBox {
+    weak var owner: ExplorerWindowController?
+
+    var events: PaneController.Events {
+        PaneController.Events(
+            changed: { [self] in owner?.paneChanged($0) }, focused: { [self] in owner?.paneFocused($0) },
+            openInNewTab: { [self] in owner?.openTab($0) }, menu: { [self] in owner?.menu(for: $0) ?? NSMenu() }
+        )
     }
 }

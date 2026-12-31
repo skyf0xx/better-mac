@@ -16,15 +16,15 @@ final class FolderIconView: NSObject, FolderContent, NSCollectionViewDataSource,
         self.events = events
         super.init()
         let layout = NSCollectionViewFlowLayout()
-        layout.itemSize = NSSize(width: 112, height: 116)
-        layout.minimumInteritemSpacing = 8
-        layout.minimumLineSpacing = 8
+        layout.itemSize = NSSize(width: 116, height: 138)
+        layout.minimumInteritemSpacing = 4
+        layout.minimumLineSpacing = 4
         layout.sectionInset = NSEdgeInsets(top: 12, left: 12, bottom: 12, right: 12)
         grid.collectionViewLayout = layout
         grid.register(IconCell.self, forItemWithIdentifier: IconCell.identifier)
         grid.isSelectable = true
         grid.allowsMultipleSelection = true
-        grid.backgroundColors = [.clear]
+        grid.backgroundColors = [ExplorerTheme.content]
         grid.dataSource = self
         grid.delegate = self
         grid.events = events
@@ -87,6 +87,7 @@ final class FolderIconView: NSObject, FolderContent, NSCollectionViewDataSource,
 
         override func keyDown(with event: NSEvent) {
             if event.isReturn { return events.open() }
+            if event.isBackspace { return events.back() }
             let text = event.characters ?? ""
             let isTyping = event.modifierFlags.isDisjoint(with: [.command, .option, .control])
                 && !text.isEmpty && text.unicodeScalars.allSatisfy(CharacterSet.alphanumerics.union(.punctuationCharacters).contains)
@@ -99,6 +100,14 @@ final class FolderIconView: NSObject, FolderContent, NSCollectionViewDataSource,
         override func mouseDown(with event: NSEvent) {
             super.mouseDown(with: event)
             if event.clickCount == 2, indexPathForItem(at: convert(event.locationInWindow, from: nil)) != nil { events.open() }
+        }
+
+        override func otherMouseUp(with event: NSEvent) {
+            guard event.buttonNumber == 2, let path = indexPathForItem(at: convert(event.locationInWindow, from: nil)) else {
+                return super.otherMouseUp(with: event)
+            }
+            selectionIndexPaths = [path]
+            events.openInNewTab()
         }
 
         override func becomeFirstResponder() -> Bool {
@@ -121,13 +130,11 @@ final class FolderIconView: NSObject, FolderContent, NSCollectionViewDataSource,
 
 private final class IconCell: NSCollectionViewItem {
     static let identifier = NSUserInterfaceItemIdentifier("icon")
-    private static let side: CGFloat = 64
+    private static let side: CGFloat = 88
     private var thumbnail: Task<Void, Never>?
 
     override func loadView() {
-        let box = NSView()
-        box.wantsLayer = true
-        box.layer?.cornerRadius = 8
+        let box = IconBox()
         let image = NSImageView()
         image.imageScaling = .scaleProportionallyUpOrDown
         let text = NSTextField(wrappingLabelWithString: "")
@@ -142,7 +149,7 @@ private final class IconCell: NSCollectionViewItem {
             box.addSubview(part)
         }
         NSLayoutConstraint.activate([
-            image.topAnchor.constraint(equalTo: box.topAnchor, constant: 8),
+            image.topAnchor.constraint(equalTo: box.topAnchor, constant: 6),
             image.centerXAnchor.constraint(equalTo: box.centerXAnchor),
             image.widthAnchor.constraint(equalToConstant: Self.side),
             image.heightAnchor.constraint(equalToConstant: Self.side),
@@ -156,7 +163,7 @@ private final class IconCell: NSCollectionViewItem {
     }
 
     override var isSelected: Bool {
-        didSet { view.layer?.backgroundColor = isSelected ? NSColor.controlAccentColor.withAlphaComponent(0.3).cgColor : nil }
+        didSet { (view as? IconBox)?.isSelected = isSelected }
     }
 
     func show(_ item: FolderItem, pictures: FilePictures) {
@@ -164,12 +171,37 @@ private final class IconCell: NSCollectionViewItem {
         textField?.stringValue = item.name
         view.alphaValue = item.isHidden ? 0.5 : 1
         view.setAccessibilityLabel(item.name)
-        imageView?.image = pictures.icon(of: item.url)
+        imageView?.image = ExplorerIcons.icon(for: item, side: Self.side)
         guard !item.isFolder else { return }
         thumbnail = Task { [weak self] in
             guard let picture = await pictures.thumbnail(of: item.url, modified: item.modified, side: Self.side),
                   !Task.isCancelled else { return }
             self?.imageView?.image = picture
         }
+    }
+}
+
+/// The soft square behind a hovered or selected icon.
+private final class IconBox: NSView {
+    var isSelected = false {
+        didSet { needsDisplay = true }
+    }
+    private var isHovered = false {
+        didSet { needsDisplay = true }
+    }
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        trackingAreas.forEach(removeTrackingArea)
+        addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .activeInActiveApp, .inVisibleRect], owner: self))
+    }
+
+    override func mouseEntered(with event: NSEvent) { isHovered = true }
+    override func mouseExited(with event: NSEvent) { isHovered = false }
+
+    override func draw(_ dirtyRect: NSRect) {
+        guard isSelected || isHovered else { return }
+        (isSelected ? ExplorerTheme.selection : ExplorerTheme.hover).setFill()
+        NSBezierPath(roundedRect: bounds, xRadius: 4, yRadius: 4).fill()
     }
 }

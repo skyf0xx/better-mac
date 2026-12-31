@@ -20,18 +20,19 @@ public struct FolderViewOptions: Codable, Equatable, Sendable {
 
 /// What Explorer remembers between launches.
 public struct ExplorerState: Codable, Equatable, Sendable {
-    public var folder: URL?
-    public var options = FolderViewOptions()
-    public private(set) var favourites: [URL] = []
+    public var location: ExplorerLocation?
+    public var options: FolderViewOptions?
+    /// Nil until the user changes Quick access, which then starts from the standard folders.
+    private var pinned: [URL]?
 
     public init() {}
 
-    public mutating func addFavourite(_ folder: URL) {
-        guard !favourites.contains(where: { $0.path == folder.path }) else { return }
-        favourites.append(folder)
-    }
+    public func quickAccess(standard: [URL]) -> [URL] { pinned ?? standard }
 
-    public mutating func removeFavourite(_ folder: URL) {
-        favourites.removeAll { $0.path == folder.path }
+    /// A newly pinned folder goes last.
+    public mutating func setPinned(_ isPinned: Bool, _ folder: URL, standard: [URL]) {
+        var folders = quickAccess(standard: standard).filter { $0.path != folder.path }
+        if isPinned { folders.append(folder) }
+        pinned = folders
     }
 }

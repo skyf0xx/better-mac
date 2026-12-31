@@ -25,14 +25,13 @@ struct FolderContentEvents {
     var focused: () -> Void = {}
     var sort: (FolderSort) -> Void = { _ in }
     var menu: () -> NSMenu? = { nil }
+    /// The middle mouse button on a folder.
+    var openInNewTab: () -> Void = {}
+    var back: () -> Void = {}
 }
 
 enum ExplorerFormat {
-    static func size(_ bytes: Int64?) -> String {
-        bytes.map { $0.formatted(.byteCount(style: .file)) } ?? "–"
-    }
-
     static func date(_ date: Date?) -> String {
-        date.map { $0.formatted(date: .abbreviated, time: .shortened) } ?? "–"
+        date.map { "\($0.formatted(date: .numeric, time: .omitted)) \($0.formatted(date: .omitted, time: .shortened))" } ?? ""
     }
 }

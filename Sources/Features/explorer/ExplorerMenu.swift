@@ -2,30 +2,48 @@ import AppKit
 import DeskCore
 import DeskRuntime
 
-/// Explorer's menu bar and context menu.
+/// The context menus, and the menu bar macOS expects every app to have.
 @MainActor
-final class ExplorerMenu: NSObject, NSMenuDelegate {
-    private let windows: ExplorerWindows
-    private let view = NSMenu(title: "View")
-
-    init(windows: ExplorerWindows) {
-        self.windows = windows
-        super.init()
-        view.delegate = self
+enum ExplorerMenu {
+    static func placeItems(
+        _ location: ExplorerLocation, store: ExplorerStore, open: @escaping @MainActor () -> Void,
+        openInNewTab: @escaping @MainActor () -> Void
+    ) -> [NSMenuItem] {
+        var items: [NSMenuItem] = [ActionMenuItem("Open", handler: open), ActionMenuItem("Open in new tab", handler: openInNewTab)]
+        if let folder = location.folder { items += [.separator(), pinItem(folder, store: store)] }
+        return items
     }
 
-    private var active: ExplorerWindowController? { windows.active }
-    private var pane: PaneController? { active?.activePane }
+    static func contextMenu(for pane: PaneController, store: ExplorerStore, windows: ExplorerWindows) -> NSMenu {
+        let menu = NSMenu()
+        let selection = pane.selectedItems
+        if !selection.isEmpty { menu.addItem(ActionMenuItem("Open") { pane.openSelection() }) }
+        if selection.count == 1, selection[0].isFolder {
+            let location = ExplorerLocation.at(selection[0].url)
+            menu.addItem(ActionMenuItem("Open in new tab") { windows.openTab(location) })
+            menu.addItem(ActionMenuItem("Open in new window") { windows.openWindow(location) })
+            menu.addItem(.separator())
+            menu.addItem(pinItem(selection[0].url, store: store))
+        } else if selection.isEmpty, let folder = pane.location.folder {
+            menu.addItem(ActionMenuItem("Refresh") { pane.refresh() })
+            menu.addItem(.separator())
+            menu.addItem(pinItem(folder, store: store))
+        }
+        return menu
+    }
 
-    func menus() -> [NSMenuItem] {
+    private static func pinItem(_ folder: URL, store: ExplorerStore) -> NSMenuItem {
+        let isPinned = store.isPinned(folder)
+        return ActionMenuItem(isPinned ? "Unpin from Quick access" : "Pin to Quick access") { store.setPinned(!isPinned, folder) }
+    }
+
+    static func menuBar(_ windows: ExplorerWindows) -> [NSMenuItem] {
         let file = NSMenu(title: "File")
         file.items = [
-            item("New Window", "n") { [weak self] in self?.pane.map { self?.windows.openWindow($0.folder) } },
-            item("New Tab", "t") { [weak self] in self?.active.map { $0.openTab($0.activePane.folder) } },
+            ActionMenuItem("New Window", key: "n") { windows.openWindow(.home) },
+            ActionMenuItem("New Tab", key: "t") { windows.openTab(.home) },
             .separator(),
-            item("Open", "o") { [weak self] in self?.pane?.openSelection() },
-            .separator(),
-            NSMenuItem(title: "Close", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w"),
+            ActionMenuItem("Close Tab", key: "w") { windows.active?.closeActiveTab() },
         ]
         let edit = NSMenu(title: "Edit")
         edit.items = [
@@ -36,75 +54,17 @@ final class ExplorerMenu: NSObject, NSMenuDelegate {
         ]
         let go = NSMenu(title: "Go")
         go.items = [
-            item("Back", "[") { [weak self] in self?.pane?.goBack() },
-            item("Forward", "]") { [weak self] in self?.pane?.goForward() },
-            item("Up One Folder", Self.upArrow) { [weak self] in self?.pane?.goUp() },
-            item("Open Selection", Self.downArrow) { [weak self] in self?.pane?.openSelection() },
-            .separator(),
-            item("Home", "h", [.command, .shift]) { [weak self] in self?.pane?.go(to: .homeDirectory) },
+            ActionMenuItem("Back", key: "[") { windows.active?.activePane.goBack() },
+            ActionMenuItem("Forward", key: "]") { windows.active?.activePane.goForward() },
+            ActionMenuItem("Up", key: "\u{F700}") { windows.active?.activePane.goUp() },
         ]
         let window = NSMenu(title: "Window")
         window.items = [NSMenuItem(title: "Minimise", action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")]
         NSApp.windowsMenu = window
-        return [file, edit, view, go, window].map { menu in
+        return [file, edit, go, window].map { menu in
             let item = NSMenuItem(title: menu.title, action: nil, keyEquivalent: "")
             item.submenu = menu
             return item
         }
-    }
-
-    /// Rebuilt on use, so its ticks match the active pane.
-    func menuNeedsUpdate(_ menu: NSMenu) {
-        let options = pane?.options ?? FolderViewOptions()
-        let sort = NSMenu(title: "Sort By")
-        sort.items = [("Name", FolderSort.Key.name), ("Date Modified", .modified), ("Type", .kind), ("Size", .size)].map { title, key in
-            item(title, "", ticked: options.sort.key == key) { [weak self] in self?.pane?.changeOptions { $0.sort.choose(key) } }
-        }
-        let sortItem = NSMenuItem(title: "Sort By", action: nil, keyEquivalent: "")
-        sortItem.submenu = sort
-        menu.items = [
-            item("As List", "1", ticked: options.mode == .list) { [weak self] in self?.pane?.changeOptions { $0.mode = .list } },
-            item("As Icons", "2", ticked: options.mode == .icons) { [weak self] in self?.pane?.changeOptions { $0.mode = .icons } },
-            .separator(),
-            sortItem,
-            item("Show Hidden Files", ".", [.command, .shift], ticked: options.showsHidden) { [weak self] in
-                self?.pane?.changeOptions { $0.showsHidden.toggle() }
-            },
-            .separator(),
-            item("Split Pane", "\\", ticked: active?.isSplit == true) { [weak self] in self?.active?.toggleSplit() },
-        ]
-    }
-
-    static func contextMenu(
-        for pane: PaneController, in controller: ExplorerWindowController, store: ExplorerStore, openWindow: @escaping (URL) -> Void
-    ) -> NSMenu {
-        let menu = NSMenu()
-        let selection = pane.selectedItems
-        if !selection.isEmpty { menu.addItem(ActionMenuItem("Open") { pane.openSelection() }) }
-        let folder = selection.isEmpty ? pane.folder : (selection.count == 1 && selection[0].isFolder ? selection[0].url : nil)
-        if let folder {
-            menu.addItem(ActionMenuItem("Open in New Tab") { controller.openTab(folder) })
-            menu.addItem(ActionMenuItem("Open in New Window") { openWindow(folder) })
-            menu.addItem(.separator())
-            menu.addItem(favouriteItem(folder, store: store))
-        }
-        return menu
-    }
-
-    static func favouriteItem(_ folder: URL, store: ExplorerStore) -> NSMenuItem {
-        let isFavourite = store.isFavourite(folder)
-        return ActionMenuItem(isFavourite ? "Remove from Favourites" : "Add to Favourites") { store.setFavourite(!isFavourite, folder) }
-    }
-
-    private static let upArrow = "\u{F700}"
-    private static let downArrow = "\u{F701}"
-
-    private func item(
-        _ title: String, _ key: String, _ modifiers: NSEvent.ModifierFlags = .command, ticked: Bool = false,
-        action: @escaping @MainActor () -> Void
-    ) -> NSMenuItem {
-        let item = ActionMenuItem(title, key: key, checked: ticked, handler: action)
-        item.keyEquivalentModifierMask = modifiers
-        return item
     }
 }

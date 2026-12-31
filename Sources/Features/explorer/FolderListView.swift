@@ -1,24 +1,21 @@
 import AppKit
 import DeskCore
-import DeskSystem
 
 /// Shows a folder as rows with columns.
 @MainActor
 final class FolderListView: NSObject, FolderContent, NSTableViewDataSource, NSTableViewDelegate {
     private static let columns: [(key: FolderSort.Key, title: String, width: CGFloat)] = [
-        (.name, "Name", 320), (.modified, "Date Modified", 170), (.kind, "Type", 170), (.size, "Size", 90),
+        (.name, "Name", 380), (.modified, "Date modified", 150), (.kind, "Type", 190), (.size, "Size", 90),
     ]
 
     private let scroll = NSScrollView()
     private let table = Table()
-    private let pictures: FilePictures
     private let events: FolderContentEvents
     private var items: [FolderItem] = []
     /// Set while the table is changed by code, which it reports the same way as a click.
     private var isUpdating = false
 
-    init(pictures: FilePictures, events: FolderContentEvents) {
-        self.pictures = pictures
+    init(events: FolderContentEvents) {
         self.events = events
         super.init()
         for column in Self.columns {
@@ -31,11 +28,13 @@ final class FolderListView: NSObject, FolderContent, NSTableViewDataSource, NSTa
             if column.key == .size { added.headerCell.alignment = .right }
             table.addTableColumn(added)
         }
-        table.style = .inset
-        table.rowHeight = 26
+        table.style = .plain
+        table.rowHeight = 30
+        table.intercellSpacing = NSSize(width: 12, height: 0)
+        table.backgroundColor = ExplorerTheme.content
         table.allowsMultipleSelection = true
         table.allowsColumnReordering = false
-        table.columnAutoresizingStyle = .firstColumnOnlyAutoresizingStyle
+        table.columnAutoresizingStyle = .noColumnAutoresizing
         table.dataSource = self
         table.delegate = self
         table.target = self
@@ -92,12 +91,22 @@ final class FolderListView: NSObject, FolderContent, NSTableViewDataSource, NSTa
         switch key {
         case .name:
             cell.textField?.stringValue = item.name
-            cell.imageView?.image = pictures.icon(of: item.url)
+            cell.imageView?.image = ExplorerIcons.icon(for: item, side: 20)
         case .modified: cell.textField?.stringValue = ExplorerFormat.date(item.modified)
         case .kind: cell.textField?.stringValue = item.kind
-        case .size: cell.textField?.stringValue = item.isFolder ? "" : ExplorerFormat.size(item.size)
+        case .size: cell.textField?.stringValue = item.size.map(FileDetails.columnSize) ?? ""
         }
         return cell
+    }
+
+    func tableView(_ tableView: NSTableView, rowViewForRow row: Int) -> NSTableRowView? {
+        let identifier = NSUserInterfaceItemIdentifier("row")
+        if let known = tableView.makeView(withIdentifier: identifier, owner: nil) as? SoftRowView { return known }
+        let made = SoftRowView()
+        made.identifier = identifier
+        made.radius = 4
+        made.inset = 4
+        return made
     }
 
     func tableView(_ tableView: NSTableView, typeSelectStringFor tableColumn: NSTableColumn?, row: Int) -> String? {
@@ -132,10 +141,10 @@ final class FolderListView: NSObject, FolderContent, NSTableViewDataSource, NSTa
                 addSubview(image)
                 imageView = image
                 NSLayoutConstraint.activate([
-                    image.leadingAnchor.constraint(equalTo: leadingAnchor),
+                    image.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 8),
                     image.centerYAnchor.constraint(equalTo: centerYAnchor),
-                    image.widthAnchor.constraint(equalToConstant: 18),
-                    image.heightAnchor.constraint(equalToConstant: 18),
+                    image.widthAnchor.constraint(equalToConstant: 20),
+                    image.heightAnchor.constraint(equalToConstant: 20),
                 ])
                 leading = image.trailingAnchor
             }
@@ -154,12 +163,19 @@ final class FolderListView: NSObject, FolderContent, NSTableViewDataSource, NSTa
         var events = FolderContentEvents()
 
         override func keyDown(with event: NSEvent) {
-            if event.isReturn { events.open() } else { super.keyDown(with: event) }
+            if event.isReturn { events.open() } else if event.isBackspace { events.back() } else { super.keyDown(with: event) }
         }
 
         override func becomeFirstResponder() -> Bool {
             events.focused()
             return super.becomeFirstResponder()
+        }
+
+        override func otherMouseUp(with event: NSEvent) {
+            let row = row(at: convert(event.locationInWindow, from: nil))
+            guard event.buttonNumber == 2, row >= 0 else { return super.otherMouseUp(with: event) }
+            selectRowIndexes([row], byExtendingSelection: false)
+            events.openInNewTab()
         }
 
         override func menu(for event: NSEvent) -> NSMenu? {
@@ -177,5 +193,10 @@ extension NSEvent {
     /// Return or the keypad's Enter, without Command, Option or Control.
     var isReturn: Bool {
         (keyCode == 36 || keyCode == 76) && modifierFlags.isDisjoint(with: [.command, .option, .control])
+    }
+
+    /// The Backspace key, which goes back as in Windows.
+    var isBackspace: Bool {
+        keyCode == 51 && modifierFlags.isDisjoint(with: [.command, .option, .control])
     }
 }

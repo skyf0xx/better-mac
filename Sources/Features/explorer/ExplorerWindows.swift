@@ -1,7 +1,8 @@
 import AppKit
+import DeskCore
 import DeskSystem
 
-/// Every open Explorer window and tab.
+/// Every open Explorer window.
 @MainActor
 final class ExplorerWindows {
     private let store: ExplorerStore
@@ -11,7 +12,7 @@ final class ExplorerWindows {
 
     init(store: ExplorerStore) {
         self.store = store
-        store.onFavouritesChange = { [weak self] in self?.controllers.forEach { $0.placesChanged() } }
+        store.onQuickAccessChange = { [weak self] in self?.controllers.forEach { $0.quickAccessChanged() } }
         driveWatcher = DriveWatcher { [weak self] in self?.controllers.forEach { $0.drivesChanged() } }
     }
 
@@ -21,47 +22,39 @@ final class ExplorerWindows {
         return controllers.first { $0.window === front } ?? controllers.last
     }
 
-    func openWindow(_ folder: URL) {
-        let controller = make(folder)
-        if let other = active?.window, let window = controller.window {
-            window.setFrameTopLeftPoint(NSPoint(x: other.frame.minX + 26, y: other.frame.maxY - 26))
+    func openWindow(_ location: ExplorerLocation, selecting child: URL? = nil) {
+        let controller = ExplorerWindowController(location: location, store: store, pictures: pictures, windows: self)
+        if let other = active?.window {
+            controller.window?.setFrameTopLeftPoint(NSPoint(x: other.frame.minX + 26, y: other.frame.maxY - 26))
         }
         controllers.append(controller)
         controller.showWindow(nil)
         controller.activePane.takeKeyboard()
+        if let child { controller.activePane.go(to: location, selecting: child) }
     }
 
-    func openTab(_ folder: URL, beside other: ExplorerWindowController) {
-        let controller = make(folder)
-        guard let window = controller.window else { return }
-        controllers.append(controller)
-        other.window?.addTabbedWindow(window, ordered: .above)
-        window.makeKeyAndOrderFront(nil)
-        controller.activePane.takeKeyboard()
+    func openTab(_ location: ExplorerLocation) {
+        if let active { active.openTab(location) } else { openWindow(location) }
     }
 
     /// Shows folders, and files inside their folder, that another app asked for.
     func open(_ requests: [URL]) {
         for url in requests {
             let isFolder = FolderReader.isBrowsable(url)
-            let folder = isFolder ? url : url.deletingLastPathComponent()
-            if let known = controllers.first(where: { $0.activePane.folder.path == folder.path }) {
+            let location = ExplorerLocation.at(isFolder ? url : url.deletingLastPathComponent())
+            let child = isFolder ? nil : url
+            if let known = controllers.first(where: { $0.showTab(showing: location) }) {
                 known.window?.makeKeyAndOrderFront(nil)
+                if let child { known.activePane.go(to: location, selecting: child) }
             } else if let active {
-                openTab(folder, beside: active)
+                active.openTab(location, selecting: child)
+                active.window?.makeKeyAndOrderFront(nil)
             } else {
-                openWindow(folder)
+                openWindow(location, selecting: child)
             }
-            if !isFolder { active?.activePane.go(to: folder, selecting: url) }
         }
         NSApp.activate()
     }
 
-    private func make(_ folder: URL) -> ExplorerWindowController {
-        ExplorerWindowController(folder: folder, store: store, pictures: pictures, events: ExplorerWindowController.Events(
-            openTab: { [weak self] in self?.openTab($0, beside: $1) },
-            openWindow: { [weak self] in self?.openWindow($0) },
-            closed: { [weak self] closed in self?.controllers.removeAll { $0 === closed } }
-        ))
-    }
+    func closed(_ controller: ExplorerWindowController) { controllers.removeAll { $0 === controller } }
 }

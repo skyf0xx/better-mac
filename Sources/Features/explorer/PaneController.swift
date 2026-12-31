@@ -1,31 +1,31 @@
 import AppKit
 import DeskCore
 import DeskSystem
+import SwiftUI
 
-/// One independent folder browser: a header, the files and a status line.
+/// One independent browser: the files of a folder, or the Home or This Mac page.
 @MainActor
 final class PaneController: NSViewController {
     struct Events {
-        /// The pane shows another folder or changed how it shows it.
+        /// The pane shows another location, or shows it differently.
         var changed: (PaneController) -> Void
         var focused: (PaneController) -> Void
+        var openInNewTab: (ExplorerLocation) -> Void
         var menu: (PaneController) -> NSMenu
     }
 
+    private static let recentLimit = 20
+
     private let events: Events
+    private let store: ExplorerStore
     private let pictures: FilePictures
     private let notice = PaneNotice()
     private let holder = NSView()
     private let placeholder = PanePlaceholder()
-    private let status = NSTextField(labelWithString: "")
-    private lazy var header = PaneHeader(actions: PaneHeader.Actions(
-        back: { [weak self] in self?.goBack() }, forward: { [weak self] in self?.goForward() },
-        up: { [weak self] in self?.goUp() }, go: { [weak self] in self?.go(to: $0) },
-        setMode: { [weak self] mode in self?.changeOptions { $0.mode = mode } }
-    ))
+    private let marker = NSBox()
+    private let places = PlacesModel()
     private var content: (any FolderContent)?
-    private var history: BrowserHistory
-    private(set) var options: FolderViewOptions
+    private var shownView: NSView?
     private var allItems: [FolderItem] = []
     private var items: [FolderItem] = []
     private var watcher: FolderWatcher?
@@ -34,9 +34,14 @@ final class PaneController: NSViewController {
     private var loading: Task<Void, Never>?
     private var needsAnotherLoad = false
 
-    init(folder: URL, options: FolderViewOptions, pictures: FilePictures, events: Events) {
-        history = BrowserHistory(folder)
+    private(set) var history: BrowserHistory
+    private(set) var options: FolderViewOptions
+    private(set) var status = PaneStatus()
+
+    init(location: ExplorerLocation, options: FolderViewOptions, store: ExplorerStore, pictures: FilePictures, events: Events) {
+        history = BrowserHistory(location)
         self.options = options
+        self.store = store
         self.pictures = pictures
         self.events = events
         super.init(nibName: nil, bundle: nil)
@@ -45,52 +50,57 @@ final class PaneController: NSViewController {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("PaneController is created in code") }
 
-    var folder: URL { history.current }
+    var location: ExplorerLocation { history.current }
+    var parentLocation: ExplorerLocation? { location.parent(drives: drives) }
+    var breadcrumbs: [ExplorerLocation] { location.breadcrumbs(drives: drives) }
     var selectedItems: [FolderItem] {
         let paths = content?.selectedPaths ?? []
         return items.filter { paths.contains($0.url.path) }
     }
 
+    /// Shows which half of a split view the bars act on.
     var isMarkedActive: Bool {
-        get { header.showsMarker }
-        set { header.showsMarker = newValue }
+        get { !marker.isHidden }
+        set { marker.isHidden = !newValue }
     }
 
     // MARK: Navigation
 
-    func go(to folder: URL, selecting child: URL? = nil) {
-        history.visit(folder)
+    func go(to location: ExplorerLocation, selecting child: URL? = nil) {
+        history.visit(location)
         opened(selecting: child)
     }
 
     func goBack() {
-        let left = folder
+        guard history.canGoBack else { return }
+        let left = location.folder
         history.goBack()
         opened(selecting: left)
     }
 
     func goForward() {
+        guard history.canGoForward else { return }
         history.goForward()
         opened(selecting: nil)
     }
 
     func goUp() {
-        guard let parent = FolderPath.parent(of: folder, drives: drives) else { return }
-        go(to: parent, selecting: folder)
+        if let parent = parentLocation { go(to: parent, selecting: location.folder) }
     }
 
     /// Opens one folder in place, or every selected file in its default app.
     func openSelection() {
         let chosen = selectedItems
-        if chosen.count == 1, chosen[0].isFolder { return go(to: chosen[0].url) }
-        for item in chosen where !item.isFolder {
-            Task {
-                do {
-                    _ = try await NSWorkspace.shared.open(item.url, configuration: NSWorkspace.OpenConfiguration())
-                } catch {
-                    let alert = NSAlert(error: error)
-                    if let window = view.window { _ = await alert.beginSheetModal(for: window) }
-                }
+        if chosen.count == 1, chosen[0].isFolder { return go(to: .at(chosen[0].url)) }
+        chosen.filter { !$0.isFolder }.forEach { open(file: $0.url) }
+    }
+
+    func open(file: URL) {
+        Task {
+            do {
+                _ = try await NSWorkspace.shared.open(file, configuration: NSWorkspace.OpenConfiguration())
+            } catch {
+                if let window = view.window { _ = await NSAlert(error: error).beginSheetModal(for: window) }
             }
         }
     }
@@ -99,52 +109,57 @@ final class PaneController: NSViewController {
         let old = options
         change(&options)
         guard options != old else { return }
-        let selection = content?.selectedPaths ?? []
-        if options.mode != old.mode { installContent() }
-        arrange(selecting: selection)
-        showHeader()
+        if location.folder != nil {
+            let selection = content?.selectedPaths ?? []
+            if options.mode != old.mode { showFolderView() }
+            arrange(selecting: selection)
+        }
         events.changed(self)
     }
 
-    func select(_ child: URL) { content?.select([child.path]) }
-
     func takeKeyboard() {
-        if let content { view.window?.makeFirstResponder(content.keyView) }
+        if let content, location.folder != nil { view.window?.makeFirstResponder(content.keyView) }
     }
 
-    /// Looks at the folder again, for example after a drive was removed.
-    func refresh() { load(selecting: nil) }
+    /// Looks again, for example after a drive was removed.
+    func refresh() {
+        if location.folder == nil { showPlaces() } else { load(selecting: nil) }
+    }
 
     // MARK: View
 
     override func loadView() {
-        status.font = .systemFont(ofSize: 11)
-        status.textColor = .secondaryLabelColor
-        status.lineBreakMode = .byTruncatingTail
-        status.setContentHuggingPriority(.init(1), for: .horizontal)
-        let footer = NSStackView(views: [status])
-        footer.edgeInsets = NSEdgeInsets(top: 4, left: 14, bottom: 5, right: 14)
-        let stack = NSStackView(views: [header, notice, holder, footer])
+        marker.boxType = .custom
+        marker.borderWidth = 0
+        marker.fillColor = ExplorerTheme.accent
+        marker.isHidden = true
+        let stack = NSStackView(views: [notice, holder])
         stack.orientation = .vertical
         stack.spacing = 0
         stack.alignment = .width
         holder.setContentHuggingPriority(.defaultLow, for: .vertical)
+        let root = NSView()
+        for part in [stack, marker] {
+            part.translatesAutoresizingMaskIntoConstraints = false
+            root.addSubview(part)
+        }
         placeholder.translatesAutoresizingMaskIntoConstraints = false
         holder.addSubview(placeholder)
-        let root = NSView()
-        stack.translatesAutoresizingMaskIntoConstraints = false
-        root.addSubview(stack)
         NSLayoutConstraint.activate([
-            stack.topAnchor.constraint(equalTo: root.safeAreaLayoutGuide.topAnchor),
+            stack.topAnchor.constraint(equalTo: root.topAnchor),
             stack.bottomAnchor.constraint(equalTo: root.bottomAnchor),
-            stack.leadingAnchor.constraint(equalTo: root.safeAreaLayoutGuide.leadingAnchor),
+            stack.leadingAnchor.constraint(equalTo: root.leadingAnchor),
             stack.trailingAnchor.constraint(equalTo: root.trailingAnchor),
-            root.widthAnchor.constraint(greaterThanOrEqualToConstant: 320),
+            marker.topAnchor.constraint(equalTo: root.topAnchor),
+            marker.leadingAnchor.constraint(equalTo: root.leadingAnchor),
+            marker.trailingAnchor.constraint(equalTo: root.trailingAnchor),
+            marker.heightAnchor.constraint(equalToConstant: 2),
+            holder.widthAnchor.constraint(equalTo: stack.widthAnchor),
+            root.widthAnchor.constraint(greaterThanOrEqualToConstant: 280),
             placeholder.centerXAnchor.constraint(equalTo: holder.centerXAnchor),
-            placeholder.centerYAnchor.constraint(equalTo: holder.centerYAnchor),
+            placeholder.topAnchor.constraint(equalTo: holder.topAnchor, constant: 70),
         ])
         view = root
-        installContent()
         opened(selecting: nil)
     }
 
@@ -157,114 +172,168 @@ final class PaneController: NSViewController {
         }
     }
 
-    private func installContent() {
-        let hadKeyboard = content.map { view.window?.firstResponder === $0.keyView } ?? false
-        content?.view.removeFromSuperview()
+    private func show(_ next: NSView) {
+        shownView?.removeFromSuperview()
+        shownView = next
+        next.translatesAutoresizingMaskIntoConstraints = false
+        holder.addSubview(next, positioned: .below, relativeTo: placeholder)
+        NSLayoutConstraint.activate([
+            next.topAnchor.constraint(equalTo: holder.topAnchor),
+            next.bottomAnchor.constraint(equalTo: holder.bottomAnchor),
+            next.leadingAnchor.constraint(equalTo: holder.leadingAnchor),
+            next.trailingAnchor.constraint(equalTo: holder.trailingAnchor),
+        ])
+    }
+
+    private func showFolderView() {
         let contentEvents = FolderContentEvents(
             open: { [weak self] in self?.openSelection() },
-            selectionChanged: { [weak self] in self?.showStatus() },
+            selectionChanged: { [weak self] in self?.selectionChanged() },
             focused: { [weak self] in self.map { $0.events.focused($0) } },
             sort: { [weak self] sort in self?.changeOptions { $0.sort = sort } },
-            menu: { [weak self] in self.map { $0.events.menu($0) } }
+            menu: { [weak self] in self.map { $0.events.menu($0) } },
+            openInNewTab: { [weak self] in
+                self?.selectedItems.filter(\.isFolder).forEach { self?.events.openInNewTab(.at($0.url)) }
+            },
+            back: { [weak self] in self?.goBack() }
         )
         let made: any FolderContent = switch options.mode {
-        case .list: FolderListView(pictures: pictures, events: contentEvents)
+        case .list: FolderListView(events: contentEvents)
         case .icons: FolderIconView(pictures: pictures, events: contentEvents)
         }
         content = made
-        made.view.translatesAutoresizingMaskIntoConstraints = false
-        holder.addSubview(made.view, positioned: .below, relativeTo: placeholder)
-        NSLayoutConstraint.activate([
-            made.view.topAnchor.constraint(equalTo: holder.topAnchor),
-            made.view.bottomAnchor.constraint(equalTo: holder.bottomAnchor),
-            made.view.leadingAnchor.constraint(equalTo: holder.leadingAnchor),
-            made.view.trailingAnchor.constraint(equalTo: holder.trailingAnchor),
-        ])
-        if hadKeyboard { takeKeyboard() }
+        show(made.view)
+        takeKeyboard()
+    }
+
+    // MARK: Home and This Mac
+
+    private func showPlaces() {
+        content = nil
+        allItems = []
+        items = []
+        places.isHome = location == .home
+        places.chosen = nil
+        if places.isHome {
+            places.folders = store.quickAccess.map { folder in
+                PlacesModel.Tile(
+                    location: .at(folder), name: LocationNames.name(of: .at(folder)),
+                    detail: LocationNames.name(of: .at(folder.deletingLastPathComponent()))
+                )
+            }
+            loading = Task { [weak self] in
+                let recent = await RecentFiles.load(limit: Self.recentLimit)
+                guard !Task.isCancelled, let self else { return }
+                loading = nil
+                places.files = recent.map { PlacesModel.File(url: $0.url, used: $0.used) }
+                showPlacesStatus()
+            }
+        } else {
+            places.drives = Places.drives().map { drive in
+                let space = Places.space(on: drive.url)
+                let detail = space.map { "\(FileDetails.shortSize($0.free)) free of \(FileDetails.shortSize($0.total))" } ?? ""
+                return PlacesModel.Tile(location: .at(drive.url), name: drive.name, detail: detail, usedShare: space?.usedShare)
+            }
+        }
+        if !(shownView is NSHostingView<PlacesPage>) {
+            let page = NSHostingView(rootView: PlacesPage(model: places, actions: PlacesPage.Actions(
+                go: { [weak self] in self?.go(to: $0) }, open: { [weak self] in self?.open(file: $0) },
+                openInNewTab: { [weak self] in self?.events.openInNewTab($0) },
+                unpin: { [weak self] in self?.store.setPinned(false, $0) },
+                focused: { [weak self] in self.map { $0.events.focused($0) } }
+            )))
+            page.sizingOptions = []
+            show(page)
+        }
+        placeholder.isHidden = true
+        showPlacesStatus()
+    }
+
+    private func showPlacesStatus() {
+        status = PaneStatus(total: places.isHome ? places.folders.count + places.files.count : places.drives.count, selected: [])
+        events.changed(self)
     }
 
     // MARK: Loading
 
     private func opened(selecting child: URL?) {
         notice.text = nil
-        drives = Places.mountedVolumes()
-        watcher = FolderWatcher(folder) { [weak self] in self?.load(selecting: nil) }
-        showHeader()
-        events.changed(self)
         loading?.cancel()
         loading = nil
+        needsAnotherLoad = false
+        drives = Places.mountedVolumes()
+        guard let folder = location.folder else {
+            watcher = nil
+            showPlaces()
+            return
+        }
+        if content == nil { showFolderView() }
+        watcher = FolderWatcher(folder) { [weak self] in self?.load(selecting: nil) }
+        events.changed(self)
         load(selecting: child.map { [$0.path] } ?? [])
     }
 
     /// - Parameter paths: what to select, or nil to keep the selection and scroll position.
     private func load(selecting paths: Set<String>?) {
+        guard let folder = location.folder else { return }
         guard loading == nil else {
             needsAnotherLoad = true
             return
         }
         needsAnotherLoad = false
-        let folder = folder
         loading = Task { [weak self] in
             let result: Result<[FolderItem], FolderError>
             do throws(FolderError) { result = .success(try await FolderReader.read(folder)) } catch { result = .failure(error) }
             guard !Task.isCancelled, let self else { return }
             loading = nil
-            show(result, selecting: paths)
+            show(result, selecting: paths, folder: folder)
             if needsAnotherLoad { load(selecting: nil) }
         }
     }
 
-    private func show(_ result: Result<[FolderItem], FolderError>, selecting paths: Set<String>?) {
+    private func show(_ result: Result<[FolderItem], FolderError>, selecting paths: Set<String>?, folder: URL) {
         switch result {
         case .success(let found):
             allItems = found
             arrange(selecting: paths ?? content?.selectedPaths ?? [], keepsPosition: paths == nil)
-        case .failure(.missing): leaveMissingFolder()
+        case .failure(.missing): leaveMissing(folder)
         case .failure(let error):
             allItems = []
             arrange(selecting: [])
-            placeholder.show(error, name: name(of: folder))
-            status.stringValue = ""
+            placeholder.show(error, name: LocationNames.name(of: location))
         }
+        events.changed(self)
     }
 
-    private func leaveMissingFolder() {
-        let lost = folder
+    private func leaveMissing(_ lost: URL) {
         let fallback = FolderFallback(
             missing: lost, drives: drives, connected: Places.mountedVolumes(), exists: FolderReader.exists
         )
         switch fallback {
         case .home(let drive):
-            go(to: .homeDirectory)
-            notice.text = "“\(drive)” was disconnected, so this pane moved to your home folder."
+            go(to: .at(.homeDirectory))
+            notice.text = "“\(drive)” was disconnected, so you were moved to your home folder."
         case .parent(let parent):
-            go(to: parent)
-            notice.text = "“\(lost.lastPathComponent)” no longer exists, so this pane moved to “\(name(of: parent))”."
+            go(to: .at(parent))
+            notice.text = "“\(lost.lastPathComponent)” no longer exists, so you were moved to “\(LocationNames.name(of: .at(parent)))”."
         }
     }
 
     private func arrange(selecting paths: Set<String>, keepsPosition: Bool = false) {
         items = options.arranged(allItems)
         content?.show(items, sort: options.sort)
-        if !keepsPosition { content?.scrollToTop() }
-        if keepsPosition { content?.restore(paths) } else { content?.select(paths) }
+        if keepsPosition {
+            content?.restore(paths)
+        } else {
+            content?.scrollToTop()
+            content?.select(paths)
+        }
         if items.isEmpty { placeholder.showEmpty() } else { placeholder.isHidden = true }
-        showStatus()
+        status = PaneStatus(total: items.count, selected: selectedItems)
     }
 
-    private func showHeader() {
-        let trail = FolderPath.breadcrumbs(to: folder, drives: drives).map { (url: $0, name: name(of: $0)) }
-        header.show(history: history, trail: trail, mode: options.mode)
+    private func selectionChanged() {
+        status = PaneStatus(total: items.count, selected: selectedItems)
+        events.changed(self)
     }
-
-    private func showStatus() {
-        let chosen = selectedItems
-        let count = items.count == 1 ? "1 item" : "\(items.count.formatted()) items"
-        guard !chosen.isEmpty else { return status.stringValue = count }
-        let sizes = chosen.compactMap(\.size)
-        let total = sizes.count == chosen.count ? ", \(ExplorerFormat.size(sizes.reduce(0, +)))" : ""
-        status.stringValue = "\(chosen.count.formatted()) of \(count) selected\(total)"
-    }
-
-    private func name(of folder: URL) -> String { FileManager.default.displayName(atPath: folder.path) }
 }

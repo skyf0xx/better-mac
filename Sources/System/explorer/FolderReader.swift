@@ -1,6 +1,5 @@
 import DeskCore
 import Foundation
-import UniformTypeIdentifiers
 
 public enum FolderError: Error, Equatable, Sendable {
     case missing
@@ -15,7 +14,7 @@ public enum FolderError: Error, Equatable, Sendable {
 public enum FolderReader {
     private static let keys: Set<URLResourceKey> = [
         .isDirectoryKey, .isPackageKey, .isHiddenKey, .isSymbolicLinkKey, .fileSizeKey, .contentModificationDateKey,
-        .contentTypeKey, .localizedNameKey,
+        .localizedNameKey,
     ]
 
     @concurrent
@@ -48,7 +47,7 @@ public enum FolderReader {
             isFolder: isFolder, isHidden: values?.isHidden ?? url.lastPathComponent.hasPrefix("."),
             size: isDirectory ? nil : values?.fileSize.map(Int64.init),
             modified: values?.contentModificationDate,
-            kind: isFolder ? "Folder" : values?.contentType?.localizedDescription ?? "Document"
+            kind: isFolder ? FileDetails.folderType : FileDetails.type(fileExtension: url.pathExtension)
         )
     }
 

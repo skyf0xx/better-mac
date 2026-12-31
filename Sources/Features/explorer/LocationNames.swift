@@ -1,0 +1,41 @@
+import DeskCore
+import DeskSystem
+import Foundation
+
+@MainActor
+enum LocationNames {
+    static let home = "Home"
+    static let thisMac = "This Mac"
+
+    static func name(of location: ExplorerLocation) -> String {
+        switch location {
+        case .home: home
+        case .thisMac: thisMac
+        case .folder(let folder): FileManager.default.displayName(atPath: folder.path)
+        }
+    }
+}
+
+/// What the user typed in the address bar.
+@MainActor
+enum TypedAddress: Equatable {
+    case location(ExplorerLocation)
+    case file(URL)
+    case unknown
+
+    init(_ text: String) {
+        let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let names = [LocationNames.home: ExplorerLocation.home, LocationNames.thisMac: .thisMac]
+        if let known = names.first(where: { $0.key.caseInsensitiveCompare(text) == .orderedSame }) {
+            self = .location(known.value)
+            return
+        }
+        let path = (text as NSString).expandingTildeInPath
+        guard path.hasPrefix("/"), FileManager.default.fileExists(atPath: path) else {
+            self = .unknown
+            return
+        }
+        let url = URL(filePath: path)
+        self = FolderReader.isBrowsable(url) ? .location(.at(url)) : .file(url)
+    }
+}

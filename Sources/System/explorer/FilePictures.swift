@@ -1,7 +1,7 @@
 import AppKit
 import QuickLookThumbnailing
 
-/// Icons and content thumbnails for files.
+/// Small pictures of what files contain.
 @MainActor
 public final class FilePictures {
     private let thumbnails = NSCache<NSString, NSImage>()
@@ -9,8 +9,6 @@ public final class FilePictures {
     public init() {
         thumbnails.countLimit = 1000
     }
-
-    public func icon(of url: URL) -> NSImage { NSWorkspace.shared.icon(forFile: url.path) }
 
     /// Nil when the file has no picture of its own. `modified` keeps an edited file from showing its old picture.
     public func thumbnail(of url: URL, modified: Date?, side: CGFloat) async -> NSImage? {

@@ -1,0 +1,214 @@
+import AppKit
+import DeskCore
+import DeskSystem
+
+/// The left side: Home, Quick access, then This Mac with its drives as a tree.
+@MainActor
+final class NavigationPane: NSViewController, NSOutlineViewDataSource, NSOutlineViewDelegate {
+    @MainActor
+    private final class Node {
+        /// Nil for the line between groups.
+        let location: ExplorerLocation?
+        let title: String
+        let isPinned: Bool
+        var children: [Node] = []
+        var isLoaded: Bool
+
+        init(_ location: ExplorerLocation?, title: String? = nil, isPinned: Bool = false, isLoaded: Bool = false) {
+            self.location = location
+            self.title = title ?? location.map { LocationNames.name(of: $0) } ?? ""
+            self.isPinned = isPinned
+            self.isLoaded = isLoaded
+        }
+    }
+
+    private static let rowHeight: CGFloat = 30
+    private let store: ExplorerStore
+    private let choose: (ExplorerLocation) -> Void
+    private let openInNewTab: (ExplorerLocation) -> Void
+    private let outline = Outline()
+    private var roots: [Node] = []
+    private var shown: ExplorerLocation?
+    /// Set while the outline is changed by code, which it reports the same way as a click.
+    private var isUpdating = false
+
+    init(store: ExplorerStore, choose: @escaping (ExplorerLocation) -> Void, openInNewTab: @escaping (ExplorerLocation) -> Void) {
+        self.store = store
+        self.choose = choose
+        self.openInNewTab = openInNewTab
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("NavigationPane is created in code") }
+
+    override func loadView() {
+        let column = NSTableColumn(identifier: NSUserInterfaceItemIdentifier("place"))
+        outline.addTableColumn(column)
+        outline.outlineTableColumn = column
+        outline.headerView = nil
+        outline.style = .plain
+        outline.indentationPerLevel = 14
+        outline.intercellSpacing = .zero
+        outline.backgroundColor = ExplorerTheme.bar
+        outline.dataSource = self
+        outline.delegate = self
+        outline.setAccessibilityLabel("Navigation pane")
+        outline.middleClick = { [weak self] row in self?.location(at: row).map { self?.openInNewTab($0) } }
+        let menu = NSMenu()
+        menu.delegate = self
+        outline.menu = menu
+        let scroll = NSScrollView()
+        scroll.documentView = outline
+        scroll.hasVerticalScroller = true
+        scroll.autohidesScrollers = true
+        scroll.contentInsets = NSEdgeInsets(top: 6, left: 0, bottom: 6, right: 0)
+        scroll.automaticallyAdjustsContentInsets = false
+        scroll.backgroundColor = ExplorerTheme.bar
+        view = scroll
+        reload()
+    }
+
+    /// Rebuilds the pane after Quick access or the drives change. Open folders in the tree close.
+    func reload() {
+        isUpdating = true
+        let mac = Node(.thisMac, isLoaded: true)
+        mac.children = Places.drives().map { Node(.at($0.url), title: $0.name) }
+        let pinned = store.quickAccess.map { Node(.at($0), isPinned: true, isLoaded: true) }
+        roots = [Node(.home, isLoaded: true), Node(nil, isLoaded: true)] + pinned + [Node(nil, isLoaded: true), mac]
+        outline.reloadData()
+        outline.expandItem(mac)
+        isUpdating = false
+        if let shown { mark(shown) }
+    }
+
+    /// Highlights what the active pane shows, if it is visible here.
+    func mark(_ location: ExplorerLocation) {
+        shown = location
+        guard self.location(at: outline.selectedRow) != location else { return }
+        isUpdating = true
+        if let row = (0..<outline.numberOfRows).first(where: { self.location(at: $0) == location }) {
+            outline.selectRowIndexes([row], byExtendingSelection: false)
+        } else {
+            outline.deselectAll(nil)
+        }
+        isUpdating = false
+    }
+
+    private func location(at row: Int) -> ExplorerLocation? { (outline.item(atRow: row) as? Node)?.location }
+
+    // MARK: Outline
+
+    func outlineView(_ outlineView: NSOutlineView, numberOfChildrenOfItem item: Any?) -> Int {
+        (item as? Node)?.children.count ?? roots.count
+    }
+
+    func outlineView(_ outlineView: NSOutlineView, child index: Int, ofItem item: Any?) -> Any {
+        (item as? Node)?.children[index] ?? roots[index]
+    }
+
+    func outlineView(_ outlineView: NSOutlineView, isItemExpandable item: Any) -> Bool {
+        guard let node = item as? Node else { return false }
+        return !node.isLoaded || !node.children.isEmpty
+    }
+
+    func outlineView(_ outlineView: NSOutlineView, shouldSelectItem item: Any) -> Bool { (item as? Node)?.location != nil }
+
+    func outlineView(_ outlineView: NSOutlineView, heightOfRowByItem item: Any) -> CGFloat {
+        (item as? Node)?.location == nil ? 13 : Self.rowHeight
+    }
+
+    func outlineViewItemWillExpand(_ notification: Notification) {
+        guard let node = notification.userInfo?["NSObject"] as? Node, let folder = node.location?.folder, !node.isLoaded else { return }
+        Task { [weak self] in
+            // A folder that cannot be read simply has nothing to open here. The pane explains why.
+            let found = (try? await FolderReader.read(folder)) ?? []
+            guard let self else { return }
+            node.children = FolderSort().sorted(found.filter { $0.isFolder && !$0.isHidden }).map { Node(.at($0.url), title: $0.name) }
+            node.isLoaded = true
+            isUpdating = true
+            outline.reloadItem(node, reloadChildren: true)
+            outline.expandItem(node)
+            isUpdating = false
+            if let shown { mark(shown) }
+        }
+    }
+
+    /// The next opening reads the folder again.
+    func outlineViewItemDidCollapse(_ notification: Notification) {
+        guard let node = notification.userInfo?["NSObject"] as? Node, node.location?.folder != nil else { return }
+        node.isLoaded = false
+    }
+
+    func outlineViewSelectionDidChange(_ notification: Notification) {
+        guard !isUpdating, let location = location(at: outline.selectedRow) else { return }
+        choose(location)
+    }
+
+    func outlineView(_ outlineView: NSOutlineView, rowViewForItem item: Any) -> NSTableRowView? {
+        guard (item as? Node)?.location != nil else { return NSTableRowView() }
+        let row = SoftRowView()
+        row.radius = 4
+        row.inset = 4
+        row.showsAccentBar = true
+        return row
+    }
+
+    func outlineView(_ outlineView: NSOutlineView, viewFor tableColumn: NSTableColumn?, item: Any) -> NSView? {
+        guard let node = item as? Node else { return nil }
+        let cell = NSTableCellView()
+        guard let location = node.location else {
+            let line = NSBox()
+            line.boxType = .separator
+            pin(line, in: cell, trailing: -10)
+            return cell
+        }
+        let text = NSTextField(labelWithString: node.title)
+        text.lineBreakMode = .byTruncatingTail
+        text.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        text.setContentHuggingPriority(.init(1), for: .horizontal)
+        cell.textField = text
+        let row = NSStackView(views: [NSImageView(image: ExplorerIcons.icon(for: location, side: 18)), text])
+        row.distribution = .fill
+        row.spacing = 8
+        if node.isPinned {
+            let glyph = NSImageView(image: NSImage(systemSymbolName: "pin", accessibilityDescription: "Pinned") ?? NSImage())
+            glyph.symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 9, weight: .regular)
+            glyph.contentTintColor = .tertiaryLabelColor
+            row.addArrangedSubview(glyph)
+        }
+        pin(row, in: cell, trailing: -14)
+        return cell
+    }
+
+    private func pin(_ part: NSView, in cell: NSView, trailing: CGFloat) {
+        part.translatesAutoresizingMaskIntoConstraints = false
+        cell.addSubview(part)
+        NSLayoutConstraint.activate([
+            part.leadingAnchor.constraint(equalTo: cell.leadingAnchor, constant: 6),
+            part.trailingAnchor.constraint(equalTo: cell.trailingAnchor, constant: trailing),
+            part.centerYAnchor.constraint(equalTo: cell.centerYAnchor),
+        ])
+    }
+
+    private final class Outline: NSOutlineView {
+        var middleClick: (Int) -> Void = { _ in }
+
+        /// Leaves room for the bar that marks the selected row.
+        override func frameOfOutlineCell(atRow row: Int) -> NSRect { super.frameOfOutlineCell(atRow: row).offsetBy(dx: 5, dy: 0) }
+
+        override func otherMouseUp(with event: NSEvent) {
+            let row = row(at: convert(event.locationInWindow, from: nil))
+            if event.buttonNumber == 2, row >= 0 { middleClick(row) } else { super.otherMouseUp(with: event) }
+        }
+    }
+}
+
+extension NavigationPane: NSMenuDelegate {
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        guard let location = location(at: outline.clickedRow) else { return menu.items = [] }
+        menu.items = ExplorerMenu.placeItems(
+            location, store: store, open: { [choose] in choose(location) }, openInNewTab: { [openInNewTab] in openInNewTab(location) }
+        )
+    }
+}

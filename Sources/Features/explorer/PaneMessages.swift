@@ -39,7 +39,7 @@ final class PanePlaceholder: NSStackView {
         super.init(frame: .zero)
         orientation = .vertical
         spacing = 8
-        title.font = .systemFont(ofSize: 15, weight: .semibold)
+        title.font = .systemFont(ofSize: 13)
         title.textColor = .secondaryLabelColor
         detail.textColor = .secondaryLabelColor
         detail.alignment = .center
@@ -53,7 +53,7 @@ final class PanePlaceholder: NSStackView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("PanePlaceholder is created in code") }
 
-    func showEmpty() { show("This folder is empty", detail: "", offersSettings: false) }
+    func showEmpty() { show("This folder is empty.", detail: "", offersSettings: false) }
 
     func show(_ error: FolderError, name: String) {
         let reason = switch error {
