@@ -49,6 +49,8 @@ extension ExplorerStoreTests {
         store.movePinned(URL(filePath: "/bin"), to: 0)
         #expect(try self.store().quickAccess.map(\.path) == ["/bin", "/usr"])
         #expect(changes == 1)
+        store.movePinned(URL(filePath: "/bin"), to: 1)
+        #expect(changes == 1)
     }
 }
 

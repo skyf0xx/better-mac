@@ -46,16 +46,19 @@ final class ExplorerStore {
 
     /// `index` is the gap the folder moves into, counted in the list as it is now.
     func movePinned(_ folder: URL, to index: Int) {
-        change { $0.movePinned(folder, to: index, standard: standard) }
-        onQuickAccessChange()
+        // A drop in the same place must not rebuild the pane, which closes its open folders.
+        if change({ $0.movePinned(folder, to: index, standard: standard) }) { onQuickAccessChange() }
     }
 
-    private func change(_ body: (inout ExplorerState) -> Void) {
+    /// - Returns: false when nothing changed.
+    @discardableResult
+    private func change(_ body: (inout ExplorerState) -> Void) -> Bool {
         var changed = state
         body(&changed)
-        guard changed != state else { return }
+        guard changed != state else { return false }
         state = changed
         // Losing the last folder is not worth interrupting the user for.
         try? settings.save(state, for: Self.key)
+        return true
     }
 }
