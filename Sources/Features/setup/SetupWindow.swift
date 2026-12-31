@@ -95,7 +95,6 @@ private struct SetupView: View {
                 ) { ask(.screenRecording) }
             }
             HStack {
-                Text("For settings, right-click an empty part of the taskbar.").foregroundStyle(.secondary)
                 Spacer()
                 Button("Done", action: done).keyboardShortcut(.defaultAction)
             }
