@@ -59,5 +59,12 @@ struct LiveWindowTests {
         window.element.set(kAXMinimizedAttribute, to: kCFBooleanTrue)
         usleep(900_000)
         #expect(WindowServer.windows(of: fixture.pid) == [window.id], "a minimised window is still counted")
+
+        window.element.set(kAXMinimizedAttribute, to: kCFBooleanFalse)
+        usleep(900_000)
+        let button = try #require(window.element.element(kAXCloseButtonAttribute))
+        AXUIElementPerformAction(button.raw, kAXPressAction as CFString)
+        usleep(500_000)
+        #expect(WindowServer.windows(of: fixture.pid).isEmpty, "a closed window kept in memory is not counted")
     }
 }
