@@ -35,7 +35,7 @@ public enum FolderReader {
     public static func isBrowsable(_ url: URL) -> Bool { item(url).isFolder }
 
     /// An item that vanishes while it is read is still listed. The next change report removes it.
-    private static func item(_ url: URL) -> FolderItem {
+    static func item(_ url: URL) -> FolderItem {
         let values = try? url.resourceValues(forKeys: keys)
         let isLink = values?.isSymbolicLink == true
         let isDirectory = isLink ? exists(url) : values?.isDirectory == true
