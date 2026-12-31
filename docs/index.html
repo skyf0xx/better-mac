@@ -46,12 +46,7 @@ p { margin: 0; }
 .ghost { position: absolute; border-radius: 12px; background: rgb(255 255 255 / .25); border: 2px solid rgb(255 255 255 / .7); }
 .ghost.on { display: block; }
 
-.features { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 44px 56px; padding: 72px 0; }
-.features ul { margin: 0; padding: 0; list-style: none; }
-.features li { display: grid; grid-template-columns: 92px 1fr; align-items: center; min-height: 40px; padding: 5px 0; line-height: 1.35; }
-.dot { width: 16px; height: 16px; border-radius: 50%; }
 kbd { display: inline-block; min-width: 28px; padding: 3px 8px; border-radius: 7px; background: var(--key); font: inherit; font-size: .88rem; font-weight: 500; text-align: center; }
-svg { width: 24px; height: 24px; fill: none; stroke: var(--soft); stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; }
 
 .blocked { padding: 0 0 72px; max-width: 62ch; }
 .blocked ol { margin: 14px 0; padding-left: 1.4em; }
@@ -59,8 +54,111 @@ svg { width: 24px; height: 24px; fill: none; stroke: var(--soft); stroke-width: 
 footer { padding: 24px 0 48px; }
 footer a { display: inline-block; color: var(--ink); }
 footer svg { display: block; width: 28px; height: 28px; fill: currentColor; stroke: none; }
-@media (max-width: 560px) { .features li { grid-template-columns: 80px 1fr; } .tips { font-size: 1rem; padding-inline: 12px; } }
-@media (prefers-reduced-motion: reduce) { .settle { transition: none; } }
+.intro { flex-direction: column; align-items: center; text-align: center; }
+.lead { margin-inline: auto; font-size: clamp(1.3rem, 2.6vw, 1.75rem); }
+.download { font-size: 1.2rem; padding: 16px 32px; }
+.features { padding: 40px 0 0; }
+.features section { max-width: 900px; margin: 0 auto; text-align: center; }
+.features h2 { margin: 0; padding: clamp(72px, 12vw, 140px) 0 0; font-size: clamp(2.8rem, 8vw, 5.5rem); letter-spacing: -.045em; line-height: 1; }
+.features article { padding-top: clamp(56px, 8vw, 96px); }
+h3 { margin: 0 auto 28px; max-width: 24ch; font-size: clamp(1.6rem, 3.6vw, 2.5rem); font-weight: 600; letter-spacing: -.025em; line-height: 1.25; text-wrap: balance; }
+.chip { display: inline-block; width: .7em; height: .7em; margin-right: .4em; border-radius: 50%; background: var(--c); }
+.keys { margin-right: .5em; white-space: nowrap; }
+kbd { display: inline-block; min-width: 1.7em; padding: 0 .35em; border-radius: .3em; background: var(--key); font: inherit; font-size: .85em; line-height: 1.6; text-align: center; }
+.blocked { margin: clamp(96px, 14vw, 160px) auto 0; }
+.blocked h2 { font-size: 2rem; }
+
+/* Each picture is drawn at its finished state. The animation starts from the state before. */
+.stage { position: relative; container-type: inline-size; aspect-ratio: 16 / 10; overflow: clip; border-radius: 22px; background: linear-gradient(#2a8cf5, #1450c0); text-align: left; --t: 5s; }
+.stage * { box-sizing: border-box; }
+.stage b, .stage i, .stage u, .stage span { display: block; font-style: normal; text-decoration: none; }
+.w { position: absolute; left: 22%; top: 16%; width: 56%; height: 56%; display: flex; flex-direction: column; overflow: hidden; border-radius: 1.6cqw; background: var(--window); box-shadow: 0 1.6cqw 4cqw rgb(5 20 60 / .35); }
+.wh { display: flex; gap: 1cqw; padding: 1.4cqw 1.6cqw; }
+.wh b { width: 1.6cqw; height: 1.6cqw; border-radius: 50%; }
+.r { background: #f0483e; } .g { background: #35b84b; }
+.wb { padding: 2cqw 3cqw; }
+.ln { height: 1.2cqw; margin-bottom: 2cqw; border-radius: 1cqw; background: var(--key); }
+.tb { position: absolute; inset: auto 0 0; height: 10%; display: flex; align-items: center; gap: 1.6cqw; padding: 0 2cqw; background: var(--bar); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
+.ic { position: relative; width: 4cqw; height: 4cqw; border-radius: 1cqw; }
+.ic u { position: absolute; left: 30%; right: 30%; bottom: -.8cqw; height: .4cqw; border-radius: 1cqw; background: #fff; }
+.a { background: #ffb43a; } .b { background: #fff; } .c { background: #35c2a0; } .d { background: #8a6cf6; } .e { background: #f2657a; } .f { background: #14264d; } .g.ic { background: #7ed957; }
+.cur { position: absolute; width: 3cqw; height: 4.2cqw; fill: #fff; stroke: #0c1d3d; stroke-width: 1.4; opacity: 0; z-index: 3; }
+.playing * { animation-duration: var(--t); animation-iteration-count: infinite; animation-timing-function: ease-in-out; }
+
+.s-green .grow, .s-double .grow2 { left: 0; top: 0; width: 100%; height: 90%; border-radius: 0; }
+.s-double .grow2 { top: 5%; height: 85%; }
+.playing .grow { animation-name: grow; }
+@keyframes grow { 0%, 38%, 100% { left: 22%; top: 16%; width: 56%; height: 56%; } 52%, 88% { left: 0; top: 0; width: 100%; height: 90%; } }
+.playing .c-green { animation-name: cgreen; }
+@keyframes cgreen { 0% { left: 55%; top: 60%; opacity: 1; } 30%, 36% { left: 25.400%; top: 18%; opacity: 1; } 33% { left: 25.400%; top: 18%; opacity: 1; scale: .8; } 50%, 100% { left: 25.400%; top: 18%; opacity: 0; } }
+
+.s-red .shut { opacity: .35; scale: .9; }
+.s-red .d { display: none; }
+.playing.s-red .d { display: block; animation-name: leave; }
+.playing .shut { animation-name: shut; }
+@keyframes shut { 0%, 40%, 100% { opacity: 1; scale: 1; } 48%, 90% { opacity: 0; scale: .9; } }
+@keyframes leave { 0%, 44%, 100% { opacity: 1; scale: 1; } 56%, 90% { opacity: 0; scale: 0; } }
+.playing .c-red { animation-name: cred; }
+@keyframes cred { 0% { left: 55%; top: 60%; opacity: 1; } 32%, 40% { left: 23%; top: 18%; opacity: 1; } 36% { left: 23%; top: 18%; scale: .8; opacity: 1; } 52%, 100% { left: 23%; top: 18%; opacity: 0; } }
+
+.s-snap .snap { left: 0; top: 0; width: 50%; height: 90%; }
+.gh { position: absolute; left: 0; top: 0; width: 50%; height: 90%; border: .4cqw solid rgb(255 255 255 / .8); border-radius: 1.6cqw; background: rgb(255 255 255 / .25); opacity: 0; }
+.playing .snap { animation-name: snap; }
+@keyframes snap { 0%, 18%, 100% { left: 22%; top: 16%; width: 56%; height: 56%; } 46%, 54% { left: -12%; top: 26%; width: 56%; height: 56%; } 64%, 90% { left: 0; top: 0; width: 50%; height: 90%; } }
+.playing .gh { animation-name: ghost; }
+@keyframes ghost { 0%, 38%, 66%, 100% { opacity: 0; } 46%, 56% { opacity: 1; } }
+.playing .c-snap { animation-name: csnap; }
+@keyframes csnap { 0% { left: 62%; top: 60%; opacity: 1; } 18% { left: 50%; top: 18%; opacity: 1; } 46%, 56% { left: 2%; top: 28%; opacity: 1; } 68%, 100% { left: 6%; top: 34%; opacity: 0; } }
+
+.s-tab .back { opacity: .35; }
+.sw { position: absolute; left: 10%; right: 10%; top: 27%; height: 40%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.4cqw; padding: 2.4cqw; border-radius: 2.4cqw; background: rgb(255 255 255 / .65); box-shadow: 0 1.6cqw 4cqw rgb(5 20 60 / .35); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); }
+.sw .mini, .pv .mini { position: static; width: auto; height: auto; box-shadow: none; }
+.mini .wb { padding: 1cqw 2cqw; }
+.pick { position: absolute; top: 1.2cqw; bottom: 1.2cqw; left: 1.2cqw; width: calc((100% - 9.6cqw) / 3 + 2.4cqw); border: .6cqw solid #fff; border-radius: 2cqw; translate: calc(100% + 0cqw) 0; }
+.playing .pick { animation-name: pick; --t: 4s; animation-timing-function: steps(1); }
+@keyframes pick { 0% { translate: 0 0; } 33% { translate: 100% 0; } 66% { translate: 200% 0; } }
+
+.mb { position: absolute; inset: 0 0 auto; height: 5%; background: rgb(255 255 255 / .25); }
+.tap { position: absolute; left: 46%; top: 3.500%; width: 6cqw; height: 6cqw; border: .5cqw solid #2a8cf5; border-radius: 50%; opacity: 0; z-index: 2; }
+.playing .grow2 { animation-name: grow2; }
+@keyframes grow2 { 0%, 42%, 100% { left: 22%; top: 16%; width: 56%; height: 56%; } 55%, 88% { left: 0; top: 5%; width: 100%; height: 85%; } }
+.playing .tap { animation-name: tap1; top: 14.500%; }
+.playing .tap.two { animation-name: tap2; }
+@keyframes tap1 { 0%, 24%, 36%, 100% { opacity: 0; scale: .3; } 27% { opacity: 1; scale: .6; } 34% { opacity: 0; scale: 1.2; } }
+@keyframes tap2 { 0%, 33%, 45%, 100% { opacity: 0; scale: .3; } 36% { opacity: 1; scale: .6; } 43% { opacity: 0; scale: 1.2; } }
+.playing .c-double { animation-name: cdouble; }
+@keyframes cdouble { 0% { left: 65%; top: 65%; opacity: 1; } 22%, 40% { left: 48.500%; top: 18%; opacity: 1; } 27%, 36% { left: 48.500%; top: 18%; scale: .8; opacity: 1; } 55%, 100% { left: 48.500%; top: 18%; opacity: 0; } }
+
+.doc { position: absolute; left: 66%; top: 34%; width: 14%; height: 28%; padding: 3cqw 1.8cqw; border-radius: 1.2cqw; background: #fff; box-shadow: 0 1cqw 3cqw rgb(5 20 60 / .4); }
+.doc i { height: 1cqw; margin-bottom: 1.6cqw; border-radius: 1cqw; background: #b9c8e6; }
+.playing .doc { animation-name: move; --t: 6s; }
+@keyframes move { 0%, 20% { left: 19%; opacity: 1; } 28%, 52% { left: 19%; opacity: .4; } 66%, 92% { left: 66%; opacity: 1; } 100% { left: 19%; opacity: 0; } }
+.features article:has(.playing) .kx { animation: key 6s infinite; }
+.features article:has(.playing) .kv { animation: key 6s 2.400s infinite; }
+@keyframes key { 0%, 18%, 36%, 100% { background: var(--key); color: inherit; } 21%, 32% { background: #1a62d6; color: #fff; } }
+
+.ex { left: 6%; top: 8%; width: 88%; height: 74%; }
+.ex .tabs { display: flex; gap: 1cqw; padding: 1.4cqw 1.6cqw 0; background: var(--key); }
+.ex .tabs span { width: 16cqw; height: 4cqw; border-radius: 1cqw 1cqw 0 0; background: rgb(127 127 127 / .18); }
+.ex .tabs span.on { background: var(--window); }
+.addr { padding: 1.4cqw 1.6cqw; } .addr i { height: 3cqw; border-radius: .8cqw; background: var(--key); }
+.ex .body { flex: 1; display: grid; grid-template-columns: 22% 1fr; }
+.nav { padding: 1.6cqw 2cqw; border-right: .2cqw solid var(--key); }
+.grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1cqw; padding: 1.6cqw; align-content: start; }
+.it { display: grid !important; justify-items: center; gap: 1cqw; padding: 1.4cqw 0; border-radius: 1cqw; }
+.it.sel { background: rgb(42 140 245 / .2); }
+.it .ln { width: 60%; height: .9cqw; margin: 0; }
+.fo { position: relative; width: 8cqw; height: 5.600cqw; border-radius: .2cqw .8cqw .8cqw .8cqw; background: linear-gradient(#ffd966, #f5b92e); }
+.fo::before { content: ""; position: absolute; left: 0; bottom: 100%; width: 45%; height: 1cqw; border-radius: .8cqw .8cqw 0 0; background: #e5a51e; }
+
+.tb.big { height: 18%; gap: 2.4cqw; padding: 0 3cqw; }
+.tb.big .ic { width: 7.500cqw; height: 7.500cqw; border-radius: 1.8cqw; }
+.pv { position: absolute; left: 7%; bottom: 22%; display: grid; grid-template-columns: 24cqw 24cqw; grid-auto-rows: 17cqw; gap: 2cqw; padding: 2cqw; border-radius: 2.4cqw; background: rgb(255 255 255 / .45); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); }
+.playing .pv { animation-name: rise; --t: 6s; }
+@keyframes rise { 0%, 30%, 100% { opacity: 0; translate: 0 2cqw; } 40%, 90% { opacity: 1; translate: 0 0; } }
+.playing .c-dock { animation-name: cdock; --t: 6s; }
+@keyframes cdock { 0% { left: 60%; top: 55%; opacity: 1; } 28%, 90% { left: 16%; top: 90%; opacity: 1; } 100% { left: 16%; top: 90%; opacity: 0; } }
+@media (max-width: 560px) { @media (prefers-reduced-motion: reduce) { .settle { transition: none; } .stage *, .features kbd { animation: none !important; } }
 </style>
 </head>
 <body>
@@ -87,31 +185,26 @@ footer svg { display: block; width: 28px; height: 28px; fill: currentColor; stro
   </div>
 
   <div class="features">
-    <section>
-      <h2>Windows</h2>
-      <ul>
-        <li><span class="dot" style="background:#35b84b" role="img" aria-label="Green button"></span>Maximises a window instead of going full screen</li>
-        <li><span class="dot" style="background:#f0483e" role="img" aria-label="Red button"></span>Quits an app when you close its last window</li>
-        <li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M12 5v14"/><path d="M5.5 7.5h4v9h-4z" fill="var(--soft)"/></svg>Drag a window to an edge or corner to snap it into place</li>
-        <li><span><kbd>⌘</kbd> <kbd>Tab</kbd></span>Improved window switching</li>
-      </ul>
-    </section>
-    <section>
-      <h2>Shortcuts</h2>
-      <ul>
-        <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 10l10 4-4.300 1.700L14 20z"/><path d="M6.200 13.800a5.500 5.500 0 1 1 7.600-7.600"/></svg>Double tap the title bar or menu bar to maximise a window</li>
-        <li><span><kbd>⌘</kbd> <kbd>X</kbd></span>Cut a file</li>
-        <li><span><kbd>⌘</kbd> <kbd>V</kbd></span>Paste it somewhere else</li>
-      </ul>
-    </section>
-    <section>
-      <h2>Files</h2>
-      <ul><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.500a2 2 0 0 1 2-2h4l2 2.500h8a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>An enhanced Mac Explorer to manage your files</li></ul>
-    </section>
-    <section>
-      <h2>Dock</h2>
-      <ul><li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.500"/><path d="M7 15.500h10" stroke-width="2.600"/></svg>An enhanced Mac Dock to manage your apps</li></ul>
-    </section>
+  <section>
+    <h2>Windows</h2>
+    <article><h3><span class="chip" style="--c:#35b84b" role="img" aria-label="Green button"></span>Maximises a window instead of going full screen</h3><div class="stage s-green" role="img" aria-label="A window grows to fill the screen, leaving the taskbar showing"><div class="w grow" style=""><div class="wh"><b class="r"></b><b class="g"></b></div><div class="wb"><i class="ln" style="width:62%"></i><i class="ln" style="width:84%"></i><i class="ln" style="width:48%"></i></div></div><svg class="cur c-green" viewBox="0 0 16 22"><path d="M1 1v17l4.200-4 3 7 3-1.300-3-6.800H14z"/></svg><div class="tb"><b class="ic a"></b><b class="ic b"></b><b class="ic c"></b></div></div></article>
+    <article><h3><span class="chip" style="--c:#f0483e" role="img" aria-label="Red button"></span>Quits an app when you close its last window</h3><div class="stage s-red" role="img" aria-label="A window closes and its app leaves the taskbar"><div class="w shut" style=""><div class="wh"><b class="r"></b><b class="g"></b></div><div class="wb"><i class="ln" style="width:62%"></i><i class="ln" style="width:84%"></i><i class="ln" style="width:48%"></i></div></div><svg class="cur c-red" viewBox="0 0 16 22"><path d="M1 1v17l4.200-4 3 7 3-1.300-3-6.800H14z"/></svg><div class="tb"><b class="ic a"></b><b class="ic b"></b><b class="ic c"></b><b class="ic d"><u></u></b></div></div></article>
+    <article><h3>Drag a window to an edge or corner to snap it into place</h3><div class="stage s-snap" role="img" aria-label="A window is dragged to the left edge and takes half the screen"><div class="gh"></div><div class="w snap" style=""><div class="wh"><b class="r"></b><b class="g"></b></div><div class="wb"><i class="ln" style="width:62%"></i><i class="ln" style="width:84%"></i><i class="ln" style="width:48%"></i></div></div><svg class="cur c-snap" viewBox="0 0 16 22"><path d="M1 1v17l4.200-4 3 7 3-1.300-3-6.800H14z"/></svg><div class="tb"><b class="ic a"></b><b class="ic b"></b><b class="ic c"></b></div></div></article>
+    <article><h3><span class="keys"><kbd>⌘</kbd> <kbd>Tab</kbd></span>Improved window switching</h3><div class="stage s-tab" role="img" aria-label="A switcher showing every window, with the selection moving between them"><div class="w back" style="left:8%;top:10%;width:56%;height:58%"><div class="wh"><b class="r"></b><b class="g"></b></div><div class="wb"><i class="ln" style="width:62%"></i><i class="ln" style="width:84%"></i><i class="ln" style="width:48%"></i></div></div><div class="w back" style="left:34%;top:22%;width:56%;height:58%"><div class="wh"><b class="r"></b><b class="g"></b></div><div class="wb"><i class="ln" style="width:62%"></i><i class="ln" style="width:84%"></i><i class="ln" style="width:48%"></i></div></div><div class="sw"><span class="pick"></span><div class="w mini" style=""><div class="wh"><b class="r"></b><b class="g"></b></div><div class="wb"><i class="ln" style="width:62%"></i><i class="ln" style="width:84%"></i><i class="ln" style="width:48%"></i></div></div><div class="w mini" style=""><div class="wh"><b class="r"></b><b class="g"></b></div><div class="wb"><i class="ln" style="width:62%"></i><i class="ln" style="width:84%"></i><i class="ln" style="width:48%"></i></div></div><div class="w mini" style=""><div class="wh"><b class="r"></b><b class="g"></b></div><div class="wb"><i class="ln" style="width:62%"></i><i class="ln" style="width:84%"></i><i class="ln" style="width:48%"></i></div></div></div><div class="tb"><b class="ic a"></b><b class="ic b"></b><b class="ic c"></b></div></div></article>
+  </section>
+  <section>
+    <h2>Shortcuts</h2>
+    <article><h3>Double tap the title bar or menu bar to maximise a window</h3><div class="stage s-double" role="img" aria-label="Two taps on a title bar maximise the window"><div class="mb"></div><div class="w grow2" style=""><div class="wh"><b class="r"></b><b class="g"></b></div><div class="wb"><i class="ln" style="width:62%"></i><i class="ln" style="width:84%"></i><i class="ln" style="width:48%"></i></div></div><span class="tap"></span><span class="tap two"></span><svg class="cur c-double" viewBox="0 0 16 22"><path d="M1 1v17l4.200-4 3 7 3-1.300-3-6.800H14z"/></svg><div class="tb"><b class="ic a"></b><b class="ic b"></b><b class="ic c"></b></div></div></article>
+    <article><h3><span class="keys"><kbd class="kx">⌘</kbd> <kbd class="kx">X</kbd></span>Cut a file<br><span class="keys"><kbd class="kv">⌘</kbd> <kbd class="kv">V</kbd></span>Paste it somewhere else</h3><div class="stage s-cut" role="img" aria-label="A file is cut from one folder and pasted into another"><div class="w pane" style="left:5%;top:14%;width:43%;height:62%"><div class="wh"><b class="r"></b><b class="g"></b></div><div class="wb"></div></div><div class="w pane" style="left:52%;top:14%;width:43%;height:62%"><div class="wh"><b class="r"></b><b class="g"></b></div><div class="wb"></div></div><div class="doc"><i></i><i></i><i></i></div><div class="tb"><b class="ic a"></b><b class="ic b"></b><b class="ic c"></b></div></div></article>
+  </section>
+  <section>
+    <h2>Files</h2>
+    <article><h3>An enhanced Mac Explorer to manage your files</h3><div class="stage s-files" role="img" aria-label="Explorer, with tabs, a navigation pane and folders"><div class="w ex"><div class="tabs"><span class="on"></span><span></span></div><div class="addr"><i></i></div><div class="body"><div class="nav"><i class="ln"></i><i class="ln"></i><i class="ln"></i><i class="ln"></i><i class="ln"></i><i class="ln"></i></div><div class="grid"><span class="it"><i class="fo"></i><i class="ln"></i></span><span class="it"><i class="fo"></i><i class="ln"></i></span><span class="it sel"><i class="fo"></i><i class="ln"></i></span><span class="it"><i class="fo"></i><i class="ln"></i></span><span class="it"><i class="fo"></i><i class="ln"></i></span><span class="it"><i class="fo"></i><i class="ln"></i></span><span class="it"><i class="fo"></i><i class="ln"></i></span><span class="it"><i class="fo"></i><i class="ln"></i></span></div></div></div><div class="tb"><b class="ic a"></b><b class="ic b"></b><b class="ic c"></b></div></div></article>
+  </section>
+  <section>
+    <h2>Dock</h2>
+    <article><h3>An enhanced Mac Dock to manage your apps</h3><div class="stage s-dock" role="img" aria-label="Pointing at an app on the Dock shows previews of its windows"><div class="pv"><div class="w mini" style=""><div class="wh"><b class="r"></b><b class="g"></b></div><div class="wb"><i class="ln" style="width:62%"></i><i class="ln" style="width:84%"></i><i class="ln" style="width:48%"></i></div></div><div class="w mini" style=""><div class="wh"><b class="r"></b><b class="g"></b></div><div class="wb"><i class="ln" style="width:62%"></i><i class="ln" style="width:84%"></i><i class="ln" style="width:48%"></i></div></div></div><div class="tb big"><b class="ic a"></b><b class="ic b"><u></u></b><b class="ic c"><u></u></b><b class="ic d"></b><b class="ic e"><u></u></b><b class="ic f"></b><b class="ic g"></b></div><svg class="cur c-dock" viewBox="0 0 16 22"><path d="M1 1v17l4.200-4 3 7 3-1.300-3-6.800H14z"/></svg></div></article>
+  </section>
   </div>
 
   <section class="blocked" id="blocked">
@@ -198,6 +291,12 @@ $("red").addEventListener("click", () => {
 });
 addEventListener("resize", () => { if (!zone) free = start(); show(false); });
 free = start(); show(false);
+
+// A picture plays only while it is on screen, from its beginning.
+if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  const seen = new IntersectionObserver(list => list.forEach(e => e.target.classList.toggle("playing", e.isIntersecting)), { threshold: .35 });
+  document.querySelectorAll(".stage").forEach(el => seen.observe(el));
+}
 </script>
 </body>
 </html>
