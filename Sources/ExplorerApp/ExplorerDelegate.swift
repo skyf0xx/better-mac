@@ -4,10 +4,17 @@ import DeskRuntime
 
 @MainActor
 final class ExplorerDelegate: NSObject, NSApplicationDelegate {
+    private let context = AppContext(host: .explorer, events: EventTap(), settings: .standard())
     private var features: FeatureHost?
 
+    /// macOS calls this before the launch finishes when a folder starts the app.
+    func application(_ application: NSApplication, open urls: [URL]) {
+        context.openRequests.receive(urls)
+    }
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
-        let context = AppContext(host: .explorer, events: EventTap(), settings: .standard())
         let features = FeatureHost(features: allFeatures, context: context)
         self.features = features
         NSApp.mainMenu = makeMenu()

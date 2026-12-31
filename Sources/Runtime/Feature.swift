@@ -32,6 +32,7 @@ public final class AppContext {
     public let host: AppHost
     public let events: EventTap
     public let settings: SettingsStore
+    public let openRequests = OpenRequests()
 
     public init(host: AppHost, events: EventTap, settings: SettingsStore) {
         self.host = host
