@@ -1,0 +1,9 @@
+{
+  "id": "taskbar-spacing",
+  "goal": "Buttons can be dragged into empty space on the taskbar, leaving gaps",
+  "outcome": "The bar is a grid: a button dragged right leaves empty places before it; a new app opens right of the rightmost; a closed unpinned app's place is given up; pinned gaps are remembered; a crowded bar gives up gaps first",
+  "priority": 100,
+  "requirements": [],
+  "depends_on": [],
+  "extends": "taskbar"
+}
