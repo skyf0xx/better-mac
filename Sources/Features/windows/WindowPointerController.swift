@@ -122,7 +122,7 @@ final class WindowPointerController {
             guard drag.isMoving, let zone = SnapZone.at(point, in: layout), let display = layout.display(at: point) else { return .pass }
             Task {
                 try? await Task.sleep(for: Self.dragEnd)
-                place(window, in: zone.frame(in: layout.usableArea(of: display)), restore: restore, layout: layout, maximised: false)
+                place(window, in: zone.frame(in: layout.usableArea(of: display)), restore: restore, layout: layout, maximised: zone == .top)
             }
             return .pass
         }
