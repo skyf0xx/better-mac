@@ -113,3 +113,18 @@ struct RecycleBinLocationTests {
         #expect(TypedAddress("recycle bin") == .location(.at(RecycleBin.folder)))
     }
 }
+
+@MainActor
+struct ExplorerDateTests {
+    @Test func namesTodayAndYesterdayByTheCalendarDay() throws {
+        let calendar = Calendar.current
+        let now = try #require(calendar.date(from: DateComponents(year: 2027, month: 1, day: 1, hour: 9)))
+        func text(hoursAgo: Int) -> String {
+            ExplorerFormat.date(now.addingTimeInterval(Double(hoursAgo) * -3600), now: now, calendar: calendar)
+        }
+        #expect(text(hoursAgo: 1).hasPrefix("Today at "))
+        // Ten hours before nine in the morning is the evening before.
+        #expect(text(hoursAgo: 10).hasPrefix("Yesterday at "))
+        #expect(!text(hoursAgo: 48).contains(" at "))
+    }
+}

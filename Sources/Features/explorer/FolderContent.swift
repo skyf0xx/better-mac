@@ -91,7 +91,14 @@ final class SlowClick {
 }
 
 enum ExplorerFormat {
-    static func date(_ date: Date?) -> String {
-        date.map { "\($0.formatted(date: .numeric, time: .omitted)) \($0.formatted(date: .omitted, time: .shortened))" } ?? ""
+    /// Today and yesterday are named; an older day keeps its date.
+    static func date(_ date: Date?, now: Date = Date(), calendar: Calendar = .current) -> String {
+        guard let date else { return "" }
+        let time = date.formatted(date: .omitted, time: .shortened)
+        if calendar.isDate(date, inSameDayAs: now) { return "Today at \(time)" }
+        if let yesterday = calendar.date(byAdding: .day, value: -1, to: now), calendar.isDate(date, inSameDayAs: yesterday) {
+            return "Yesterday at \(time)"
+        }
+        return "\(date.formatted(date: .numeric, time: .omitted)) \(time)"
     }
 }

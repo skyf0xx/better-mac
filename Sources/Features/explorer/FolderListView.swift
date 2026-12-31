@@ -5,7 +5,7 @@ import DeskCore
 @MainActor
 final class FolderListView: NSObject, FolderContent, NSTableViewDataSource, NSTableViewDelegate {
     private static let columns: [(key: FolderSort.Key, title: String, width: CGFloat)] = [
-        (.name, "Name", 380), (.modified, "Date modified", 150), (.kind, "Type", 190), (.size, "Size", 90),
+        (.name, "Name", 380), (.modified, "Date modified", 170), (.kind, "Type", 190), (.size, "Size", 90),
     ]
 
     private static let folderColumn = NSUserInterfaceItemIdentifier("folder")
