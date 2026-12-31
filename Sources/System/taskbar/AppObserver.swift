@@ -14,6 +14,7 @@ final class AppObserver {
     private let app: AXUIElement
     private let handler: () -> Void
 
+    /// Nil when the app does not accept any notification, which is normal while it is still launching.
     init?(pid: pid_t, handler: @escaping () -> Void) {
         var created: AXObserver?
         guard AXObserverCreate(pid, appObserverCallback, &created) == .success, let created else { return nil }
@@ -21,7 +22,8 @@ final class AppObserver {
         app = AXUIElementCreateApplication(pid)
         self.handler = handler
         let context = Unmanaged.passUnretained(self).toOpaque()
-        for name in Self.names { AXObserverAddNotification(created, app, name as CFString, context) }
+        let results = Self.names.map { AXObserverAddNotification(created, app, $0 as CFString, context) }
+        guard results.contains(.success) else { return nil }
         CFRunLoopAddSource(CFRunLoopGetMain(), AXObserverGetRunLoopSource(created), .commonModes)
     }
 

@@ -20,6 +20,10 @@ struct LiveCatalogTests {
         #expect(DockControl.current().autohide != nil || DockControl.current().autohideDelay == nil)
     }
 
+    @Test func anAppThatCannotBeWatchedIsReported() {
+        #expect(AppObserver(pid: 99_999_999) {} == nil)
+    }
+
     @Test func runsWhileAnyoneIsSubscribed() {
         let catalog = WindowCatalog()
         var first = 0, second = 0

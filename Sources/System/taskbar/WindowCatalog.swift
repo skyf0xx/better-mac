@@ -16,7 +16,7 @@ public final class WindowCatalog {
 
     private struct TrackedApp {
         let bundleID: String
-        let observer: AppObserver?
+        var observer: AppObserver?
         var entries: [Entry] = []
         /// Closed windows the app keeps in memory, which the window server still lists.
         var closed: Set<WindowID> = []
@@ -26,6 +26,8 @@ public final class WindowCatalog {
 
     /// Groups bursts of notifications into one refresh.
     private static let debounce = Duration.milliseconds(80)
+    /// Launching apps cannot be watched until they are ready.
+    private static let watchRetries = [Duration.milliseconds(200), .milliseconds(400), .seconds(1), .seconds(2), .seconds(5)]
     /// Smaller windows on other Spaces are helpers that apps never show.
     private static let smallestWindow = CGSize(width: 120, height: 80)
 
@@ -122,9 +124,30 @@ public final class WindowCatalog {
             // An app can become a normal one after launch, so activation tries again.
             guard let app = NSRunningApplication(processIdentifier: pid), app.activationPolicy == .regular,
                   let bundleID = app.bundleIdentifier else { return }
-            apps[pid] = TrackedApp(bundleID: bundleID, observer: AppObserver(pid: pid) { [weak self] in self?.schedule(pid) })
+            apps[pid] = TrackedApp(bundleID: bundleID)
+            if !watch(pid) { retryWatching(pid) }
         }
         schedule(pid)
+    }
+
+    /// Returns false when the app is not ready to be watched.
+    private func watch(_ pid: pid_t) -> Bool {
+        guard apps[pid] != nil, apps[pid]?.observer == nil else { return true }
+        apps[pid]?.observer = AppObserver(pid: pid) { [weak self] in self?.schedule(pid) }
+        return apps[pid]?.observer != nil
+    }
+
+    private func retryWatching(_ pid: pid_t) {
+        Task { [weak self] in
+            for delay in Self.watchRetries {
+                try? await Task.sleep(for: delay)
+                guard let self else { return }
+                guard watch(pid) else { continue }
+                // Changes made before the app could be watched went unreported.
+                if apps[pid] != nil { schedule(pid) }
+                return
+            }
+        }
     }
 
     private func scheduleAll() {
