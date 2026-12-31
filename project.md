@@ -157,7 +157,7 @@ Denied access, disconnected drives, read-only locations and failed operations sh
 - **Taskbar extras:** no clock or status icons; the macOS menu bar has them.
 - **Displays:** the taskbar appears on the main display only.
 - **Snapping:** drag a window to the left or right edge for a half, a corner for a quarter, or the top edge to maximise. There are no snapping shortcuts.
-- **Explorer look:** follows Windows 11's File Explorer: tabs in the title bar, the address bar, the command bar, the navigation pane, yellow folders, pale blue selection, Windows column names, file types and sizes in KB, and a status bar. The look is fixed, with no appearance options.
+- **Explorer look:** started from Windows 11's File Explorer, which is a reference and not a rule. It has tabs in the title bar, the address bar, the command bar, the navigation pane, yellow folders, pale blue selection, Windows column names, file types and sizes in KB, and a status bar. The one appearance option is text size: Small (13 pt), Medium (14 pt, the default), Large (15 pt) or Extra large (17 pt), from the View menu or with ⌘+, ⌘− and ⌘0. Small icons grow with the text; large icons keep their size.
 - **Name clashes:** folders with the same name are joined. For files, one question covers all of them: replace, skip or keep both.
 - **Dropping files:** moves on the same drive and copies to another drive. Option copies, Command moves.
 - **Explorer keys:** Return opens the item; F2 renames it, as does a slow second click on the name.
