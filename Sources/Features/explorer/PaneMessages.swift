@@ -62,7 +62,7 @@ final class PanePlaceholder: NSStackView {
     func show(_ error: FolderError, name: String) {
         let reason = switch error {
         case .missing: "It no longer exists."
-        case .blockedByPrivacy: "macOS privacy settings are keeping Explorer out. Allow Full Disk Access for Explorer to see it."
+        case .blockedByPrivacy: "macOS privacy settings are keeping Explorer out. Turn on \(Product.name) under Full Disk Access, then reopen Explorer."
         case .noPermission: "Your user account does not have permission to open it."
         case .unreadable(let text): text
         }
