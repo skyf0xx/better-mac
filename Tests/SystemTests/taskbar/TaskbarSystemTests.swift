@@ -96,12 +96,11 @@ struct DesktopsTests {
 
     /// Uses preferences of its own, so the user's assignments stay as they are.
     @Test func savingOneAppKeepsTheOthers() throws {
-        let domain = "local.macdesktop.tests.\(UUID().uuidString)"
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let domain = folder.appending(path: "pins").path
         let key = "app-bindings" as CFString
-        defer {
-            CFPreferencesSetAppValue(key, nil, domain as CFString)
-            CFPreferencesAppSynchronize(domain as CFString)
-        }
         try Desktops.save(.all, for: "com.example.Mail", domain: domain)
         try Desktops.save(.all, for: "com.example.Notes", domain: domain)
         #expect(Desktops.pin(of: "com.example.mail", domain: domain) == .all)
