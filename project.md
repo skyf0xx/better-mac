@@ -105,7 +105,7 @@ The existing Hammerspoon script (`~/.hammerspoon/init.lua`) is the behavioural r
 | Search and filter | ✅ | Filter the current folder instantly; Spotlight (`NSMetadataQuery`) for deeper searches |
 | Previews | ✅ | Quick Look |
 | Archive browsing and extraction | 🟡 | The built-in `bsdtar` lists and extracts zip, tar and 7z. Browsing is read-only; password-protected archives are out of v1 |
-| Act as the default file manager | 🧪 | Folder opens can be redirected to Explorer, but Finder still owns the desktop and the open/save dialogs |
+| Act as the default file manager | ✅ | Settings > "Open Folders from Other Apps" sets Explorer as the folder app and as `NSFileViewer`, which "Show in Finder" follows. Turning it off restores the earlier choice. Finder still owns the desktop and the open/save dialogs |
 
 Denied access, disconnected drives, read-only locations and failed operations show a clear error and never lose data.
 
@@ -147,4 +147,4 @@ Each stage is usable on its own and retires an existing tool. Its 🧪 items are
 | 2 | Taskbar with previews | Sidebar | Reserving taskbar space; telling browser profiles apart; finding and activating windows on other Spaces |
 | 3 | File cut and paste in Finder | Command X | None |
 | 4 | ⌘Tab window switcher | Built-in app switcher | None |
-| 5 | Explorer and path paste | Bloom | Three-finger tap; acting as the default file manager |
+| 5 | Explorer and path paste | Bloom | Three-finger tap |
