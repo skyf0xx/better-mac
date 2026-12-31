@@ -24,22 +24,24 @@ private struct FeaturesView: View {
         VStack(alignment: .leading, spacing: 20) {
             Text(Product.name).font(.title.bold())
             FeatureGroup("Windows") {
-                FeatureRow("Maximises a window instead of going full screen") { WindowButton("Green button", color: .green) }
-                FeatureRow("Quits an app when you close its last window") { WindowButton("Red button", color: .red) }
-                FeatureRow("Drag a window to an edge or corner to snap it into place") { Symbol("rectangle.lefthalf.filled") }
-                FeatureRow("Improved window switching") { KeyCaps("⌘", "Tab") }
+                FeatureRow("Maximise windows with the green button") { WindowButton("Green button", color: .green) }
+                FeatureRow("Quit apps with the red button") { WindowButton("Red button", color: .red) }
+                FeatureRow("Snap windows by dragging to an edge or corner") { Symbol("rectangle.lefthalf.filled") }
+                FeatureRow("Switch windows") { KeyCaps("⌘", "Tab") }
             }
             FeatureGroup("Shortcuts") {
-                FeatureRow("Double tap the title bar or menu bar to maximise a window") { Symbol("cursorarrow.click.2") }
-                FeatureRow("Cut a file") { KeyCaps("⌘", "X") }
-                FeatureRow("Paste it somewhere else") { KeyCaps("⌘", "V") }
+                FeatureRow("Maximise windows by double tapping the title bar or menu bar") { Symbol("cursorarrow.click.2") }
+                FeatureRow("Cut files") { KeyCaps("⌘", "X") }
+                FeatureRow("Paste them") { KeyCaps("⌘", "V") }
             }
             FeatureGroup("Files") {
-                FeatureRow("An enhanced Mac Explorer to manage your files") { Symbol("folder") }
+                FeatureRow("Manage files with an enhanced Mac Explorer") { Symbol("folder") }
+                FeatureRow("Adjust the text size") { Symbol("textformat.size") }
             }
             FeatureGroup("Dock") {
-                FeatureRow("An enhanced Mac Dock to manage your apps") { Symbol("dock.rectangle") }
-                FeatureRow("Click an app’s icon to minimise its window, and again to bring it back") { Symbol("macwindow") }
+                FeatureRow("Manage apps with an enhanced Mac Dock") { Symbol("dock.rectangle") }
+                FeatureRow("Preview windows by hovering over an app") { Symbol("macwindow.on.rectangle") }
+                FeatureRow("Toggle windows by clicking an app’s icon") { Symbol("macwindow") }
             }
             HStack {
                 Spacer()
