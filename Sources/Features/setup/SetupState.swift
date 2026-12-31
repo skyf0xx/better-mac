@@ -6,6 +6,7 @@ import Foundation
 @MainActor
 struct SetupState {
     private static let key = "setup-done"
+    private static let unfinishedKey = "setup-unfinished"
     /// `open "build/Mac Desktop.app" --args -runInPlace YES`
     private static let inPlaceArgument = "runInPlace"
 
@@ -17,6 +18,14 @@ struct SetupState {
             runsInPlace: UserDefaults.standard.bool(forKey: Self.inPlaceArgument),
             wasConfigured: (try? settings.load(Bool.self, for: Self.key)) == true, hasAccessibility: Permission.accessibility.isGranted
         )
+    }
+
+    /// The setup window is open. Losing this costs one click, so errors are ignored.
+    var isUnfinished: Bool {
+        get { (try? settings.load(Bool.self, for: Self.unfinishedKey)) == true }
+        nonmutating set {
+            if newValue { try? settings.save(true, for: Self.unfinishedKey) } else { try? settings.remove(Self.unfinishedKey) }
+        }
     }
 
     func markConfigured() throws { try settings.save(true, for: Self.key) }

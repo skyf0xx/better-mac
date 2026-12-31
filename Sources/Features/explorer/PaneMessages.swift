@@ -1,4 +1,5 @@
 import AppKit
+import DeskRuntime
 import DeskSystem
 
 /// A strip above the files that says what just happened.
@@ -77,7 +78,5 @@ final class PanePlaceholder: NSStackView {
         isHidden = false
     }
 
-    @objc private func openSettings() {
-        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles") { NSWorkspace.shared.open(url) }
-    }
+    @objc private func openSettings() { Permission.fullDiskAccess.openSettings() }
 }

@@ -169,7 +169,7 @@ final class FileOperations {
         let isOne = names.count == 1
         let alert = NSAlert()
         alert.messageText = OperationText.clash(names: names, folder: LocationNames.name(of: .at(plan.folder)))
-        alert.informativeText = "Files that are replaced go to the Trash."
+        alert.informativeText = "Files that are replaced go to the Recycle Bin."
         alert.addButton(withTitle: isOne ? "Replace the file" : "Replace the files")
         alert.addButton(withTitle: isOne ? "Skip this file" : "Skip these files")
         alert.addButton(withTitle: isOne ? "Keep both files" : "Keep both versions")
