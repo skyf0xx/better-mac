@@ -2,7 +2,9 @@
   "task": "OPERATIONS-SYSTEM",
   "scope_add": [
     "Sources/System/clipboard/FileClipboard.swift",
-    "Tests/SystemTests/clipboard/**"
+    "Tests/SystemTests/clipboard/**",
+    "Sources/Features/operations/**",
+    "Sources/Features/explorer/**"
   ],
-  "reason": "Explorer puts files on the shared clipboard that owns the cut marker"
+  "reason": "Explorer puts files on the shared clipboard that owns the cut marker. Its callers change with it"
 }

@@ -1,0 +1,10 @@
+{
+  "task": "TOOLS-PROBE",
+  "notes": [
+    {
+      "kind": "decision",
+      "note": "bsdtar needs LC_ALL=en_US.UTF-8 for non-ASCII names. 'bsdtar -cf - --format=mtree @file' lists any archive with escaped names. --passphrase - on extraction avoids a prompt; it is not allowed while listing. Names to extract are patterns: escape [ ] * ? and backslash. bsdtar itself refuses '..' and writing through links.",
+      "logged_at": "2026-12-31T09:34:15.047Z"
+    }
+  ]
+}
