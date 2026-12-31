@@ -94,9 +94,10 @@ The existing Hammerspoon script (`~/.hammerspoon/init.lua`) is the behavioural r
 
 | Feature | Status | How |
 |---|---|---|
-| Folder tree, favourites, common folders, drives | ✅ | `NSOutlineView`; volumes from `FileManager` |
-| List and icon views, sorting, metadata columns | ✅ | `NSTableView` and `NSCollectionView`, which stay fast in large folders |
-| Breadcrumbs, back, forward, up | ✅ | Per-tab history |
+| Navigation pane: Home, pinned Quick access, This Mac with its drives as a tree | ✅ | `NSOutlineView`; volumes from `FileManager` |
+| Home and This Mac pages | ✅ | Home shows Quick access and recent files, which come from Spotlight and need access to the folders they are in. This Mac shows drives with their free space |
+| Details and Large icons views, sorting, columns | ✅ | `NSTableView` and `NSCollectionView`, which stay fast in large folders |
+| Address bar, back, forward, up, refresh | ✅ | A click on a folder goes there, its arrow lists the folders inside, and the empty part takes a typed path. Each pane has its own history |
 | Tabs, multiple windows, split pane | ✅ | Every pane is the same self-contained browser component |
 | Open in default app, "Open with" | ✅ | `NSWorkspace` |
 | Create, rename, move, copy, delete | ✅ | `FileManager`; `copyfile` for progress and cancel. Delete goes to the Trash |
@@ -132,6 +133,7 @@ Denied access, disconnected drives, read-only locations and failed operations sh
 - **Taskbar extras:** no clock or status icons; the macOS menu bar has them.
 - **Displays:** the taskbar appears on the main display only.
 - **Snapping:** drag a window to the left or right edge for a half, a corner for a quarter, or the top edge to maximise. There are no snapping shortcuts.
+- **Explorer look:** follows Windows 11's File Explorer: tabs in the title bar, the address bar, the command bar, the navigation pane, yellow folders, pale blue selection, Windows column names, file types and sizes in KB, and a status bar. The look is fixed, with no appearance options.
 - **Explorer keys:** Return opens the item; F2 renames it.
 - **Explorer start:** reopens at the last folder and view.
 - **Three-finger tap:** in a file dialog, opens the path box with the last copied path filled in; the user presses Return.
