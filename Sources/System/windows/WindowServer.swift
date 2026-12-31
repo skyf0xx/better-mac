@@ -13,8 +13,8 @@ private func CGSCopySpacesForWindows(_ connection: Int32, _ mask: Int32, _ windo
 /// What the window server knows about windows on every Space. Uses private macOS calls.
 @MainActor
 public enum WindowServer {
-    private static let currentSpaces: Int32 = 5
-    private static let everySpace: Int32 = 7
+    static let currentSpaces: Int32 = 5
+    static let everySpace: Int32 = 7
 
     public static func id(of window: AccessibilityElement) -> WindowID? {
         var number: CGWindowID = 0
@@ -51,7 +51,7 @@ public enum WindowServer {
         }
     }
 
-    private static func isAssigned(_ number: CGWindowID, to spaces: Int32) -> Bool {
+    static func isAssigned(_ number: CGWindowID, to spaces: Int32) -> Bool {
         let found = CGSCopySpacesForWindows(CGSMainConnectionID(), spaces, [number] as CFArray)?.takeRetainedValue()
         return found.map { CFArrayGetCount($0) > 0 } ?? false
     }
