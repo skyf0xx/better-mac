@@ -1,0 +1,6 @@
+{
+  "task": "TASKBAR-ROW-PROBE",
+  "commit_message": "test(taskbar-row): probe macOS behaviour",
+  "verified_at": "2026-12-31T10:52:23.340Z",
+  "verify_ran": false
+}
