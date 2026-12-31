@@ -2,7 +2,7 @@ import AppKit
 import DeskCore
 import DeskSystem
 
-/// The left side: Home, Quick access, then This Mac with its drives as a tree.
+/// The left side: Home, Quick access, This Mac with its drives as a tree, then the Recycle Bin.
 @MainActor
 final class NavigationPane: NSViewController, NSOutlineViewDataSource, NSOutlineViewDelegate {
     @MainActor
@@ -81,7 +81,9 @@ final class NavigationPane: NSViewController, NSOutlineViewDataSource, NSOutline
             return node
         }
         let pinned = store.quickAccess.map { Node(.at($0), isPinned: true, isLoaded: true) }
-        roots = [Node(.home, isLoaded: true), Node(nil, isLoaded: true)] + pinned + [Node(nil, isLoaded: true), mac]
+        let bin = Node(.at(RecycleBin.folder), isLoaded: true)
+        roots = [Node(.home, isLoaded: true), Node(nil, isLoaded: true)] + pinned
+            + [Node(nil, isLoaded: true), mac, Node(nil, isLoaded: true), bin]
         outline.reloadData()
         outline.expandItem(mac)
         isUpdating = false

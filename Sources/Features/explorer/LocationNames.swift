@@ -6,11 +6,13 @@ import Foundation
 enum LocationNames {
     static let home = "Home"
     static let thisMac = "This Mac"
+    static let recycleBin = "Recycle Bin"
 
     static func name(of location: ExplorerLocation) -> String {
         switch location {
         case .home: home
         case .thisMac: thisMac
+        case .folder(let folder) where RecycleBin.isBin(folder): recycleBin
         case .folder(let folder): FileManager.default.displayName(atPath: folder.path)
         case .archive(let file, let inside): inside.split(separator: "/").last.map(String.init) ?? file.lastPathComponent
         }
@@ -26,7 +28,7 @@ enum TypedAddress: Equatable {
 
     init(_ text: String) {
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        let names = [LocationNames.home: ExplorerLocation.home, LocationNames.thisMac: .thisMac]
+        let names = [LocationNames.home: ExplorerLocation.home, LocationNames.thisMac: .thisMac, LocationNames.recycleBin: .at(RecycleBin.folder)]
         if let known = names.first(where: { $0.key.caseInsensitiveCompare(text) == .orderedSame }) {
             self = .location(known.value)
             return

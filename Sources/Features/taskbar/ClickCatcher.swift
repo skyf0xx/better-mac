@@ -14,14 +14,24 @@ struct ClickCatcher: NSViewRepresentable {
         case pointer
     }
 
+    struct FileTarget {
+        /// Files are being held over the view.
+        let hover: (Bool) -> Void
+        let accept: ([URL]) -> Void
+    }
+
     var click: () -> Void = {}
     var drag: ((Drag) -> Void)?
     var menuPlace = MenuPlace.leftEdge
     var menu: (() -> NSMenu)?
+    var fileDrop: FileTarget?
 
     func makeNSView(context: Context) -> CatcherView { CatcherView() }
 
-    func updateNSView(_ view: CatcherView, context: Context) { view.actions = self }
+    func updateNSView(_ view: CatcherView, context: Context) {
+        view.actions = self
+        if fileDrop != nil, view.registeredDraggedTypes.isEmpty { view.registerForDraggedTypes(FileDrop.types) }
+    }
 
     final class CatcherView: NSView {
         /// Smaller movements still count as a click.
@@ -53,6 +63,22 @@ struct ClickCatcher: NSViewRepresentable {
             } else if bounds.contains(convert(event.locationInWindow, from: nil)) {
                 actions.click()
             }
+        }
+
+        override func draggingEntered(_ sender: any NSDraggingInfo) -> NSDragOperation {
+            let operation = FileDrop.deletion(sender)
+            actions.fileDrop?.hover(operation != [])
+            return operation
+        }
+
+        override func draggingUpdated(_ sender: any NSDraggingInfo) -> NSDragOperation { FileDrop.deletion(sender) }
+        override func draggingExited(_ sender: (any NSDraggingInfo)?) { actions.fileDrop?.hover(false) }
+
+        override func performDragOperation(_ sender: any NSDraggingInfo) -> Bool {
+            actions.fileDrop?.hover(false)
+            guard let target = actions.fileDrop, FileDrop.deletion(sender) != [] else { return false }
+            target.accept(FileDrop.files(sender))
+            return true
         }
 
         override func rightMouseDown(with event: NSEvent) {

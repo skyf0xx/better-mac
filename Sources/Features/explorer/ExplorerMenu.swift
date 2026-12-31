@@ -11,7 +11,9 @@ enum ExplorerMenu {
         openInNewTab: @escaping @MainActor () -> Void
     ) -> [NSMenuItem] {
         var items: [NSMenuItem] = [ActionMenuItem("Open", handler: open), ActionMenuItem("Open in new tab", handler: openInNewTab)]
-        if let folder = location.folder {
+        if let folder = location.folder, RecycleBin.isBin(folder) {
+            items += [.separator(), emptyBinItem()]
+        } else if let folder = location.folder {
             items += [.separator(), pinItem(folder, store: store)]
             if DriveEjector.canEject(folder) { items.append(ActionMenuItem("Eject") { DriveEject.run(folder, window: NSApp.keyWindow) }) }
         }
@@ -40,6 +42,11 @@ enum ExplorerMenu {
         } else if selection.isEmpty, let folder = pane.location.folder {
             menu.addItem(ActionMenuItem("Refresh") { pane.refresh() })
             menu.addItem(.separator())
+            if RecycleBin.isBin(folder) {
+                menu.addItem(emptyBinItem())
+                menu.autoenablesItems = false
+                return menu
+            }
             menu.addItem(pinItem(folder, store: store))
         }
         if let item = selection.first, selection.count == 1, let folder = pane.location.folder,
@@ -56,6 +63,12 @@ enum ExplorerMenu {
         }
         menu.autoenablesItems = false
         return menu
+    }
+
+    private static func emptyBinItem() -> NSMenuItem {
+        let item = ActionMenuItem("Empty Recycle Bin…") { Task { await FileOperations.shared.emptyBin(window: NSApp.keyWindow) } }
+        item.isEnabled = !RecycleBin.isEmpty
+        return item
     }
 
     private static func pinItem(_ folder: URL, store: ExplorerStore) -> NSMenuItem {

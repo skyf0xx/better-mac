@@ -111,10 +111,35 @@ final class FileOperations {
         return await work(control, progress)
     }
 
+    /// Moves files to the Recycle Bin. Files that are already in it are deleted for good, after a confirmation.
     func trash(_ files: [URL], window: NSWindow?) async {
+        if !files.isEmpty, files.allSatisfy(RecycleBin.contains) { return await erase(files, window: window) }
         let result = await FileChanges.trash(files)
         remember("Delete", result.undo)
         await report("deleted", result.failures, window: window)
+    }
+
+    func emptyBin(window: NSWindow?) async {
+        guard await confirms("Empty the Recycle Bin?", button: "Empty Recycle Bin", window: window) else { return }
+        do throws(OperationProblem) { try await RecycleBin.empty() } catch {
+            await report("emptied", [OperationFailure(name: LocationNames.recycleBin, reason: error.reason)], window: window)
+        }
+    }
+
+    private func erase(_ files: [URL], window: NSWindow?) async {
+        let what = files.count == 1 ? "“\(files[0].lastPathComponent)”" : "these \(files.count) items"
+        guard await confirms("Permanently delete \(what)?", button: "Delete", window: window) else { return }
+        await report("deleted", await FileChanges.erase(files), window: window)
+    }
+
+    private func confirms(_ question: String, button: String, window: NSWindow?) async -> Bool {
+        let alert = NSAlert()
+        alert.alertStyle = .warning
+        alert.messageText = question
+        alert.informativeText = "This can’t be undone."
+        alert.addButton(withTitle: button).hasDestructiveAction = true
+        alert.addButton(withTitle: "Cancel")
+        return await show(alert, in: window) == .alertFirstButtonReturn
     }
 
     func report(_ verb: String, _ failures: [OperationFailure], window: NSWindow?) async {
@@ -159,6 +184,8 @@ final class FileOperations {
 
     private func show(_ alert: NSAlert, in window: NSWindow?) async -> NSApplication.ModalResponse {
         if let window, window.isVisible, window.attachedSheet == nil { return await alert.beginSheetModal(for: window) }
+        // The taskbar's app is never in front by itself.
+        NSApp.activate()
         return alert.runModal()
     }
 }

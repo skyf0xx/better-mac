@@ -55,6 +55,7 @@ final class TaskbarController {
         screenObserver = NotificationCenter.default.addObserver(
             forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main
         ) { [weak self] _ in MainActor.assumeIsolated { self?.panel?.fitToScreen() } }
+        model.bin.start()
         pins.observe { [weak self] in self?.reloadPins() }
         subscription = catalog.subscribe { [weak self] in self?.refresh() }
     }
@@ -63,6 +64,7 @@ final class TaskbarController {
         subscription.map(catalog.unsubscribe)
         subscription = nil
         pins.stopObserving()
+        model.bin.stop()
         resizeEnd?.cancel()
         if let screenObserver { NotificationCenter.default.removeObserver(screenObserver) }
         previews?.hide()
@@ -78,6 +80,7 @@ final class TaskbarController {
         let windows = catalog.windows
         list.update(windows: windows, activeWindow: catalog.activeWindow)
         publish()
+        model.bin.refresh()
         pictures.keepOnly(Set(windows.map(\.id)))
         remember(windows.first { $0.id == catalog.activeWindow })
         if !isFullScreen { trimTallWindows(windows) }

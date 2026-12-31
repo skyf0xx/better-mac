@@ -20,6 +20,6 @@ assemble Shell "$main"
 assemble Explorer "$explorer"
 # Inner app first: the outer signature covers it.
 for app in "$explorer" "$main"; do
-  codesign --force --options runtime --sign "Apple Development" "$app"
+  codesign --force --options runtime --entitlements Resources/App.entitlements --sign "Apple Development" "$app"
 done
 codesign --verify --strict --deep "$main"
