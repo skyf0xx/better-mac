@@ -12,6 +12,7 @@ public final class SetupFeature: Feature {
     private var settings: SettingsStore { context.settings }
     private let model = SetupModel()
     private lazy var window = SetupWindow(model: model)
+    private lazy var features = FeaturesWindow()
 
     public init(context: AppContext) {
         self.context = context
@@ -21,7 +22,10 @@ public final class SetupFeature: Feature {
         let state = SetupState(settings: settings), plan = state.plan
         if plan.configures { configure() }
         context.onReopen = { [weak self] in self?.show() }
-        window.onClose = { state.isUnfinished = false }
+        window.onClose = { [weak self] in
+            state.isUnfinished = false
+            if state.takeFeaturesOffer() { self?.features.show() }
+        }
         if plan.showsWindow || state.isUnfinished { show() }
     }
 
@@ -30,6 +34,7 @@ public final class SetupFeature: Feature {
         context.onReopen = {}
         window.onClose = {}
         window.close()
+        features.close()
     }
 
     private func show() {
@@ -41,6 +46,7 @@ public final class SetupFeature: Feature {
         let isOn = LoginItem.isOn
         return [
             ActionMenuItem("Start at Login", checked: isOn) { Self.reportingErrors { try LoginItem.setOn(!isOn) } },
+            ActionMenuItem("Features…") { [weak self] in self?.features.show() },
             ActionMenuItem("Permissions…") { [weak self] in self?.show() },
             ActionMenuItem("Uninstall \(Product.name)…") { [weak self] in self?.uninstall() },
         ]

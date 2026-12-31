@@ -40,15 +40,7 @@ final class SetupWindow: NSObject, NSWindowDelegate {
         model.refresh()
         timer?.invalidate()
         timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [model] _ in MainActor.assumeIsolated { model.refresh() } }
-        if !window.isVisible {
-            // The window has no size to centre before its content is laid out.
-            if let content = window.contentView { window.setContentSize(content.fittingSize) }
-            window.center()
-        }
-        NSApp.activate()
-        window.makeKeyAndOrderFront(nil)
-        // macOS may refuse to activate an app that has no Dock icon.
-        window.orderFrontRegardless()
+        window.present()
     }
 
     func close() { window.close() }
@@ -57,6 +49,21 @@ final class SetupWindow: NSObject, NSWindowDelegate {
         timer?.invalidate()
         timer = nil
         onClose()
+    }
+}
+
+extension NSWindow {
+    /// Opens in the middle of the screen, or comes to the front when already open.
+    func present() {
+        if !isVisible {
+            // The window has no size to centre before its content is laid out.
+            if let contentView { setContentSize(contentView.fittingSize) }
+            center()
+        }
+        NSApp.activate()
+        makeKeyAndOrderFront(nil)
+        // macOS may refuse to activate an app that has no Dock icon.
+        orderFrontRegardless()
     }
 }
 
