@@ -94,7 +94,7 @@ final class FileOperations {
     }
 
     /// Runs work that may take a while, showing its progress when it does.
-    private func withProgress(
+    func withProgress(
         _ title: String, window: NSWindow?, work: (TransferControl, TransferWindow) async -> TransferResult
     ) async -> TransferResult {
         let control = TransferControl()

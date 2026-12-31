@@ -22,7 +22,11 @@ extension PaneController: NSMenuItemValidation {
         case .copy: FileOperations.shared.put(chosen, isCut: false)
         case .paste: paste(into: folder)
         case .rename: renameSelection()
-        case .delete: Task { await FileOperations.shared.trash(chosen, window: view.window) }
+        case .delete:
+            Task { [weak self] in
+                await FileOperations.shared.trash(chosen, window: self?.view.window)
+                self?.searchAgain()
+            }
         case .copyPath: FileOperations.shared.putPaths(chosen.isEmpty ? [folder] : chosen)
         }
     }
@@ -31,6 +35,7 @@ extension PaneController: NSMenuItemValidation {
         Task { [weak self] in
             let back = await FileOperations.shared.undo(window: self?.view.window)
             guard let self, let folder = location.folder else { return }
+            searchAgain()
             reveal(back.filter { $0.deletingLastPathComponent().path == folder.path }, in: folder)
         }
     }
@@ -53,6 +58,7 @@ extension PaneController: NSMenuItemValidation {
             let renamed = try FileChanges.rename(item.url, to: name)
             if renamed != item.url { FileOperations.shared.remember("Rename", [.moved(from: item.url, to: renamed)]) }
             reveal([renamed], in: renamed.deletingLastPathComponent())
+            searchAgain()
         } catch {
             let failure = OperationFailure(name: item.name, reason: error.reason)
             Task { await FileOperations.shared.report("renamed", [failure], window: view.window) }

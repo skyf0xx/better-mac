@@ -16,6 +16,7 @@ struct ExplorerChrome: View {
                 ChromeButton(symbol: "arrow.up", title: "Up", isEnabled: model.canGoUp, action: actions.up)
                 ChromeButton(symbol: "arrow.clockwise", title: "Refresh", action: actions.refresh)
                 AddressBar(model: model, actions: actions).padding(.leading, 6)
+                SearchBox(model: model, actions: actions).padding(.leading, 6)
             }
             .padding(.horizontal, 10)
             .frame(height: 48)
@@ -258,6 +259,14 @@ private struct CommandBar: View {
                 Toggle("Hidden items", isOn: Binding(
                     get: { model.options.showsHidden }, set: { shows in actions.change { $0.showsHidden = shows } }
                 ))
+            }
+            if model.canExtract {
+                divider
+                Button(action: actions.extract) {
+                    Label("Extract all", systemImage: "archivebox").font(.system(size: 12.5)).padding(.horizontal, 10).frame(height: 32)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
             }
             Spacer()
         }

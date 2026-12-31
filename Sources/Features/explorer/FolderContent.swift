@@ -15,6 +15,8 @@ protocol FolderContent: AnyObject {
     /// Selects the items without scrolling, after a live update.
     func restore(_ paths: Set<String>)
     func scrollToTop()
+    /// During a search, says which folder below this one each item is in. Nil ends it.
+    func showFolders(below folder: URL?)
     /// Fades the items that are about to move.
     func showCut(_ paths: Set<String>)
     /// Edits a name in place. Calls back with nil when the user gives up.
@@ -36,6 +38,7 @@ struct FolderContentEvents {
     /// What dropping files would do, on a folder in the list or, with nil, on the shown folder.
     var dragOver: (any NSDraggingInfo, FolderItem?) -> NSDragOperation = { _, _ in [] }
     var drop: (any NSDraggingInfo, FolderItem?) -> Bool = { _, _ in false }
+    var canDrag: () -> Bool = { true }
 }
 
 enum ExplorerFormat {

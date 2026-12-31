@@ -1,5 +1,6 @@
 import AppKit
 import DeskCore
+import UniformTypeIdentifiers
 
 /// Yellow folders and coloured icons for the standard places, drawn in code.
 @MainActor
@@ -31,7 +32,9 @@ enum ExplorerIcons {
     }
 
     static func file(_ url: URL, side: CGFloat) -> NSImage {
-        let icon = NSWorkspace.shared.icon(forFile: url.path)
+        // Files inside archives are not on disk, so only their name says what they are.
+        let icon = FileManager.default.fileExists(atPath: url.path) ? NSWorkspace.shared.icon(forFile: url.path)
+            : NSWorkspace.shared.icon(for: UTType(filenameExtension: url.pathExtension) ?? .data)
         icon.size = NSSize(width: side, height: side)
         return icon
     }

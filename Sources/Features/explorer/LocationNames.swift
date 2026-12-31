@@ -37,6 +37,10 @@ enum TypedAddress: Equatable {
             return
         }
         let url = URL(filePath: path)
-        self = FolderReader.isBrowsable(url) ? .location(.at(url)) : .file(url)
+        if ArchiveFile.isArchive(url), !FolderReader.isBrowsable(url) {
+            self = .location(.archive(url, inside: ""))
+        } else {
+            self = FolderReader.isBrowsable(url) ? .location(.at(url)) : .file(url)
+        }
     }
 }

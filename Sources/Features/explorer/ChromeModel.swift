@@ -27,6 +27,9 @@ final class ChromeModel {
     var isSplit = false
     var commands: Set<FileCommand> = []
     var undoTitle: String?
+    var canExtract = false
+    var searchText = ""
+    var searchPrompt = ""
     var status = PaneStatus()
     var isEditingPath = false
 
@@ -68,4 +71,8 @@ struct ChromeActions {
     var toggleSplit: () -> Void
     var perform: (FileCommand) -> Void
     var undo: () -> Void
+    var extract: () -> Void
+    var search: (String) -> Void
+    /// Return in the search box.
+    var finishSearch: () -> Void
 }

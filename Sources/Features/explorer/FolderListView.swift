@@ -8,11 +8,15 @@ final class FolderListView: NSObject, FolderContent, NSTableViewDataSource, NSTa
         (.name, "Name", 380), (.modified, "Date modified", 150), (.kind, "Type", 190), (.size, "Size", 90),
     ]
 
+    private static let folderColumn = NSUserInterfaceItemIdentifier("folder")
+
     private let scroll = NSScrollView()
     private let table = Table()
     private let events: FolderContentEvents
     private var items: [FolderItem] = []
     private var cut: Set<String> = []
+    /// The searched folder, while the extra column is shown.
+    private var searched: URL?
     /// Set while the table is changed by code, which it reports the same way as a click.
     private var isUpdating = false
 
@@ -57,9 +61,11 @@ final class FolderListView: NSObject, FolderContent, NSTableViewDataSource, NSTa
 
     func show(_ items: [FolderItem], sort: FolderSort) {
         isUpdating = true
+        let isSame = items == self.items
         self.items = items
         table.sortDescriptors = [NSSortDescriptor(key: sort.key.rawValue, ascending: sort.isAscending)]
-        table.reloadData()
+        // Rebuilding the rows between two clicks would lose the double click.
+        if !isSame { table.reloadData() }
         isUpdating = false
     }
 
@@ -73,6 +79,28 @@ final class FolderListView: NSObject, FolderContent, NSTableViewDataSource, NSTa
         let rows = IndexSet(items.indices.filter { paths.contains(items[$0].url.path) })
         table.selectRowIndexes(rows, byExtendingSelection: false)
         isUpdating = false
+    }
+
+    func showFolders(below folder: URL?) {
+        searched = folder
+        let shown = table.tableColumn(withIdentifier: Self.folderColumn)
+        if folder != nil, shown == nil {
+            let column = NSTableColumn(identifier: Self.folderColumn)
+            column.title = "Folder"
+            column.width = 240
+            table.addTableColumn(column)
+            table.moveColumn(table.numberOfColumns - 1, toColumn: 1)
+        } else if folder == nil, let shown {
+            table.removeTableColumn(shown)
+        }
+    }
+
+    /// The item's folder, starting below the searched one.
+    private func folder(of item: FolderItem) -> String {
+        guard let searched else { return "" }
+        let base = searched.path == "/" ? "/" : searched.path + "/"
+        let path = item.url.deletingLastPathComponent().path
+        return path.hasPrefix(base) ? String(path.dropFirst(base.count)) : ""
     }
 
     func scrollToTop() { table.scrollRowToVisible(0) }
@@ -106,6 +134,13 @@ final class FolderListView: NSObject, FolderContent, NSTableViewDataSource, NSTa
     func numberOfRows(in tableView: NSTableView) -> Int { items.count }
 
     func tableView(_ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int) -> NSView? {
+        if let tableColumn, tableColumn.identifier == Self.folderColumn {
+            let cell = tableView.makeView(withIdentifier: Self.folderColumn, owner: nil) as? Cell
+                ?? Cell(identifier: Self.folderColumn, hasIcon: false, isTrailing: false)
+            cell.textField?.stringValue = folder(of: items[row])
+            cell.toolTip = items[row].url.deletingLastPathComponent().path
+            return cell
+        }
         guard let tableColumn, let key = FolderSort.Key(rawValue: tableColumn.identifier.rawValue) else { return nil }
         let cell = tableView.makeView(withIdentifier: tableColumn.identifier, owner: nil) as? Cell
             ?? Cell(identifier: tableColumn.identifier, hasIcon: key == .name, isTrailing: key == .size)
@@ -144,7 +179,9 @@ final class FolderListView: NSObject, FolderContent, NSTableViewDataSource, NSTa
 
     // MARK: Dragging
 
-    func tableView(_ tableView: NSTableView, pasteboardWriterForRow row: Int) -> (any NSPasteboardWriting)? { items[row].url as NSURL }
+    func tableView(_ tableView: NSTableView, pasteboardWriterForRow row: Int) -> (any NSPasteboardWriting)? {
+        events.canDrag() ? items[row].url as NSURL : nil
+    }
 
     func tableView(
         _ tableView: NSTableView, validateDrop info: any NSDraggingInfo, proposedRow row: Int, proposedDropOperation: NSTableView.DropOperation

@@ -55,6 +55,10 @@ final class PanePlaceholder: NSStackView {
 
     func showEmpty() { show("This folder is empty.", detail: "", offersSettings: false) }
 
+    func showNoMatches(isSearching: Bool) {
+        show(isSearching ? "Searching…" : "No items match your search.", detail: "", offersSettings: false)
+    }
+
     func show(_ error: FolderError, name: String) {
         let reason = switch error {
         case .missing: "It no longer exists."

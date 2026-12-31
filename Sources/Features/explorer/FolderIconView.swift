@@ -48,6 +48,8 @@ final class FolderIconView: NSObject, FolderContent, NSCollectionViewDataSource,
     var selectedPaths: Set<String> { Set(grid.selectionIndexes.filter(items.indices.contains).map { items[$0].url.path }) }
 
     func show(_ items: [FolderItem], sort: FolderSort) {
+        // Rebuilding the icons between two clicks would lose the double click.
+        guard items != self.items else { return }
         self.items = items
         grid.reloadData()
     }
@@ -63,6 +65,7 @@ final class FolderIconView: NSObject, FolderContent, NSCollectionViewDataSource,
         grid.selectionIndexPaths = Set(chosen.map { IndexPath(item: $0, section: 0) })
     }
 
+    func showFolders(below folder: URL?) {}
     func scrollToTop() { grid.scroll(.zero) }
 
     func showCut(_ paths: Set<String>) {
@@ -107,7 +110,7 @@ final class FolderIconView: NSObject, FolderContent, NSCollectionViewDataSource,
     // MARK: Dragging
 
     func collectionView(_ collectionView: NSCollectionView, pasteboardWriterForItemAt indexPath: IndexPath) -> (any NSPasteboardWriting)? {
-        items[indexPath.item].url as NSURL
+        events.canDrag() ? items[indexPath.item].url as NSURL : nil
     }
 
     private final class Grid: NSCollectionView {

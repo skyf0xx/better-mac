@@ -155,6 +155,9 @@ final class ExplorerWindowController: NSWindowController, NSWindowDelegate {
         model.status = pane.status
         model.commands = pane.availableCommands
         model.undoTitle = FileOperations.shared.undoTitle
+        model.canExtract = pane.extractable != nil
+        model.searchText = pane.searchText
+        model.searchPrompt = pane.location.isPage ? "Search your files" : "Search \(LocationNames.name(of: pane.location))"
         window?.title = LocationNames.name(of: pane.location)
         navigation.mark(pane.location)
     }
@@ -169,7 +172,9 @@ final class ExplorerWindowController: NSWindowController, NSWindowDelegate {
             returnToFiles: { [weak self] in self?.activePane.takeKeyboard() },
             showChildren: { [weak self] in self?.showChildren(of: $0) },
             change: { [weak self] in self?.activePane.changeOptions($0) }, toggleSplit: { [weak self] in self?.toggleSplit() },
-            perform: { [weak self] in self?.activePane.perform($0) }, undo: { [weak self] in self?.activePane.undoLast() }
+            perform: { [weak self] in self?.activePane.perform($0) }, undo: { [weak self] in self?.activePane.undoLast() },
+            extract: { [weak self] in self?.activePane.extractArchive() }, search: { [weak self] in self?.activePane.search(for: $0) },
+            finishSearch: { [weak self] in self?.activePane.finishSearch() }
         )
         let chrome = NSHostingView(rootView: ExplorerChrome(model: model, actions: actions))
         // The tab strip sits in the title bar's space.

@@ -22,18 +22,30 @@ enum ExplorerMenu {
         let menu = NSMenu()
         let selection = pane.selectedItems
         if !selection.isEmpty { menu.addItem(ActionMenuItem("Open") { pane.openSelection() }) }
-        if selection.count == 1, selection[0].isFolder {
-            let location = ExplorerLocation.at(selection[0].url)
+        if pane.canPreview { menu.addItem(ActionMenuItem("Preview") { pane.togglePreview() }) }
+        if selection.count == 1, let location = pane.destination(of: selection[0]) {
             menu.addItem(ActionMenuItem("Open in new tab") { windows.openTab(location) })
             menu.addItem(ActionMenuItem("Open in new window") { windows.openWindow(location) })
-            menu.addItem(.separator())
-            menu.addItem(pinItem(selection[0].url, store: store))
-        } else if !selection.isEmpty, !selection.contains(where: \.isFolder) {
+            if let folder = location.folder {
+                menu.addItem(.separator())
+                menu.addItem(pinItem(folder, store: store))
+            } else if pane.location.archive == nil {
+                OperationMenu.openWith([selection[0].url], window: pane.view.window).map(menu.addItem)
+            }
+        } else if !selection.isEmpty, pane.location.archive == nil, !selection.contains(where: \.isFolder) {
             OperationMenu.openWith(selection.map(\.url), window: pane.view.window).map(menu.addItem)
         } else if selection.isEmpty, let folder = pane.location.folder {
             menu.addItem(ActionMenuItem("Refresh") { pane.refresh() })
             menu.addItem(.separator())
             menu.addItem(pinItem(folder, store: store))
+        }
+        if let item = selection.first, selection.count == 1, let folder = pane.location.folder,
+           item.url.deletingLastPathComponent().path != folder.path {
+            menu.addItem(ActionMenuItem("Open file location") { pane.go(to: .at(item.url.deletingLastPathComponent()), selecting: item.url) })
+        }
+        if pane.extractable != nil {
+            menu.addItem(.separator())
+            menu.addItem(ActionMenuItem("Extract all") { pane.extractArchive() })
         }
         if pane.location.folder != nil {
             menu.addItem(.separator())

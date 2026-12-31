@@ -25,6 +25,7 @@ final class PaneController: NSViewController {
     private let placeholder = PanePlaceholder()
     private let marker = NSBox()
     private let places = PlacesModel()
+    private lazy var search = PaneSearch { [weak self] in self?.showResults() }
     private(set) var content: (any FolderContent)?
     private var shownView: NSView?
     private var allItems: [FolderItem] = []
@@ -78,7 +79,7 @@ final class PaneController: NSViewController {
 
     func goBack() {
         guard history.canGoBack else { return }
-        let left = location.folder
+        let left = shownURL
         history.goBack()
         opened(selecting: left)
     }
@@ -90,14 +91,16 @@ final class PaneController: NSViewController {
     }
 
     func goUp() {
-        if let parent = parentLocation { go(to: parent, selecting: location.folder) }
+        if let parent = parentLocation { go(to: parent, selecting: shownURL) }
     }
 
     /// Opens one folder in place, or every selected file in its default app.
     func openSelection() {
         let chosen = selectedItems
-        if chosen.count == 1, chosen[0].isFolder { return go(to: .at(chosen[0].url)) }
-        chosen.filter { !$0.isFolder }.forEach { open(file: $0.url) }
+        if chosen.count == 1, let destination = destination(of: chosen[0]) { return go(to: destination) }
+        for item in chosen where !item.isFolder {
+            if location.archive == nil { open(file: item.url) } else { openFromArchive(item) }
+        }
     }
 
     func open(file: URL) {
@@ -114,21 +117,60 @@ final class PaneController: NSViewController {
         let old = options
         change(&options)
         guard options != old else { return }
-        if location.folder != nil {
+        if !location.isPage {
             let selection = content?.selectedPaths ?? []
             if options.mode != old.mode { showFolderView() }
+            if options.showsHidden != old.showsHidden { searchAgain() }
             arrange(selecting: selection)
         }
         events.changed(self)
     }
 
     func takeKeyboard() {
-        if let content, location.folder != nil { view.window?.makeFirstResponder(content.keyView) }
+        if let content, !location.isPage { view.window?.makeFirstResponder(content.keyView) }
     }
 
     /// Looks again, for example after a drive was removed.
     func refresh() {
-        if location.folder == nil { showPlaces() } else { load(selecting: nil) }
+        if location.isPage { showPlaces() } else { load(selecting: nil) }
+    }
+
+    /// The shown folder as an item of the folder above it.
+    private var shownURL: URL? {
+        location.folder ?? location.archive.map { $0.inside.isEmpty ? $0.file : $0.file.appending(path: $0.inside) }
+    }
+
+    // MARK: Search
+
+    var searchText: String { search.text }
+
+    /// Home and This Mac wait for Return, and then search the home folder.
+    func search(for text: String) {
+        // Leaving the search box reports the same text once more.
+        if text != searchText { startSearch(text) }
+    }
+
+    private func startSearch(_ text: String) {
+        search.start(text, below: location.folder, showsHidden: options.showsHidden)
+        if location.isPage { events.changed(self) } else { showResults() }
+    }
+
+    func finishSearch() {
+        let text = searchText
+        if location.isPage, !text.isEmpty {
+            go(to: .at(.homeDirectory))
+            search(for: text)
+        }
+        takeKeyboard()
+    }
+
+    func searchAgain() {
+        if search.isActive { startSearch(searchText) }
+    }
+
+    private func showResults() {
+        arrange(selecting: content?.selectedPaths ?? [], keepsPosition: true)
+        events.changed(self)
     }
 
     // MARK: View
@@ -183,6 +225,10 @@ final class PaneController: NSViewController {
 
     func clipboardChanged() {
         content?.showCut(FileOperations.shared.cutPaths)
+        if search.isActive {
+            search.removeMissing()
+            showResults()
+        }
         events.changed(self)
     }
 
@@ -192,6 +238,7 @@ final class PaneController: NSViewController {
         switch (Int(event.keyCode), hasCommand) {
         case (kVK_Return, false), (kVK_ANSI_KeypadEnter, false): openSelection()
         case (kVK_Delete, false): goBack()
+        case (kVK_Space, false): togglePreview()
         case (kVK_F2, false): perform(.rename)
         case (kVK_ForwardDelete, _), (kVK_Delete, true): perform(.delete)
         default: return false
@@ -231,14 +278,16 @@ final class PaneController: NSViewController {
             sort: { [weak self] sort in self?.changeOptions { $0.sort = sort } },
             menu: { [weak self] in self.map { $0.events.menu($0) } },
             openInNewTab: { [weak self] in
-                self?.selectedItems.filter(\.isFolder).forEach { self?.events.openInNewTab(.at($0.url)) }
+                guard let self else { return }
+                selectedItems.compactMap(destination).forEach(events.openInNewTab)
             },
             key: { [weak self] in self?.handleKey($0) ?? false },
             dragOver: { [weak self] in FileDrop.operation($0, into: self?.dropFolder($1)) },
             drop: { [weak self] drag, item in
                 guard let self, let folder = dropFolder(item) else { return false }
                 return FileDrop.accept(drag, into: folder, window: view.window) { [weak self] in self?.reveal($0, in: folder) }
-            }
+            },
+            canDrag: { [weak self] in self?.location.archive == nil }
         )
         let made: any FolderContent = switch options.mode {
         case .list: FolderListView(events: contentEvents)
@@ -303,25 +352,27 @@ final class PaneController: NSViewController {
 
     private func opened(selecting child: URL?) {
         notice.text = nil
+        search.stop()
         loading?.cancel()
         loading = nil
         needsAnotherLoad = false
         waiting = nil
         drives = Places.mountedVolumes()
-        guard let folder = location.folder else {
+        guard !location.isPage, let watched = location.folder ?? location.archive?.file.deletingLastPathComponent() else {
             watcher = nil
             showPlaces()
             return
         }
         if content == nil { showFolderView() }
-        watcher = FolderWatcher(folder) { [weak self] in self?.load(selecting: nil) }
+        watcher = FolderWatcher(watched) { [weak self] in self?.load(selecting: nil) }
         events.changed(self)
         load(selecting: child.map { [$0.path] } ?? [])
     }
 
     /// - Parameter paths: what to select, or nil to keep the selection and scroll position.
     func load(selecting paths: Set<String>?, renaming: Bool = false) {
-        guard let folder = location.folder else { return }
+        guard let source = location.folder ?? location.archive?.file else { return }
+        let archive = location.archive
         if let paths { waiting = (paths, renaming) }
         guard loading == nil, !isRenaming else {
             needsAnotherLoad = true
@@ -332,7 +383,12 @@ final class PaneController: NSViewController {
         waiting = nil
         loading = Task { [weak self] in
             let result: Result<[FolderItem], FolderError>
-            do throws(FolderError) { result = .success(try await FolderReader.read(folder)) } catch { result = .failure(error) }
+            if let archive {
+                guard let read = await self?.readArchive(archive) else { return }
+                result = read
+            } else {
+                do throws(FolderError) { result = .success(try await FolderReader.read(source)) } catch { result = .failure(error) }
+            }
             guard !Task.isCancelled, let self else { return }
             loading = nil
             guard !isRenaming else {
@@ -340,7 +396,7 @@ final class PaneController: NSViewController {
                 needsAnotherLoad = true
                 return
             }
-            show(result, selecting: wanted?.paths, folder: folder)
+            show(result, selecting: wanted?.paths, folder: source)
             if needsAnotherLoad { load(selecting: nil) }
             if wanted?.isRenaming == true { renameSelection() }
         }
@@ -375,7 +431,8 @@ final class PaneController: NSViewController {
     }
 
     private func arrange(selecting paths: Set<String>, keepsPosition: Bool = false) {
-        items = options.arranged(allItems)
+        items = options.arranged(search.results(from: allItems))
+        content?.showFolders(below: search.isActive ? location.folder : nil)
         content?.show(items, sort: options.sort)
         if keepsPosition {
             content?.restore(paths)
@@ -383,12 +440,20 @@ final class PaneController: NSViewController {
             content?.scrollToTop()
             content?.select(paths)
         }
-        if items.isEmpty { placeholder.showEmpty() } else { placeholder.isHidden = true }
+        if !items.isEmpty { placeholder.isHidden = true } else if search.isActive { placeholder.showNoMatches(isSearching: search.isRunning) } else {
+            placeholder.showEmpty()
+        }
+        updateStatus()
+    }
+
+    private func updateStatus() {
         status = PaneStatus(total: items.count, selected: selectedItems)
+        if search.isRunning { status.count += "  Searching…" }
     }
 
     private func selectionChanged() {
-        status = PaneStatus(total: items.count, selected: selectedItems)
+        updateStatus()
+        updatePreview()
         events.changed(self)
     }
 }
