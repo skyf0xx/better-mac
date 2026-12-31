@@ -112,3 +112,10 @@ struct DesktopsTests {
         #expect(throws: Desktops.Failure.self) { try Desktops.save(.all, for: "com.example.Mail", domain: domain) }
     }
 }
+
+@MainActor
+struct WindowPicturesTests {
+    @Test func aWindowThatIsGoneHasNoFullSizePicture() async {
+        #expect(await WindowPictures().fullSize(of: WindowID(.max)) == nil)
+    }
+}
