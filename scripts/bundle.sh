@@ -14,6 +14,8 @@ rm -rf "$main"
 assemble() { # <executable> <app>
   mkdir -p "$2/Contents/MacOS" "$2/Contents/Resources"
   cp "$bin/$1" "$2/Contents/MacOS/$1"
+  # The debug information holds the source paths, and so the developer's account name.
+  strip -S "$2/Contents/MacOS/$1"
   cp "Resources/$1-Info.plist" "$2/Contents/Info.plist"
   cp "Resources/$1.icns" "$2/Contents/Resources/$1.icns"
 }
