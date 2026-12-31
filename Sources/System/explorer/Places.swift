@@ -26,6 +26,15 @@ public enum Places {
             .filter(FolderReader.exists)
     }
 
+    /// Reading these for the first time makes macOS ask the user, once for each.
+    public static func askForAccess() {
+        Task.detached(priority: .utility) {
+            for folder in [URL.desktopDirectory, .documentsDirectory, .downloadsDirectory] {
+                _ = try? FileManager.default.contentsOfDirectory(atPath: folder.path)
+            }
+        }
+    }
+
     /// The top folder of every mounted volume, including ones macOS leaves out of its own lists.
     public static func mountedVolumes() -> [URL] {
         FileManager.default.mountedVolumeURLs(includingResourceValuesForKeys: nil) ?? []

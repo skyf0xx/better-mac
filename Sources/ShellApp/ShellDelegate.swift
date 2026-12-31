@@ -1,7 +1,6 @@
 import AppKit
 import DeskFeatures
 import DeskRuntime
-import ServiceManagement
 
 @MainActor
 final class ShellDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
@@ -13,6 +12,7 @@ final class ShellDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         signals = TerminationSignals()
         let context = AppContext(host: .shell, events: EventTap(), settings: .standard())
+        if InstallOffer.takesOver(settings: context.settings) { return }
         let features = FeatureHost(features: allFeatures, context: context)
         self.features = features
 
@@ -24,7 +24,6 @@ final class ShellDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         statusItem = item
 
         features.startReady()
-        if features.missingPermissions.contains(.accessibility) { Permission.accessibility.request() }
         if !features.missingPermissions.isEmpty { waitForPermissions() }
     }
 
@@ -50,23 +49,7 @@ final class ShellDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if !menu.items.isEmpty && !items.isEmpty { menu.addItem(.separator()) }
         items.forEach(menu.addItem)
         if !menu.items.isEmpty { menu.addItem(.separator()) }
-        menu.addItem(ActionMenuItem("Start at Login", checked: SMAppService.mainApp.status == .enabled) { [weak self] in
-            self?.toggleLoginItem()
-        })
         menu.addItem(ActionMenuItem("Quit", key: "q") { NSApp.terminate(nil) })
-    }
-
-    private func toggleLoginItem() {
-        do {
-            if SMAppService.mainApp.status == .enabled {
-                try SMAppService.mainApp.unregister()
-            } else {
-                try SMAppService.mainApp.register()
-            }
-        } catch {
-            NSApp.activate()
-            NSAlert(error: error).runModal()
-        }
     }
 
     /// macOS sends no notification when a permission is granted.
