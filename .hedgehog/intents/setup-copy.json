@@ -1,0 +1,30 @@
+{
+  "id": "setup-copy",
+  "goal": "The installer and permission texts are short and clear, and every permission can be given from the setup window.",
+  "outcome": "a new user installs the app and allows what it needs without hunting through System Settings",
+  "priority": 100,
+  "requirements": [
+    {
+      "id": "SETUP-COPY-ACCEPTANCE-1",
+      "kind": "acceptance",
+      "statement": "The setup window has an optional Full Disk Access row that opens the right settings page."
+    },
+    {
+      "id": "SETUP-COPY-ACCEPTANCE-2",
+      "kind": "acceptance",
+      "statement": "The Screen Recording request comes last, after Accessibility and the folders."
+    },
+    {
+      "id": "SETUP-COPY-ACCEPTANCE-3",
+      "kind": "acceptance",
+      "statement": "When macOS reopens the app during setup, the setup window comes back."
+    },
+    {
+      "id": "SETUP-COPY-ACCEPTANCE-4",
+      "kind": "acceptance",
+      "statement": "The texts call the Trash the Recycle Bin everywhere."
+    }
+  ],
+  "depends_on": [],
+  "extends": "setup"
+}

@@ -1,0 +1,11 @@
+{
+  "task": "SETUP-COPY-FEATURE",
+  "scope_add": [
+    "Sources/Runtime/Permission.swift",
+    "Tests/RuntimeTests/**",
+    "Resources/**",
+    "Sources/Features/operations/**",
+    "Sources/Features/explorer/**"
+  ],
+  "reason": "Full Disk Access joins the shared permissions, and the texts are spread over these modules"
+}
