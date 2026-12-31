@@ -12,6 +12,7 @@ enum LocationNames {
         case .home: home
         case .thisMac: thisMac
         case .folder(let folder): FileManager.default.displayName(atPath: folder.path)
+        case .archive(let file, let inside): inside.split(separator: "/").last.map(String.init) ?? file.lastPathComponent
         }
     }
 }

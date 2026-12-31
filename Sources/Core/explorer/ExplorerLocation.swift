@@ -7,6 +7,8 @@ public enum ExplorerLocation: Codable, Hashable, Sendable {
     /// The connected drives.
     case thisMac
     case folder(URL)
+    /// A folder inside an archive, read-only. The archive's top is "".
+    case archive(URL, inside: String)
 
     /// The same folder always makes the same location, however its URL was written.
     public static func at(_ folder: URL) -> ExplorerLocation {
@@ -17,14 +19,32 @@ public enum ExplorerLocation: Codable, Hashable, Sendable {
         if case .folder(let url) = self { url } else { nil }
     }
 
+    public var archive: (file: URL, inside: String)? {
+        if case .archive(let file, let inside) = self { (file, inside) } else { nil }
+    }
+
+    /// Home and This Mac, which are pages rather than lists of files.
+    public var isPage: Bool { self == .home || self == .thisMac }
+
     /// The trail in the address bar, ending with this location.
     public func breadcrumbs(drives: [URL]) -> [ExplorerLocation] {
+        if let archive {
+            var trail = Self.at(archive.file.deletingLastPathComponent()).breadcrumbs(drives: drives)
+            trail.append(.archive(archive.file, inside: ""))
+            var path = ""
+            for part in archive.inside.split(separator: "/") {
+                path += path.isEmpty ? part : "/\(part)"
+                trail.append(.archive(archive.file, inside: path))
+            }
+            return trail
+        }
         guard let folder else { return [self] }
         return [.thisMac] + FolderPath.breadcrumbs(to: folder, drives: drives).map(Self.at)
     }
 
     /// A drive's top folder leads up to This Mac.
     public func parent(drives: [URL]) -> ExplorerLocation? {
+        if archive != nil { return breadcrumbs(drives: drives).dropLast().last }
         guard let folder else { return nil }
         return FolderPath.parent(of: folder, drives: drives).map(Self.at) ?? .thisMac
     }

@@ -234,6 +234,7 @@ final class ExplorerWindowController: NSWindowController, NSWindowDelegate {
             let children: [(location: ExplorerLocation, name: String)] = switch location {
             case .home: store.quickAccess.map { (.at($0), LocationNames.name(of: .at($0))) }
             case .thisMac: Places.drives().map { (.at($0.url), $0.name) }
+            case .archive: []
             case .folder(let folder):
                 FolderSort().sorted(((try? await FolderReader.read(folder)) ?? []).filter { $0.isFolder && !$0.isHidden })
                     .map { (.at($0.url), $0.name) }

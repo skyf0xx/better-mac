@@ -19,6 +19,7 @@ enum ExplorerIcons {
         case .home: symbol("house.fill", .systemOrange, side)
         case .thisMac: symbol("display", .systemBlue, side)
         case .folder(let folder): icon(forFolder: folder, side: side)
+        case .archive(let archive, let inside): inside.isEmpty ? file(archive, side: side) : yellowFolder(side)
         }
     }
 

@@ -8,6 +8,7 @@ public enum FileDetails {
         "app": "Application", "txt": "Text Document", "rtf": "Rich Text Document", "doc": "Word Document", "docx": "Word Document",
         "xls": "Excel Worksheet", "xlsx": "Excel Worksheet", "ppt": "PowerPoint Presentation", "pptx": "PowerPoint Presentation",
         "pdf": "PDF Document", "htm": "HTML Document", "html": "HTML Document", "zip": "Compressed (zipped) Folder",
+        "tar": "Compressed Archive", "gz": "Compressed Archive", "tgz": "Compressed Archive", "7z": "Compressed Archive",
         "dmg": "Disk Image File", "lnk": "Shortcut",
     ]
 
