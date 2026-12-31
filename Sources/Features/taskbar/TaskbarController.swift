@@ -302,15 +302,24 @@ final class TaskbarController {
                 do { try exceptions.setKeepsRunning(!keeps, for: id.bundleID) } catch { NSAlert(error: error).runModal() }
             })
         }
-        let running = NSRunningApplication.runningApplications(withBundleIdentifier: id.bundleID)
-        if id.bundleID != QuitRule.finder, !running.isEmpty {
+        if let quit = quitAction(for: id.bundleID) {
             menu.addItem(.separator())
             // Profiles of one browser share a process, so quitting one quits all of them.
-            menu.addItem(ActionMenuItem("Quit \(icons.name(of: TaskbarItemID(bundleID: id.bundleID)))") {
-                running.forEach { $0.terminate() }
-            })
+            menu.addItem(ActionMenuItem("Quit \(icons.name(of: TaskbarItemID(bundleID: id.bundleID)))") { quit() })
         }
         return menu
+    }
+
+    /// Nil when there is nothing to quit. macOS reopens Finder after a quit, so quitting it closes its windows.
+    private func quitAction(for bundleID: String) -> (() -> Void)? {
+        if bundleID == QuitRule.finder {
+            let windows = catalog.windows.filter { $0.item.bundleID == bundleID }.map(\.id)
+            guard !windows.isEmpty else { return nil }
+            return { [weak self] in windows.forEach { self?.close($0) } }
+        }
+        let running = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID)
+        guard !running.isEmpty else { return nil }
+        return { running.forEach { $0.terminate() } }
     }
 
     /// Changes the row and saves its pins, on top of what Explorer may have saved meanwhile.
