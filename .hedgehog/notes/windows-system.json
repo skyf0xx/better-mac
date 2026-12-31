@@ -10,6 +10,12 @@
       "kind": "debt",
       "note": "Window pictures use the private CGSHWCaptureWindowList. If a macOS update removes it, the app will not launch, because the symbol is linked directly.",
       "logged_at": "2026-12-31T05:38:53.563Z"
+    },
+    {
+      "kind": "debt-resolve",
+      "resolves": "2026-12-31T05:38:53.563Z",
+      "reason": "The private capture call was removed; the animation uses an outline.",
+      "logged_at": "2026-12-31T05:42:43.054Z"
     }
   ]
 }
