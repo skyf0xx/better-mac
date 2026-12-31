@@ -111,7 +111,7 @@ The existing Hammerspoon script (`~/.hammerspoon/init.lua`) is the behavioural r
 | Archive browsing and extraction | ✅ | The built-in `bsdtar` lists and extracts zip, tar and 7z. Archives open like read-only folders. "Extract all" makes a new folder beside the archive and passes on the mark macOS puts on downloads. Password-protected archives are not supported |
 | Undo | ✅ | Takes back moves, copies, renames, deletions, new items and extractions since Explorer started. Never overwrites; an undone copy goes to the Trash |
 | Eject drives | ✅ | A button beside each external drive, disk image and network drive |
-| Act as the default file manager | ✅ | Settings > "Open Folders from Other Apps" sets Explorer as the folder app and as `NSFileViewer`, which "Show in Finder" follows. Turning it off restores the earlier choice. Finder still owns the desktop and the open/save dialogs |
+| Act as the default file manager | 🟡 | "Show in Finder" in other apps opens Explorer, through the `NSFileViewer` setting. It is turned on at install, and Settings in Explorer turns it off and restores the earlier choice. macOS 27 keeps opening plain folders in Finder and refuses another app for it. Finder still owns the desktop and the open/save dialogs |
 
 Denied access, disconnected drives, read-only locations and failed operations show a clear error and never lose data.
 
@@ -119,7 +119,11 @@ Denied access, disconnected drives, read-only locations and failed operations sh
 
 | Feature | Status | How |
 |---|---|---|
-| Permission prompts | ✅ | Detect missing permissions and open the right System Settings page |
+| One app, one disk image | ✅ | `scripts/package.sh` builds `build/Mac Desktop <version>.dmg`. Explorer is inside the main app. The version comes from `Resources/Shell-Info.plist` |
+| Install and update | ✅ | Opened from the disk image, the app offers to copy itself to Applications. It quits an older copy first and replaces it; settings and pins stay |
+| First launch | ✅ | Starts at login, takes over "Show in Finder" and pins Explorer. Done once, so later changes by the user stay |
+| Permission prompts | ✅ | The setup window lists Accessibility, folder access and Screen Recording, opens the right System Settings page and shows when each is allowed. macOS does not let an installer grant them. The window returns when Accessibility is missing |
+| Uninstall | ✅ | In the menu bar menu. Restores the file manager and the Dock, ends start at login and moves the app to the Trash. Settings are kept |
 | Start at login | ✅ | `SMAppService`; no privileged helper |
 | Restore macOS on quit | ✅ | Put back the Dock settings. ⌘Tab needs no repair |
 
