@@ -44,6 +44,12 @@ final class ExplorerStore {
         onQuickAccessChange()
     }
 
+    /// `index` is the gap the folder moves into, counted in the list as it is now.
+    func movePinned(_ folder: URL, to index: Int) {
+        change { $0.movePinned(folder, to: index, standard: standard) }
+        onQuickAccessChange()
+    }
+
     private func change(_ body: (inout ExplorerState) -> Void) {
         var changed = state
         body(&changed)

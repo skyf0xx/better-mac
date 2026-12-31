@@ -9,6 +9,7 @@ public final class ExplorerFeature: NSObject, Feature, NSMenuDelegate {
 
     private let context: AppContext
     private var windows: ExplorerWindows?
+    private var addressObserver: (any NSObjectProtocol)?
     private var defaultManager: DefaultManagerSwitch?
     private let settingsMenu = NSMenu(title: "Settings")
 
@@ -24,12 +25,15 @@ public final class ExplorerFeature: NSObject, Feature, NSMenuDelegate {
         self.windows = windows
         if !context.openRequests.hasWaiting { windows.openWindow(store.startLocation) }
         context.openRequests.handler = { [windows] in windows.open($0) }
+        addressObserver = AddressRequest().observe { [windows] in windows.editAddress() }
         NSApp.activate()
         Places.askForAccess()
     }
 
     public func stop() {
         context.openRequests.handler = nil
+        addressObserver.map(AddressRequest().stopObserving)
+        addressObserver = nil
         windows = nil
     }
 
