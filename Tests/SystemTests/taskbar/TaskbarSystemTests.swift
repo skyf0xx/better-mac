@@ -79,3 +79,37 @@ struct FullScreenSpaceTests {
         #expect(!FullScreenSpace.coversMainDisplay(nil, displays: [main]))
     }
 }
+
+@MainActor
+struct DesktopsTests {
+    private func space(_ id: String, _ number: Int, type: Int = 0) -> [String: Any] {
+        ["uuid": id, "id64": number, "type": type]
+    }
+
+    @Test func listsDesktopsWithoutFullScreenSpaces() {
+        let spaces = [space("", 1), space("full", 7, type: 4), space("b", 5)]
+        let onDesktop: [String: Any] = ["Display Identifier": "Main", "Current Space": spaces[2], "Spaces": spaces]
+        #expect(Desktops.list([onDesktop], mainDisplay: nil) == DesktopList(ids: ["", "b"], current: "b"))
+        let inFullScreen: [String: Any] = ["Display Identifier": "Main", "Current Space": spaces[1], "Spaces": spaces]
+        #expect(Desktops.list([inFullScreen], mainDisplay: nil).current == nil)
+    }
+
+    /// Uses preferences of its own, so the user's assignments stay as they are.
+    @Test func savingOneAppKeepsTheOthers() throws {
+        let domain = "local.macdesktop.tests.\(UUID().uuidString)"
+        let key = "app-bindings" as CFString
+        defer {
+            CFPreferencesSetAppValue(key, nil, domain as CFString)
+            CFPreferencesAppSynchronize(domain as CFString)
+        }
+        try Desktops.save(.all, for: "com.example.Mail", domain: domain)
+        try Desktops.save(.all, for: "com.example.Notes", domain: domain)
+        #expect(Desktops.pin(of: "com.example.mail", domain: domain) == .all)
+        try Desktops.save(.none, for: "com.example.Mail", domain: domain)
+        #expect(Desktops.pin(of: "com.example.Mail", domain: domain) == .none)
+        #expect(Desktops.pin(of: "com.example.Notes", domain: domain) == .all)
+
+        CFPreferencesSetAppValue(key, ["unknown": 1] as CFDictionary, domain as CFString)
+        #expect(throws: Desktops.Failure.self) { try Desktops.save(.all, for: "com.example.Mail", domain: domain) }
+    }
+}

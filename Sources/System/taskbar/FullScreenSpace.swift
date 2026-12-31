@@ -16,18 +16,26 @@ public enum FullScreenSpace {
     }
 
     private static func hasFullScreenSpace() -> Bool {
-        guard let connection, let copySpaces,
-              let displays = copySpaces(connection())?.takeRetainedValue() as? [[String: Any]] else { return false }
-        return isFullScreen(displays, mainDisplay: mainDisplayID())
+        isFullScreen(displays(), mainDisplay: mainDisplayID())
     }
 
-    /// The window server calls the main display either "Main" or by its identifier.
+    /// The displays with their Spaces, as the window server describes them.
+    static func displays() -> [[String: Any]] {
+        guard let connection, let copySpaces else { return [] }
+        return copySpaces(connection())?.takeRetainedValue() as? [[String: Any]] ?? []
+    }
+
     static func isFullScreen(_ displays: [[String: Any]], mainDisplay: String?) -> Bool {
+        currentSpace(displays, mainDisplay: mainDisplay)?["type"] as? Int == fullScreenType
+    }
+
+    /// The Space showing on the main display, which the window server calls either "Main" or by its identifier.
+    static func currentSpace(_ displays: [[String: Any]], mainDisplay: String?) -> [String: Any]? {
         let main = displays.first { display in
             let name = display["Display Identifier"] as? String
             return name == "Main" || (name != nil && name == mainDisplay)
         }
-        return (main?["Current Space"] as? [String: Any])?["type"] as? Int == fullScreenType
+        return main?["Current Space"] as? [String: Any]
     }
 
     /// Some players fill the display with an ordinary window, covering the menu bar, instead of using a full-screen Space.
@@ -36,7 +44,7 @@ public enum FullScreenSpace {
         return window.contains(main.frame)
     }
 
-    private static func mainDisplayID() -> String? {
+    static func mainDisplayID() -> String? {
         guard let id = CGDisplayCreateUUIDFromDisplayID(CGMainDisplayID())?.takeRetainedValue() else { return nil }
         return CFUUIDCreateString(nil, id) as String
     }
