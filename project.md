@@ -139,7 +139,7 @@ Denied access, disconnected drives, read-only locations and failed operations sh
 ## UX decisions
 
 - **Start menu:** none.
-- **Taskbar buttons:** one per app, icon only. Hovering shows window previews; clicking an app with several windows opens the same previews as a picker.
+- **Taskbar buttons:** one per app, icon only. Hovering shows window previews, and resting on a preview shows that window at full size where it sits, over a dimmed screen (not for a minimised window); clicking an app with several windows opens the same previews as a picker.
 - **Taskbar order:** one row on a grid. Any button, pinned or not, can be dragged to another place, including empty places further right, which leaves a gap before it. A newly opened app joins right of the rightmost button and keeps its place until it closes. An app that closes without being pinned gives up its place, and the buttons after it shift left. A crowded bar gives up gaps before its buttons shrink. Pinning or unpinning an open app leaves it in place; an app pinned from Explorer that is not open joins the far right. After a restart of the taskbar, pins come first in their saved order, then other open apps.
 - **Taskbar look:** clear macOS Liquid Glass with a soft dark tint across the full width, with square edges. The active app has a faint rounded plate and a line in the accent colour; other open apps have a short, faint dark line. Window previews use the same glass.
 - **Taskbar size:** Small (30-point icons in a 48-point bar), Medium (40 in 60, the default), Large (48 in 70), or any icon size from 30 to 80 points with the slider.
