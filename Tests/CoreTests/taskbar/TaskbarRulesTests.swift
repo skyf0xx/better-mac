@@ -1,0 +1,108 @@
+import CoreGraphics
+import Foundation
+import Testing
+@testable import DeskCore
+
+private let mail = TaskbarItemID(bundleID: "mail")
+private let notes = TaskbarItemID(bundleID: "notes")
+private let finder = TaskbarItemID(bundleID: QuitRule.finder)
+private let edge = "com.microsoft.edgemac"
+
+private func window(_ number: UInt32, _ item: TaskbarItemID, minimised: Bool = false) -> TaskbarWindow {
+    TaskbarWindow(id: WindowID(number), item: item, title: "w\(number)", isMinimised: minimised)
+}
+
+struct TaskbarListTests {
+    @Test func pinsComeFirstAndOpenAppsKeepTheirOrder() {
+        var list = TaskbarList(pins: [notes])
+        list.update(windows: [window(1, mail)], activeWindow: nil)
+        list.update(windows: [window(3, finder), window(2, notes), window(1, mail)], activeWindow: WindowID(2))
+        #expect(list.items.map(\.id) == [notes, mail, finder])
+        #expect(list.items.map(\.isActive) == [true, false, false])
+    }
+
+    @Test func finderShowsOnlyWithAWindowUnlessPinned() {
+        var list = TaskbarList()
+        list.update(windows: [window(1, finder)], activeWindow: nil)
+        #expect(list.items.map(\.id) == [finder])
+        list.update(windows: [], activeWindow: nil)
+        #expect(list.items.isEmpty)
+        list.pin(finder)
+        #expect(list.items.first?.clickAction == .launch)
+    }
+
+    @Test func pinningKeepsOneButtonAndUnpinningAnOpenAppKeepsIt() {
+        var list = TaskbarList()
+        list.update(windows: [window(1, mail)], activeWindow: nil)
+        list.pin(mail)
+        list.pin(mail)
+        #expect(list.items.count == 1 && list.pins == [mail])
+        list.unpin(mail)
+        #expect(list.items.count == 1 && list.pins.isEmpty)
+    }
+
+    @Test func browserProfilesAreSeparateButtonsAndPins() {
+        let personal = TaskbarItemID(bundleID: edge, profile: "Personal")
+        let work = TaskbarItemID(bundleID: edge, profile: "Work")
+        var list = TaskbarList(pins: [work])
+        list.update(windows: [window(1, personal), window(2, personal)], activeWindow: nil)
+        #expect(list.items.map(\.id) == [work, personal])
+        #expect(list.items.map(\.windows.count) == [0, 2])
+    }
+}
+
+struct TaskbarClickTests {
+    private func action(_ windows: [TaskbarWindow], active: UInt32? = nil) -> TaskbarItem.ClickAction? {
+        var list = TaskbarList(pins: [mail])
+        list.update(windows: windows, activeWindow: active.map(WindowID.init))
+        return list.items.first?.clickAction
+    }
+
+    @Test func followsTheStateOfTheApp() {
+        #expect(action([]) == .launch)
+        #expect(action([window(1, mail)]) == .activate(WindowID(1)))
+        #expect(action([window(1, mail)], active: 1) == .minimise(WindowID(1)))
+        #expect(action([window(1, mail, minimised: true)]) == .restore(WindowID(1)))
+        #expect(action([window(1, mail), window(2, mail)], active: 1) == .chooseWindow)
+    }
+}
+
+struct BrowserTitleTests {
+    @Test func findsTheProfileInAnEdgeTitle() {
+        let title = BrowserTitle("A - B - Microsoft\u{200B} Edge - Work", bundleID: edge)
+        #expect(title == BrowserTitle("A - B - Microsoft Edge - Work", bundleID: edge))
+        #expect(title.page == "A - B" && title.profile == "Work")
+    }
+
+    @Test func missingProfilesAndOtherAppsHaveNone() {
+        #expect(BrowserTitle("Page - Google Chrome", bundleID: "com.google.Chrome").profile == nil)
+        #expect(BrowserTitle("", bundleID: edge).profile == nil)
+        #expect(BrowserTitle("x - Microsoft Edge - Work", bundleID: "notes").profile == nil)
+    }
+}
+
+struct TaskbarFitTests {
+    private let area = CGRect(x: 0, y: 40, width: 1800, height: 1081)
+
+    @Test func trimsOnlyFullHeightWindows() {
+        #expect(TaskbarFit.trimmed(CGRect(x: 0, y: 40, width: 1800, height: 1129), area: area) == area)
+        #expect(TaskbarFit.trimmed(area, area: area) == nil)
+        #expect(TaskbarFit.trimmed(CGRect(x: 100, y: 700, width: 500, height: 460), area: area) == nil)
+        #expect(TaskbarFit.trimmed(CGRect(x: 1900, y: 0, width: 900, height: 1200), area: area) == nil)
+    }
+}
+
+struct DockSettingsTests {
+    private let mine = DockSettings(autohide: false, autohideDelay: nil)
+
+    @Test func aBackupFromACrashIsNeverReplaced() {
+        #expect(DockSettings.original(current: mine, backup: nil) == mine)
+        #expect(DockSettings.original(current: .hidden, backup: mine) == mine)
+        #expect(DockSettings.original(current: .hidden, backup: nil) != .hidden)
+    }
+
+    @Test func survivesSaving() throws {
+        let data = try JSONEncoder().encode(mine)
+        #expect(try JSONDecoder().decode(DockSettings.self, from: data) == mine)
+    }
+}
