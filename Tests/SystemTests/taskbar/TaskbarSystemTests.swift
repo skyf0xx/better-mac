@@ -37,3 +37,27 @@ struct LiveCatalogTests {
         }
     }
 }
+
+@MainActor
+struct FullScreenSpaceTests {
+    private func display(_ name: String, type: Int) -> [String: Any] {
+        ["Display Identifier": name, "Current Space": ["type": type]]
+    }
+
+    @Test func onlyTheMainDisplayCounts() {
+        #expect(FullScreenSpace.isFullScreen([display("Main", type: 4)], mainDisplay: nil))
+        #expect(!FullScreenSpace.isFullScreen([display("Main", type: 0)], mainDisplay: nil))
+        #expect(!FullScreenSpace.isFullScreen([display("A", type: 0), display("B", type: 4)], mainDisplay: "A"))
+        #expect(FullScreenSpace.isFullScreen([display("A", type: 0), display("B", type: 4)], mainDisplay: "B"))
+    }
+
+    @Test func aWindowOverTheWholeDisplayCountsButAMaximisedOneDoesNot() {
+        let main = Display(
+            frame: CGRect(x: 0, y: 0, width: 1800, height: 1169),
+            visible: CGRect(x: 0, y: 40, width: 1800, height: 1129), isMain: true
+        )
+        #expect(FullScreenSpace.coversMainDisplay(main.frame, displays: [main]))
+        #expect(!FullScreenSpace.coversMainDisplay(main.visible, displays: [main]))
+        #expect(!FullScreenSpace.coversMainDisplay(nil, displays: [main]))
+    }
+}
