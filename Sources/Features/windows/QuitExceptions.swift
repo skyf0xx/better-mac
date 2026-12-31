@@ -25,31 +25,8 @@ public final class QuitExceptions {
     }
 
     func menuItem() -> NSMenuItem {
-        let menu = NSMenu()
-        for app in choices() {
-            let keeps = rule.keepsRunning(app.bundleID)
-            let item = ActionMenuItem(app.name, checked: keeps) { [weak self] in
-                do { try self?.setKeepsRunning(!keeps, for: app.bundleID) } catch { NSAlert(error: error).runModal() }
-            }
-            menu.addItem(item)
-        }
-        let item = NSMenuItem(title: "Keep Running When Closed", action: nil, keyEquivalent: "")
-        item.submenu = menu
-        return item
-    }
-
-    /// Open apps, plus exceptions that are not open.
-    private func choices() -> [(name: String, bundleID: String)] {
-        var names: [String: String] = [:]
-        for bundleID in rule.exceptions {
-            let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID)
-            names[bundleID] = url?.deletingPathExtension().lastPathComponent ?? bundleID
-        }
-        for app in NSWorkspace.shared.runningApplications where app.activationPolicy == .regular {
-            guard let bundleID = app.bundleIdentifier, bundleID != QuitRule.finder else { continue }
-            names[bundleID] = app.localizedName ?? bundleID
-        }
-        return names.map { (name: $0.value, bundleID: $0.key) }
-            .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        AppChecklist.menuItem(
+            "Keep Running When Closed", ticked: rule.exceptions, leavingOut: [QuitRule.finder]
+        ) { [weak self] in try self?.setKeepsRunning($1, for: $0) }
     }
 }
