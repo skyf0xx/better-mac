@@ -1,0 +1,7 @@
+{
+  "task": "TOOLS-SYSTEM",
+  "scope_add": [
+    "Sources/System/explorer/FolderReader.swift"
+  ],
+  "reason": "Search results are described by the same code as a folder listing"
+}

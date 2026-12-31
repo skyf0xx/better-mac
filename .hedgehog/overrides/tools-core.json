@@ -1,0 +1,9 @@
+{
+  "task": "TOOLS-CORE",
+  "scope_add": [
+    "Sources/Core/explorer/**",
+    "Tests/CoreTests/explorer/**",
+    "Sources/Features/explorer/**"
+  ],
+  "reason": "An archive becomes one more kind of place in the explorer module, and its name and icon switch over every kind"
+}

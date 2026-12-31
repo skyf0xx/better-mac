@@ -1,0 +1,9 @@
+{
+  "task": "TOOLS-FEATURE",
+  "scope_add": [
+    "Sources/Features/explorer/**",
+    "Sources/Features/operations/**",
+    "Tests/FeaturesTests/explorer/**"
+  ],
+  "reason": "Search, previews and archives appear in the panes, menus and bars that earlier modules own"
+}
