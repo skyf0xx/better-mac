@@ -60,12 +60,32 @@ public enum FileChanges {
             } catch let error as CocoaError where error.code == .featureUnsupported {
                 return OperationFailure(name: item.lastPathComponent, reason: "This drive has no Trash.")
             } catch {
-                let cause = (error as NSError).userInfo[NSUnderlyingErrorKey] as? NSError
-                let reason = cause?.domain == NSPOSIXErrorDomain ? DiskError(code: Int32(cause?.code ?? 0)).reason : error.localizedDescription
-                return OperationFailure(name: item.lastPathComponent, reason: reason)
+                return failure(item, error)
             }
         }
         return (failures, undo)
+    }
+
+    /// Deletes items in the Recycle Bin for good. Items anywhere else are refused.
+    @concurrent
+    public static func erase(_ items: [URL], in bin: URL = RecycleBin.folder) async -> [OperationFailure] {
+        items.compactMap { item in
+            guard item.standardizedFileURL.path.hasPrefix(bin.path + "/") else {
+                return OperationFailure(name: item.lastPathComponent, reason: "It is not in the Recycle Bin.")
+            }
+            do {
+                try FileManager.default.removeItem(at: item)
+                return nil
+            } catch {
+                return failure(item, error)
+            }
+        }
+    }
+
+    private static func failure(_ item: URL, _ error: any Error) -> OperationFailure {
+        let cause = (error as NSError).userInfo[NSUnderlyingErrorKey] as? NSError
+        let reason = cause?.domain == NSPOSIXErrorDomain ? DiskError(code: Int32(cause?.code ?? 0)).reason : error.localizedDescription
+        return OperationFailure(name: item.lastPathComponent, reason: reason)
     }
 }
 
