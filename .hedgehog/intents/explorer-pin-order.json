@@ -1,0 +1,9 @@
+{
+  "id": "explorer-pin-order",
+  "goal": "Pinned folders under Quick access can be dragged into a new order, and Explorer selects the address bar as text when asked from outside",
+  "outcome": "Dragging a pinned row in the navigation pane moves it and the order is remembered; a request from the taskbar process turns the key window's address bar into selected text",
+  "priority": 100,
+  "requirements": [],
+  "depends_on": [],
+  "extends": "explorer"
+}

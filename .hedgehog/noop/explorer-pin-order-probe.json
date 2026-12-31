@@ -1,0 +1,6 @@
+{
+  "task": "EXPLORER-PIN-ORDER-PROBE",
+  "commit_message": "test(explorer-pin-order): probe macOS behaviour",
+  "verified_at": "2026-12-31T14:43:22.275Z",
+  "verify_ran": false
+}
