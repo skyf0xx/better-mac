@@ -1,6 +1,8 @@
 # Better Mac
 
-A personal macOS tool that adds Windows-style behaviour to the Mac: a taskbar, window controls and snapping, file cut and paste, a window switcher and a file explorer. It is built for its owner's own use on macOS 27 and Apple Silicon, and replaces Hammerspoon, Sidebar, Command X and Bloom one stage at a time. Product decisions live in `project.md`.
+A macOS tool that adds Windows-style behaviour to the Mac: a taskbar, window controls and snapping, file cut and paste, a window switcher and a file explorer. It runs on macOS 27 and Apple Silicon, and replaces Hammerspoon, Sidebar, Command X and Bloom one stage at a time. Product decisions live in `project.md`.
+
+Every deploy is a GitHub release, made with `scripts/release.sh "<what changed>"` from a clean `master` after raising the version in both `Resources/*-Info.plist` files. The web page is `docs/index.html`, served by GitHub Pages.
 
 This project is built with **Hedgehog**: a one-step-at-a-time build
 discipline. The rules below are how the build stays mechanically correct, not
