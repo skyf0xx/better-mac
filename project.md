@@ -94,13 +94,13 @@ The existing Hammerspoon script (`~/.hammerspoon/init.lua`) is the behavioural r
 | ⌘X / ⌘V for files in Finder and on the desktop | ✅ | Finder can already move with ⌘C then ⌥⌘V. The event tap translates ⌘X and ⌘V into those, except while text is being edited. A cancelled or replaced cut moves nothing |
 | ⌘X / ⌘V in Explorer, and between Explorer and Finder | ✅ | Shared pasteboard file URLs with a "cut" marker |
 | Copy path in Explorer | ✅ | Pasteboard |
-| Three-finger tap opens the path box in a file dialog | 🟡 | macOS has no public global tap gesture, so this reads the trackpad through the private `MultitouchSupport` framework. A tap is exactly three fingers, down and up within 0.4 seconds, without moving, so three-finger drag is unaffected. Accessibility identifies open and save dialogs; anywhere else the tap does nothing. In a dialog it sends ⇧⌘G and fills in the last path from Explorer's "Copy as path" |
+| Three-finger tap opens the path box in a file dialog, or selects the address bar in Explorer | 🟡 | macOS has no public global tap gesture, so this reads the trackpad through the private `MultitouchSupport` framework. A tap is exactly three fingers, down and up within 0.4 seconds, without moving, so three-finger drag is unaffected. Accessibility identifies open and save dialogs; in an Explorer window it selects the address bar as text; anywhere else it does nothing. In a dialog it sends ⇧⌘G and fills in the last path from Explorer's "Copy as path" |
 
 ### 5. File explorer
 
 | Feature | Status | How |
 |---|---|---|
-| Navigation pane: Home, pinned Quick access, This Mac with its drives as a tree | ✅ | `NSOutlineView`; volumes from `FileManager` |
+| Navigation pane: Home, pinned Quick access in an order set by dragging, This Mac with its drives as a tree | ✅ | `NSOutlineView`; volumes from `FileManager` |
 | Home and This Mac pages | ✅ | Home shows Quick access and recent files, which come from Spotlight and need access to the folders they are in. This Mac shows drives with their free space |
 | Details and Large icons views, sorting, columns | ✅ | `NSTableView` and `NSCollectionView`, which stay fast in large folders |
 | Address bar, back, forward, up, refresh | ✅ | A click on a folder goes there, its arrow lists the folders inside, and the empty part takes a typed path. Each pane has its own history |
@@ -162,7 +162,7 @@ Denied access, disconnected drives, read-only locations and failed operations sh
 - **Dropping files:** moves on the same drive and copies to another drive. Option copies, Command moves.
 - **Explorer keys:** Return opens the item; F2 renames it, as does a slow second click on the name.
 - **Explorer start:** reopens at the last folder and view.
-- **Three-finger tap:** in a file dialog, opens the path box with the last copied path filled in; the user presses Return.
+- **Three-finger tap:** in a file dialog, opens the path box with the last copied path filled in; the user presses Return. In an Explorer window, turns the address bar into selected text.
 - **Name:** Better Mac. Explorer keeps its own name. Bundle identifiers and the settings folder still say "macdesktop", because permissions and settings follow them.
 
 ## Build order
