@@ -50,7 +50,7 @@ The private functions named below exist on macOS 27.0.1, but their behaviour is 
 | Hide the macOS Dock while running | ✅ | On launch, save the user's Dock settings, then set auto-hide with a very long delay and the smallest size; restore them on quit. Mission Control shows the Dock regardless, so the bar sits one level above it and covers it. The Dock cannot be quit outright: macOS restarts it, and it also drives Mission Control |
 | Keep app windows from sitting under the bar | 🧪 | macOS has no public way to reserve screen space, so resize windows that overlap the bar |
 | Pinned apps: show, pin, unpin, launch | ✅ | `NSWorkspace`; pins stored locally |
-| Rearrange buttons by dragging | ✅ | Handled in the bar's own view. The other buttons slide aside, without motion when Reduce Motion is on. The order of the pins is saved |
+| Rearrange and space buttons by dragging | ✅ | Handled in the bar's own view. The other buttons slide aside, without motion when Reduce Motion is on. The order of the pins and the gaps before them are saved |
 | Adjustable size | ✅ | Right-click on empty taskbar space for three sizes and a slider. When the buttons do not fit the display, they shrink. Maximised and snapped windows are moved to the new height through Accessibility and keep the size they restore to |
 | Recycle Bin | ✅ | The macOS Trash, at the right end. Its folder's link count says whether it is empty, which needs no permission. Finder empties it, on every drive, after macOS asks once to allow that |
 | Downloads | ✅ | A button left of the Recycle Bin. It lists the five items that arrived last, leaving out unfinished ones, with a link that opens the folder in Explorer. Rows open, drag out, and have a right-click menu |
@@ -94,13 +94,13 @@ The existing Hammerspoon script (`~/.hammerspoon/init.lua`) is the behavioural r
 | ⌘X / ⌘V for files in Finder and on the desktop | ✅ | Finder can already move with ⌘C then ⌥⌘V. The event tap translates ⌘X and ⌘V into those, except while text is being edited. A cancelled or replaced cut moves nothing |
 | ⌘X / ⌘V in Explorer, and between Explorer and Finder | ✅ | Shared pasteboard file URLs with a "cut" marker |
 | Copy path in Explorer | ✅ | Pasteboard |
-| Three-finger tap opens the path box in a file dialog | 🟡 | macOS has no public global tap gesture, so this reads the trackpad through the private `MultitouchSupport` framework. A tap is exactly three fingers, down and up within 0.4 seconds, without moving, so three-finger drag is unaffected. Accessibility identifies open and save dialogs; anywhere else the tap does nothing. In a dialog it sends ⇧⌘G and fills in the last path from Explorer's "Copy as path" |
+| Three-finger tap opens the path box in a file dialog, or selects the address bar in Explorer | 🟡 | macOS has no public global tap gesture, so this reads the trackpad through the private `MultitouchSupport` framework. A tap is exactly three fingers, down and up within 0.4 seconds, without moving, so three-finger drag is unaffected. Accessibility identifies open and save dialogs; in an Explorer window it selects the address bar as text; anywhere else it does nothing. In a dialog it sends ⇧⌘G and fills in the last path from Explorer's "Copy as path" |
 
 ### 5. File explorer
 
 | Feature | Status | How |
 |---|---|---|
-| Navigation pane: Home, pinned Quick access, This Mac with its drives as a tree | ✅ | `NSOutlineView`; volumes from `FileManager` |
+| Navigation pane: Home, pinned Quick access in an order set by dragging, This Mac with its drives as a tree | ✅ | `NSOutlineView`; volumes from `FileManager` |
 | Home and This Mac pages | ✅ | Home shows Quick access and recent files, which come from Spotlight and need access to the folders they are in. This Mac shows drives with their free space |
 | Details and Large icons views, sorting, columns | ✅ | `NSTableView` and `NSCollectionView`, which stay fast in large folders |
 | Address bar, back, forward, up, refresh | ✅ | A click on a folder goes there, its arrow lists the folders inside, and the empty part takes a typed path. Each pane has its own history |
@@ -140,8 +140,8 @@ Denied access, disconnected drives, read-only locations and failed operations sh
 
 - **Start menu:** none.
 - **Taskbar buttons:** one per app, icon only. Hovering shows window previews; clicking an app with several windows opens the same previews as a picker.
-- **Taskbar order:** one row without gaps. Any button, pinned or not, can be dragged to another place. A newly opened app joins the far right and keeps its place until it closes. Pinning or unpinning an open app leaves it in place; an app pinned from Explorer that is not open joins the far right. After a restart of the taskbar, pins come first in their saved order, then other open apps.
-- **Taskbar look:** macOS Liquid Glass across the full width, so the wallpaper tints it. The active app has a light rounded plate. Window previews use the same glass.
+- **Taskbar order:** one row on a grid. Any button, pinned or not, can be dragged to another place, including empty places further right, which leaves a gap before it. A newly opened app joins right of the rightmost button and keeps its place until it closes. An app that closes without being pinned gives up its place, and the buttons after it shift left. A crowded bar gives up gaps before its buttons shrink. Pinning or unpinning an open app leaves it in place; an app pinned from Explorer that is not open joins the far right. After a restart of the taskbar, pins come first in their saved order, then other open apps.
+- **Taskbar look:** clear macOS Liquid Glass with a soft dark tint across the full width, with square edges. The active app has a faint rounded plate and a line in the accent colour; other open apps have a short, faint dark line. Window previews use the same glass.
 - **Taskbar size:** Small (30-point icons in a 48-point bar), Medium (40 in 60, the default), Large (48 in 70), or any icon size from 30 to 80 points with the slider.
 - **Recycle Bin:** always at the right end of the taskbar, and last in Explorer's navigation pane. A click opens it in Explorer, the right-click menu empties it, and files dropped on it are deleted. Deleting inside it is permanent and asks first. It has no "Restore": Undo in Explorer brings back what Explorer deleted, and other items are dragged out.
 - **Browser profiles:** each profile gets its own button and can be pinned separately, as if it were a separate app.
@@ -162,7 +162,7 @@ Denied access, disconnected drives, read-only locations and failed operations sh
 - **Dropping files:** moves on the same drive and copies to another drive. Option copies, Command moves.
 - **Explorer keys:** Return opens the item; F2 renames it, as does a slow second click on the name.
 - **Explorer start:** reopens at the last folder and view.
-- **Three-finger tap:** in a file dialog, opens the path box with the last copied path filled in; the user presses Return.
+- **Three-finger tap:** in a file dialog, opens the path box with the last copied path filled in; the user presses Return. In an Explorer window, turns the address bar into selected text.
 - **Name:** Better Mac. Explorer keeps its own name. Bundle identifiers and the settings folder still say "macdesktop", because permissions and settings follow them.
 
 ## Build order

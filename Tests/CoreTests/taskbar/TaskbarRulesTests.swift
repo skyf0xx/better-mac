@@ -31,7 +31,7 @@ struct TaskbarListTests {
         list.move(finder, to: 0)
         #expect(list.items.map(\.id) == [finder, notes, mail])
         #expect(list.pins == [notes, mail])
-        list.move(notes, to: 9)
+        list.move(notes, to: 2)
         #expect(list.items.map(\.id) == [finder, mail, notes])
         #expect(list.pins == [mail, notes])
     }
@@ -87,6 +87,78 @@ struct TaskbarListTests {
     }
 }
 
+struct TaskbarGapTests {
+    private let finder = TaskbarItemID(bundleID: "finder.gap")
+    private let mail = TaskbarItemID(bundleID: "mail.gap")
+    private let notes = TaskbarItemID(bundleID: "notes.gap")
+    private let chat = TaskbarItemID(bundleID: "chat.gap")
+
+    private func pinned() -> TaskbarList { TaskbarList(pins: [finder, mail, notes]) }
+
+    @Test func draggingIntoEmptySpaceLeavesAGapAndDraggingBackClosesIt() {
+        var list = pinned()
+        list.move(notes, to: 4)
+        #expect(list.gaps == [0, 0, 2])
+        list.move(notes, to: 2)
+        #expect(list.gaps == [0, 0, 0])
+    }
+
+    @Test func aButtonDraggedPastOthersLeavesNoHoleAmongThem() {
+        var list = pinned()
+        list.move(finder, to: 3)
+        #expect(list.items.map(\.id) == [mail, notes, finder] && list.gaps == [0, 0, 1])
+    }
+
+    @Test func otherButtonsStayWhereTheyAre() {
+        var list = pinned()
+        list.move(notes, to: 5)
+        list.move(mail, to: 3)
+        #expect(list.items.map(\.id) == [finder, mail, notes] && list.gaps == [0, 2, 1])
+        list.move(finder, to: 9)
+        #expect(list.items.map(\.id) == [mail, notes, finder] && list.gaps == [2, 1, 4])
+        list.move(finder, to: 0)
+        #expect(list.items.map(\.id) == [finder, mail, notes])
+    }
+
+    @Test func aClosedAppGivesUpItsPlaceAndKeepsTheGapBeforeTheNext() {
+        var list = TaskbarList(pins: [finder])
+        let windows = [window(1, mail), window(2, notes)]
+        list.update(windows: windows, activeWindow: nil)
+        list.move(notes, to: 4)
+        list.move(mail, to: 2)
+        #expect(list.gaps == [0, 1, 1])
+        list.update(windows: [window(2, notes)], activeWindow: nil)
+        #expect(list.items.map(\.id) == [finder, notes] && list.gaps == [0, 2])
+        list.update(windows: [], activeWindow: nil)
+        list.update(windows: [window(3, chat)], activeWindow: nil)
+        #expect(list.gaps == [0, 0])
+    }
+
+    @Test func pinsRememberTheirGapsAndThoseOfAppsBetweenThem() {
+        var list = TaskbarList(pins: [finder])
+        list.update(windows: [window(1, chat)], activeWindow: nil)
+        list.move(chat, to: 2)
+        list.pin(notes)
+        list.move(notes, to: 4)
+        #expect(list.pinGaps == [TaskbarGap(item: notes, places: 2)])
+        #expect(TaskbarList(pins: list.pins, gaps: list.pinGaps).gaps == [0, 2])
+    }
+
+    @Test func aGapSavedForAnAppNoLongerPinnedIsForgotten() {
+        var list = TaskbarList(pins: [finder], gaps: [TaskbarGap(item: chat, places: 3)])
+        list.update(windows: [window(1, chat)], activeWindow: nil)
+        #expect(list.gaps == [0, 0])
+    }
+
+    @Test func aCrowdedRowGivesUpGapsBeforeButtonsShrink() {
+        let roomy = TaskbarRow(size: .medium, count: 3, width: 1800, gaps: [0, 2, 1])
+        #expect(roomy.place(of: 2) == 5 && roomy.gaps == [0, 2, 1])
+        let width = 4 * (TaskbarSize.medium.buttonSize.width + 2) + 12
+        let tight = TaskbarRow(size: .medium, count: 3, width: width, gaps: [0, 2, 1])
+        #expect(tight.gaps == [0, 1, 0] && tight.buttonWidth == TaskbarSize.medium.buttonSize.width)
+    }
+}
+
 struct TaskbarClickTests {
     private func action(_ windows: [TaskbarWindow], active: UInt32? = nil) -> TaskbarItem.ClickAction? {
         var list = TaskbarList(pins: [mail])
@@ -115,7 +187,9 @@ struct TaskbarRowTests {
 
     @Test func aDraggedButtonStaysInTheRow() {
         #expect(row.clamped(-300) == row.left(of: 0) && row.index(nearest: -300) == 0)
-        #expect(row.clamped(3000) == row.left(of: 2) && row.index(nearest: 3000) == 2)
+        // Past the last button lies empty grid, up to the width of the row.
+        #expect(row.index(nearest: 3000) > 2)
+        #expect(row.clamped(3000) + row.buttonWidth <= 1800)
     }
 
     @Test func crowdedButtonsShrinkToFit() {

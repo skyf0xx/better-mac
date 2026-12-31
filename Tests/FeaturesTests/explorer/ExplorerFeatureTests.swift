@@ -39,6 +39,21 @@ struct ExplorerStoreTests {
     }
 }
 
+extension ExplorerStoreTests {
+    @Test func aMovedPinKeepsItsPlaceAfterARestart() throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = try store()
+        store.setPinned(true, URL(filePath: "/bin"))
+        var changes = 0
+        store.onQuickAccessChange = { changes += 1 }
+        store.movePinned(URL(filePath: "/bin"), to: 0)
+        #expect(try self.store().quickAccess.map(\.path) == ["/bin", "/usr"])
+        #expect(changes == 1)
+        store.movePinned(URL(filePath: "/bin"), to: 1)
+        #expect(changes == 1)
+    }
+}
+
 @MainActor
 struct TypedAddressTests {
     @Test func understandsPlacesFoldersAndFiles() {

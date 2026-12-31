@@ -13,6 +13,7 @@ final class TaskbarController {
     private static let openPause = Duration.milliseconds(100)
 
     private static let sizeKey = "taskbar-size"
+    private static let gapsKey = "taskbar-gaps"
     private static let resizePause = Duration.milliseconds(250)
 
     private let settings: SettingsStore
@@ -38,7 +39,8 @@ final class TaskbarController {
         self.appMenu = appMenu
         pins = TaskbarPins(settings: settings)
         desktopPins = DesktopPins(settings: settings)
-        list = TaskbarList(pins: try pins.load())
+        // Unreadable gaps only close up the row.
+        list = TaskbarList(pins: try pins.load(), gaps: (try? settings.load([TaskbarGap].self, for: Self.gapsKey)) ?? [])
         // An unreadable size is no reason to go without a taskbar.
         model.size = (try? settings.load(TaskbarSize.self, for: Self.sizeKey)) ?? .standard
     }
@@ -111,6 +113,7 @@ final class TaskbarController {
 
     private func publish() {
         if let drag = model.drag, !list.items.contains(where: { $0.id == drag.id }) { model.drag = nil }
+        model.gaps = list.gaps
         model.buttons = list.items.map { TaskbarButton(item: $0, name: icons.name(of: $0.id), icon: icons.icon(of: $0.id)) }
         previews?.update(items: list.items)
     }
@@ -189,12 +192,17 @@ final class TaskbarController {
         case .moved(let distance):
             guard let index = list.items.firstIndex(where: { $0.id == id }) else { return }
             previews?.hide()
+            // The drag goes by what is shown, which on a crowded bar has fewer gaps. An app opening can trim them mid-drag.
+            if list.gaps != model.row.gaps {
+                list.setGaps(model.row.gaps)
+                publish()
+            }
             let row = model.row
             let start = model.drag?.start ?? row.left(of: index)
             let left = row.clamped(start + distance)
             model.drag = TaskbarModel.Drag(id: id, start: start, left: left)
             let target = row.index(nearest: left)
-            guard target != index else { return }
+            guard target != row.place(of: index) else { return }
             list.move(id, to: target)
             publish()
         case .ended:
@@ -335,6 +343,7 @@ final class TaskbarController {
             changed.followPins(saved)
             edit(&changed)
             if changed.pins != saved { try pins.save(changed.pins) }
+            try settings.save(changed.pinGaps, for: Self.gapsKey)
             list = changed
             publish()
         } catch {

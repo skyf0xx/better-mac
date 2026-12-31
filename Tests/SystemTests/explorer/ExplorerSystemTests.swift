@@ -5,6 +5,15 @@ import Testing
 
 @MainActor
 struct ExplorerSystemTests {
+    @Test func anAddressRequestReachesItsObserver() async {
+        let request = AddressRequest(name: "test.editAddress.\(UUID().uuidString)")
+        var received = 0
+        let token = request.observe { received += 1 }
+        defer { request.stopObserving(token) }
+        request.send()
+        #expect(await wait { received == 1 })
+    }
+
     private func withFolder(_ body: (URL) async throws -> Void) async throws {
         let folder = FileManager.default.temporaryDirectory.appending(path: "explorer-\(UUID().uuidString)", directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)

@@ -35,4 +35,14 @@ public struct ExplorerState: Codable, Equatable, Sendable {
         if isPinned { folders.append(folder) }
         pinned = folders
     }
+
+    /// Moves a pinned folder into the gap before `index`, counted in the list as it is now. The end of the list is `count`.
+    public mutating func movePinned(_ folder: URL, to index: Int, standard: [URL]) {
+        var folders = quickAccess(standard: standard)
+        guard let from = folders.firstIndex(where: { $0.path == folder.path }) else { return }
+        let moved = folders.remove(at: from)
+        folders.insert(moved, at: min(max(index > from ? index - 1 : index, 0), folders.count))
+        guard folders != quickAccess(standard: standard) else { return }
+        pinned = folders
+    }
 }

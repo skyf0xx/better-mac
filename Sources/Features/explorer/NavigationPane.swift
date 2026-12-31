@@ -24,6 +24,10 @@ final class NavigationPane: NSViewController, NSOutlineViewDataSource, NSOutline
     }
 
     private static let rowHeight: CGFloat = 30
+    /// A pinned row being dragged to another place. Not a file drag, so nothing else accepts it.
+    private static let pinnedRow = NSPasteboard.PasteboardType("local.macdesktop.quickaccess")
+    /// Home and a line come before Quick access.
+    private static let firstPinnedIndex = 2
     private let store: ExplorerStore
     private let choose: (ExplorerLocation) -> Void
     private let openInNewTab: (ExplorerLocation) -> Void
@@ -56,7 +60,9 @@ final class NavigationPane: NSViewController, NSOutlineViewDataSource, NSOutline
         outline.delegate = self
         outline.setAccessibilityLabel("Navigation pane")
         outline.middleClick = { [weak self] row in self?.location(at: row).map { self?.openInNewTab($0) } }
-        outline.registerForDraggedTypes(FileDrop.types)
+        outline.registerForDraggedTypes(FileDrop.types + [Self.pinnedRow])
+        outline.setDraggingSourceOperationMask(.move, forLocal: true)
+        outline.setDraggingSourceOperationMask([], forLocal: false)
         let menu = NSMenu()
         menu.delegate = self
         outline.menu = menu
@@ -193,16 +199,40 @@ final class NavigationPane: NSViewController, NSOutlineViewDataSource, NSOutline
         return cell
     }
 
+    func outlineView(_ outlineView: NSOutlineView, pasteboardWriterForItem item: Any) -> (any NSPasteboardWriting)? {
+        guard let node = item as? Node, node.isPinned, let folder = node.location?.folder else { return nil }
+        let writer = NSPasteboardItem()
+        writer.setString(folder.path, forType: Self.pinnedRow)
+        return writer
+    }
+
+    /// The gap between pinned rows nearest the pointer, or nil outside Quick access.
+    private func pinnedGap(at point: NSPoint) -> Int? {
+        let row = outline.row(at: point)
+        guard row >= 0, let node = outline.item(atRow: row) as? Node, node.isPinned,
+              let index = roots.firstIndex(where: { $0 === node }) else { return nil }
+        return index - Self.firstPinnedIndex + (point.y > outline.rect(ofRow: row).midY ? 1 : 0)
+    }
+
     func outlineView(
         _ outlineView: NSOutlineView, validateDrop info: any NSDraggingInfo, proposedItem item: Any?, proposedChildIndex index: Int
     ) -> NSDragOperation {
+        if info.draggingPasteboard.string(forType: Self.pinnedRow) != nil {
+            guard let gap = pinnedGap(at: outline.convert(info.draggingLocation, from: nil)) else { return [] }
+            outlineView.setDropItem(nil, dropChildIndex: Self.firstPinnedIndex + gap)
+            return .move
+        }
         guard let node = item as? Node, let folder = node.location?.folder else { return [] }
         outlineView.setDropItem(node, dropChildIndex: NSOutlineViewDropOnItemIndex)
         return FileDrop.operation(info, into: folder)
     }
 
     func outlineView(_ outlineView: NSOutlineView, acceptDrop info: any NSDraggingInfo, item: Any?, childIndex index: Int) -> Bool {
-        FileDrop.accept(info, into: (item as? Node)?.location?.folder, window: view.window)
+        if let path = info.draggingPasteboard.string(forType: Self.pinnedRow) {
+            store.movePinned(URL(filePath: path), to: index - Self.firstPinnedIndex)
+            return true
+        }
+        return FileDrop.accept(info, into: (item as? Node)?.location?.folder, window: view.window)
     }
 
     private func pin(_ part: NSView, in cell: NSView, trailing: CGFloat) {

@@ -23,7 +23,8 @@ final class TaskbarPanel: NSPanel {
         hidesOnDeactivate = false
         isReleasedWhenClosed = false
         let glass = NSGlassEffectView()
-        glass.style = .regular
+        glass.style = .clear
+        glass.tintColor = .black.withAlphaComponent(0.2)
         glass.cornerRadius = 0
         glass.contentView = NSHostingView(rootView: TaskbarView(model: model))
         contentView = glass

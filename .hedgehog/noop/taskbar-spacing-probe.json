@@ -1,0 +1,6 @@
+{
+  "task": "TASKBAR-SPACING-PROBE",
+  "commit_message": "test(taskbar-spacing): probe macOS behaviour",
+  "verified_at": "2026-12-31T14:53:15.199Z",
+  "verify_ran": false
+}

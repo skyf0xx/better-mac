@@ -70,6 +70,9 @@ final class ExplorerWindowController: NSWindowController, NSWindowDelegate {
 
     func closeActiveTab() { close(activeTab.id) }
 
+    /// The address field takes the keyboard and selects the whole path when it appears.
+    func editAddress() { model.isEditingPath = true }
+
     func quickAccessChanged() {
         navigation.reload()
         tabs.flatMap(\.all).filter { $0.location == .home }.forEach { $0.refresh() }

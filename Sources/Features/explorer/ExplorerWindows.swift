@@ -23,6 +23,9 @@ final class ExplorerWindows {
         return controllers.first { $0.window === front } ?? controllers.last
     }
 
+    /// Does nothing unless an Explorer window has the keyboard.
+    func editAddress() { controllers.first { $0.window?.isKeyWindow == true }?.editAddress() }
+
     func openWindow(_ location: ExplorerLocation, selecting child: URL? = nil) {
         let controller = ExplorerWindowController(location: location, store: store, pictures: pictures, windows: self)
         if let other = active?.window {
