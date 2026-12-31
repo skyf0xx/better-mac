@@ -11,6 +11,8 @@ func CGSCopyManagedDisplaySpaces(_ connection: Int32) -> Unmanaged<CFArray>?
 func CGSProcessAssignToSpace(_ connection: Int32, _ process: pid_t, _ space: UInt64) -> Int32
 @_silgen_name("CGSProcessAssignToAllSpaces")
 func CGSProcessAssignToAllSpaces(_ connection: Int32, _ process: pid_t) -> Int32
+@_silgen_name("CGSMoveWindowsToManagedSpace")
+func CGSMoveWindowsToManagedSpace(_ connection: Int32, _ windows: CFArray, _ space: UInt64)
 
 @main
 struct Probe {
@@ -84,6 +86,15 @@ struct Probe {
         _ = CGSProcessAssignToAllSpaces(CGSMainConnectionID(), process)
         try await Task.sleep(for: .milliseconds(500))
         try check(spaces(of: window).isSuperset(of: desktops), "another app's window shows on all desktops")
+
+        let own = NSWindow(contentRect: NSRect(x: 100, y: 100, width: 1, height: 1), styleMask: [.titled], backing: .buffered, defer: false)
+        own.isReleasedWhenClosed = false
+        own.alphaValue = 0
+        own.orderFrontRegardless()
+        defer { own.close() }
+        CGSMoveWindowsToManagedSpace(CGSMainConnectionID(), [own.windowNumber] as CFArray, other)
+        try await Task.sleep(for: .milliseconds(500))
+        try check(spaces(of: CGWindowID(own.windowNumber)) == [other], "a window of this program moves to another desktop")
     }
 
     static func spaces(of window: CGWindowID) -> Set<UInt64> {
