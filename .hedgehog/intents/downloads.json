@@ -1,0 +1,9 @@
+{
+  "id": "downloads",
+  "goal": "A Downloads button beside the Recycle Bin that lists the five newest downloads.",
+  "outcome": "the user reaches a fresh download from the taskbar without opening the folder",
+  "priority": 100,
+  "requirements": [],
+  "depends_on": [],
+  "extends": "taskbar"
+}
