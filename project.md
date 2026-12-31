@@ -30,7 +30,7 @@ Permissions, each requested when a feature first needs it:
 |---|---|
 | Accessibility | Controlling other apps' windows, intercepting clicks and shortcuts |
 | Screen Recording | Window previews and thumbnails. macOS periodically asks the user to reconfirm it |
-| Full Disk Access | Explorer access to protected folders, including the Recycle Bin |
+| Full Disk Access | Explorer access to protected folders, including the Recycle Bin. Given to Mac Desktop: macOS checks the outer app for Explorer, which is inside it |
 | Automation (Finder) | Emptying the Recycle Bin |
 
 ## Features and feasibility
