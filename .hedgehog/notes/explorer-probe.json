@@ -1,0 +1,10 @@
+{
+  "task": "EXPLORER-PROBE",
+  "notes": [
+    {
+      "kind": "decision",
+      "note": "Other apps reach Explorer through application(_:open:) alone. 'Show in Finder' follows the global NSFileViewer preference and sends the file itself; opening a folder follows the default app for public.folder. macOS finds the app only outside temporary folders.",
+      "logged_at": "2026-12-31T07:14:34.286Z"
+    }
+  ]
+}
