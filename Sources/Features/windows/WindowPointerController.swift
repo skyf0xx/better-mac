@@ -28,16 +28,27 @@ final class WindowPointerController {
     /// The controller of the running windows feature, for the taskbar to report a new height to.
     static weak var active: WindowPointerController?
 
+    private static let placementsKey = "window-placements"
+
     private let quitter: LastWindowQuitter
+    private let settings: SettingsStore
     private let overlay = SnapOverlay()
     private let animator = WindowAnimator()
-    private var placements = WindowPlacements()
+    /// Saved, so that a window still restores to its own size after a restart.
+    private(set) var placements: WindowPlacements {
+        didSet {
+            // Losing these only means a window restores to a standard size.
+            if placements != oldValue { try? settings.save(placements, for: Self.placementsKey) }
+        }
+    }
     private var press = Press.none
     private var pressCount = 0
     private var lastSample: TimeInterval = 0
 
-    init(quitter: LastWindowQuitter) {
+    init(quitter: LastWindowQuitter, settings: SettingsStore) {
         self.quitter = quitter
+        self.settings = settings
+        placements = (try? settings.load(WindowPlacements.self, for: Self.placementsKey)) ?? WindowPlacements()
     }
 
     /// Moves maximised and snapped windows from one usable area to another. They keep the size they restore to.

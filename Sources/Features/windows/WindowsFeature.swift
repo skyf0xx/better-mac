@@ -18,7 +18,7 @@ public final class WindowsFeature: Feature {
 
     public func start() throws {
         let exceptions = try QuitExceptions(settings: context.settings)
-        let pointer = WindowPointerController(quitter: LastWindowQuitter(exceptions: exceptions))
+        let pointer = WindowPointerController(quitter: LastWindowQuitter(exceptions: exceptions), settings: context.settings)
         subscription = try context.events.subscribe(
             to: [.leftMouseDown, .leftMouseDragged, .leftMouseUp]
         ) { [pointer] type, event in pointer.handle(type, event) }
