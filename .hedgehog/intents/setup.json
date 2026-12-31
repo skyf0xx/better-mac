@@ -1,0 +1,56 @@
+{
+  "id": "setup",
+  "goal": "Install everything from one disk image, and set the Mac up on first launch.",
+  "outcome": "one app, installed from one DMG, that configures itself and asks for its permissions",
+  "priority": 9,
+  "requirements": [
+    {
+      "id": "SETUP-RULE-1",
+      "kind": "rule",
+      "statement": "macOS 27 on Apple Silicon only."
+    },
+    {
+      "id": "SETUP-RULE-2",
+      "kind": "rule",
+      "statement": "Installing or updating never loses settings, pins or the user's earlier choice of file manager."
+    },
+    {
+      "id": "SETUP-RULE-3",
+      "kind": "rule",
+      "statement": "Nothing is installed outside the app bundle."
+    },
+    {
+      "id": "SETUP-ACCEPTANCE-1",
+      "kind": "acceptance",
+      "statement": "One command builds one DMG that holds one app, with Explorer inside it."
+    },
+    {
+      "id": "SETUP-ACCEPTANCE-2",
+      "kind": "acceptance",
+      "statement": "When the app is opened from the DMG, it offers to install itself in Applications, replaces an older copy and continues from there."
+    },
+    {
+      "id": "SETUP-ACCEPTANCE-3",
+      "kind": "acceptance",
+      "statement": "On the first launch from Applications, it starts at login, Explorer becomes the app that opens folders, and Explorer is pinned to the taskbar."
+    },
+    {
+      "id": "SETUP-ACCEPTANCE-4",
+      "kind": "acceptance",
+      "statement": "On the first launch, one window lists the permissions, asks for each and shows when it is granted. Features start as soon as their permission arrives."
+    },
+    {
+      "id": "SETUP-ACCEPTANCE-5",
+      "kind": "acceptance",
+      "statement": "Later launches keep what the user changed, and show the window again only when Accessibility is missing."
+    },
+    {
+      "id": "SETUP-ACCEPTANCE-6",
+      "kind": "acceptance",
+      "statement": "When the user uninstalls from the menu, the earlier file manager and Dock come back, start at login ends, and the app goes to the Trash."
+    }
+  ],
+  "depends_on": [
+    "paths"
+  ]
+}
