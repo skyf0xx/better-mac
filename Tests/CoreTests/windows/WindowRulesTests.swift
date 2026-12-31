@@ -1,3 +1,4 @@
+import Foundation
 import CoreGraphics
 import Testing
 @testable import DeskCore
@@ -150,5 +151,17 @@ struct WindowDragTests {
         let resized = CGRect(x: 0, y: 150, width: 1000, height: 600)
         drag.update(pointer: CGPoint(x: 0, y: 600), frame: resized, layout: layout)
         #expect(!drag.isMoving && drag.zone == nil)
+    }
+}
+
+struct SavedPlacementsTests {
+    @Test func aSavedMaximiseStillRestoresTheEarlierSize() throws {
+        let area = CGRect(x: 0, y: 25, width: 1000, height: 700), own = CGRect(x: 100, y: 100, width: 400, height: 300)
+        var placements = WindowPlacements()
+        placements.place(WindowID(1), from: own, accepted: area, maximised: true)
+        let saved = try JSONEncoder().encode(placements)
+        let loaded = try JSONDecoder().decode(WindowPlacements.self, from: saved)
+        #expect(loaded == placements)
+        #expect(loaded.toggleTarget(WindowID(1), frame: area, area: area) == own)
     }
 }

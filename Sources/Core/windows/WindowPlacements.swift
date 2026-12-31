@@ -1,6 +1,6 @@
 import CoreGraphics
 
-public struct WindowID: Hashable, Sendable {
+public struct WindowID: Hashable, Codable, Sendable {
     public let number: UInt32
 
     public init(_ number: UInt32) {
@@ -9,8 +9,8 @@ public struct WindowID: Hashable, Sendable {
 }
 
 /// Remembers which windows are maximised or snapped, and the frame each had before.
-public struct WindowPlacements: Sendable {
-    private struct Placement {
+public struct WindowPlacements: Equatable, Codable, Sendable {
+    private struct Placement: Equatable, Codable {
         let saved: CGRect
         /// The frame the window accepted, which can differ from the one requested.
         var placed: CGRect
