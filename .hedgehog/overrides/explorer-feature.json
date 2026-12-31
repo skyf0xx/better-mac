@@ -1,0 +1,11 @@
+{
+  "task": "EXPLORER-FEATURE",
+  "scope_add": [
+    "Sources/Runtime/OpenRequests.swift",
+    "Sources/Runtime/Feature.swift",
+    "Sources/ExplorerApp/ExplorerDelegate.swift",
+    "Resources/Explorer-Info.plist",
+    "Tests/RuntimeTests/OpenRequestsTests.swift"
+  ],
+  "reason": "macOS delivers folders opened from other apps to the app delegate, which lives in the shell"
+}
