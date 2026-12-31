@@ -20,6 +20,20 @@ struct LiveCatalogTests {
         #expect(DockControl.current().autohide != nil || DockControl.current().autohideDelay == nil)
     }
 
+    @Test func runsWhileAnyoneIsSubscribed() {
+        let catalog = WindowCatalog()
+        var first = 0, second = 0
+        let one = catalog.subscribe { first += 1 }
+        let two = catalog.subscribe { second += 1 }
+        #expect(first == 1)
+        #expect(second == 1)
+        let open = catalog.windows.count
+        catalog.unsubscribe(one)
+        #expect(catalog.windows.count == open)
+        catalog.unsubscribe(two)
+        #expect(catalog.windows.isEmpty)
+    }
+
     @Test func listsWindowsWithoutDuplicates() async {
         let catalog = WindowCatalog()
         let began = ContinuousClock.now

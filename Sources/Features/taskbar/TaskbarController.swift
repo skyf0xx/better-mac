@@ -11,8 +11,9 @@ final class TaskbarController {
     private static let closeChecks = [Duration.milliseconds(300), .milliseconds(700), .seconds(2)]
 
     private let settings: SettingsStore
-    private let catalog = WindowCatalog()
-    private let pictures = WindowPictures()
+    private let catalog = WindowCatalog.shared
+    private let pictures = WindowPictures.shared
+    private var subscription: CatalogSubscription?
     private let model = TaskbarModel()
     private let icons = AppIcons()
     private var list: TaskbarList
@@ -43,12 +44,12 @@ final class TaskbarController {
         screenObserver = NotificationCenter.default.addObserver(
             forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main
         ) { [weak self] _ in MainActor.assumeIsolated { self?.panel?.fitToScreen() } }
-        catalog.onChange = { [weak self] in self?.refresh() }
-        catalog.start()
+        subscription = catalog.subscribe { [weak self] in self?.refresh() }
     }
 
     func stop() {
-        catalog.stop()
+        subscription.map(catalog.unsubscribe)
+        subscription = nil
         if let screenObserver { NotificationCenter.default.removeObserver(screenObserver) }
         previews?.hide()
         panel?.orderOut(nil)

@@ -7,7 +7,13 @@ public final class WindowPictures {
     private static let largest = CGSize(width: 480, height: 300)
     private var last: [WindowID: CGImage] = [:]
 
-    public init() {}
+    /// The one store every feature shares, so a minimised window has the same picture everywhere.
+    public static let shared = WindowPictures()
+
+    init() {}
+
+    /// The last picture taken, without waiting for a new one.
+    public func remembered(_ id: WindowID) -> CGImage? { last[id] }
 
     /// Nil without the Screen Recording permission, or for a window that has never been visible.
     public func picture(of id: WindowID, isMinimised: Bool) async -> CGImage? {

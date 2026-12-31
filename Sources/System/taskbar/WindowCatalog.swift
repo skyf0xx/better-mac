@@ -1,6 +1,10 @@
 import AppKit
 import DeskCore
 
+public struct CatalogSubscription: Sendable {
+    let id: Int
+}
+
 /// Keeps an up-to-date list of every normal app's windows on every Space.
 @MainActor
 public final class WindowCatalog {
@@ -30,10 +34,27 @@ public final class WindowCatalog {
     private var refreshTask: Task<Void, Never>?
     private var tokens: [any NSObjectProtocol] = []
 
-    /// Called after any change to the windows or the active window.
-    public var onChange: () -> Void = {}
+    /// The one catalog every feature shares, so each app is watched once.
+    public static let shared = WindowCatalog()
 
-    public init() {}
+    private var subscribers: [Int: () -> Void] = [:]
+    private var nextSubscriber = 0
+
+    init() {}
+
+    /// Calls `handler` now and after any change to the windows or the active window. The first subscriber starts the catalog.
+    public func subscribe(_ handler: @escaping () -> Void) -> CatalogSubscription {
+        nextSubscriber += 1
+        subscribers[nextSubscriber] = handler
+        if subscribers.count == 1 { start() } else { handler() }
+        return CatalogSubscription(id: nextSubscriber)
+    }
+
+    /// The last subscriber to leave stops the catalog.
+    public func unsubscribe(_ subscription: CatalogSubscription) {
+        guard subscribers.removeValue(forKey: subscription.id) != nil else { return }
+        if subscribers.isEmpty { stop() }
+    }
 
     public private(set) var activeWindow: WindowID?
 
@@ -61,7 +82,7 @@ public final class WindowCatalog {
         if let window = window(id) { schedule(window.pid) }
     }
 
-    public func start() {
+    func start() {
         let center = NSWorkspace.shared.notificationCenter
         func observe(_ name: Notification.Name, _ handler: @escaping @MainActor (pid_t?) -> Void) {
             tokens.append(center.addObserver(forName: name, object: nil, queue: .main) { note in
@@ -74,7 +95,7 @@ public final class WindowCatalog {
             guard let self, let pid else { return }
             apps[pid] = nil
             updateActiveWindow()
-            onChange()
+            announce()
         }
         observe(NSWorkspace.didActivateApplicationNotification) { [weak self] in $0.map { self?.track($0) } }
         observe(NSWorkspace.activeSpaceDidChangeNotification) { [weak self] _ in self?.scheduleAll() }
@@ -83,13 +104,17 @@ public final class WindowCatalog {
         refreshPending()
     }
 
-    public func stop() {
+    func stop() {
         refreshTask?.cancel()
         refreshTask = nil
         tokens.forEach(NSWorkspace.shared.notificationCenter.removeObserver)
         tokens.removeAll()
         apps.removeAll()
         pending.removeAll()
+    }
+
+    private func announce() {
+        subscribers.sorted { $0.key < $1.key }.forEach { $0.value() }
     }
 
     private func track(_ pid: pid_t) {
@@ -122,7 +147,7 @@ public final class WindowCatalog {
         pending.removeAll()
         due.forEach(refresh)
         updateActiveWindow()
-        onChange()
+        announce()
     }
 
     private func refresh(_ pid: pid_t) {
