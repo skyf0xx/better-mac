@@ -127,6 +127,8 @@ Denied access, disconnected drives, read-only locations and failed operations sh
 - **Finder:** can be pinned like any app. When it is not pinned, it has a button only while a Finder window is open.
 - **Red button:** quits any app when its last window closes. Finder only closes the window. Other exceptions are added by the user from the app's right-click menu in the taskbar, or from the menu bar icon.
 - **Shortcuts:** fixed, not configurable.
+- **Quitting from the taskbar:** the right-click menu has Quit. The close button on a preview works like the red button, so closing the last window quits the app.
+- **Bottom edge:** maximised and snapped windows reach 6 points under the taskbar, which stops the resize pointer appearing along the boundary.
 - **Taskbar extras:** no clock or status icons; the macOS menu bar has them.
 - **Displays:** the taskbar appears on the main display only.
 - **Snapping:** drag a window to the left or right edge for a half, a corner for a quarter, or the top edge to maximise. There are no snapping shortcuts.
