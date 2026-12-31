@@ -26,7 +26,9 @@ public struct TaskbarList: Sendable {
     private var activeWindow: WindowID?
 
     public init(pins: [TaskbarItemID] = [], gaps: [TaskbarGap] = []) {
-        space = Dictionary(gaps.map { ($0.item, $0.places) }, uniquingKeysWith: { first, _ in first })
+        // Explorer can unpin an app while the taskbar is not running, which leaves its gap saved.
+        let kept = gaps.filter { pins.contains($0.item) }
+        space = Dictionary(kept.map { ($0.item, $0.places) }, uniquingKeysWith: { first, _ in first })
         order = pins
         pinned = Set(pins)
         rebuild()

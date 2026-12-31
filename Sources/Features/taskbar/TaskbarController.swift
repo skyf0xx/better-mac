@@ -192,8 +192,8 @@ final class TaskbarController {
         case .moved(let distance):
             guard let index = list.items.firstIndex(where: { $0.id == id }) else { return }
             previews?.hide()
-            // The drag starts from what is shown, which on a crowded bar has fewer gaps.
-            if model.drag == nil {
+            // The drag goes by what is shown, which on a crowded bar has fewer gaps. An app opening can trim them mid-drag.
+            if list.gaps != model.row.gaps {
                 list.setGaps(model.row.gaps)
                 publish()
             }

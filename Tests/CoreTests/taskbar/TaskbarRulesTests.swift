@@ -144,6 +144,12 @@ struct TaskbarGapTests {
         #expect(TaskbarList(pins: list.pins, gaps: list.pinGaps).gaps == [0, 2])
     }
 
+    @Test func aGapSavedForAnAppNoLongerPinnedIsForgotten() {
+        var list = TaskbarList(pins: [finder], gaps: [TaskbarGap(item: chat, places: 3)])
+        list.update(windows: [window(1, chat)], activeWindow: nil)
+        #expect(list.gaps == [0, 0])
+    }
+
     @Test func aCrowdedRowGivesUpGapsBeforeButtonsShrink() {
         let roomy = TaskbarRow(size: .medium, count: 3, width: 1800, gaps: [0, 2, 1])
         #expect(roomy.place(of: 2) == 5 && roomy.gaps == [0, 2, 1])
