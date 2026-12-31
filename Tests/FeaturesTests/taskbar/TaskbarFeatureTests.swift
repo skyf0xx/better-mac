@@ -63,4 +63,17 @@ struct TaskbarPinsTests {
         try other.setPinned(false, safari)
         #expect(try mine.load() == [mail])
     }
+
+    @Test func aFirstInstallPutsItsAppsFirstAndAnotherKeepsTheOrder() throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "pins-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let ids = ["apps", "explorer", "mail"].map { TaskbarItemID(bundleID: $0) }
+        let pins = TaskbarPins(settings: SettingsStore(directory: directory))
+        try pins.setPinned(true, ids[2])
+        try pins.pinFirst([ids[0], ids[1]])
+        #expect(try pins.load() == ids)
+        try pins.save([ids[2], ids[1], ids[0]])
+        try pins.pinFirst([ids[0], ids[1]])
+        #expect(try pins.load() == [ids[2], ids[1], ids[0]])
+    }
 }

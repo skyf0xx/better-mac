@@ -25,6 +25,9 @@ final class WindowPointerController {
     private static let settleInterval = Duration.milliseconds(150)
     private static let settleChecks = 10
 
+    /// The controller of the running windows feature, for the taskbar to report a new height to.
+    static weak var active: WindowPointerController?
+
     private let quitter: LastWindowQuitter
     private let overlay = SnapOverlay()
     private let animator = WindowAnimator()
@@ -35,6 +38,19 @@ final class WindowPointerController {
 
     init(quitter: LastWindowQuitter) {
         self.quitter = quitter
+    }
+
+    /// Moves maximised and snapped windows from one usable area to another. They keep the size they restore to.
+    func refit(_ windows: [AppWindow], from old: CGRect, to new: CGRect) {
+        // A window still on its way to its place is not recognised.
+        animator.finish()
+        for window in windows {
+            guard let frame = window.frame, let zone = SnapZone.filled(by: frame, in: old), window.isResizable, !window.isFullScreen
+            else { continue }
+            let restore = placements.savedFrame(window.id, frame: frame)
+            guard let accepted = window.move(to: zone.frame(in: new), inside: new), let restore else { continue }
+            record(window, at: accepted, restore: restore, maximised: zone == .top)
+        }
     }
 
     func handle(_ type: CGEventType, _ event: CGEvent) -> EventDecision {

@@ -93,7 +93,7 @@ private struct SetupView: View {
 
     @ViewBuilder private var configured: some View {
         if model.problems.isEmpty {
-            Label("Starts when you log in. Explorer is on the taskbar and opens for “Show in Finder”.", systemImage: "checkmark.circle.fill")
+            Label("Starts when you log in. Apps and Explorer are on the taskbar, and Explorer opens for “Show in Finder”.", systemImage: "checkmark.circle.fill")
                 .symbolRenderingMode(.multicolor)
         } else {
             ForEach(model.problems, id: \.self) { problem in

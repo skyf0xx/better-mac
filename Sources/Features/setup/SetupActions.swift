@@ -21,8 +21,8 @@ struct SetupActions {
         attempt("Explorer could not be added to macOS") { try AppInstaller.register(Product.explorer) }
         attempt("Start at login could not be turned on") { try LoginItem.setOn(true) }
         attempt("Explorer could not take over “Show in Finder”") { try defaultManager.setOn(true) }
-        attempt("Explorer could not be pinned to the taskbar") {
-            try TaskbarPins(settings: settings).setPinned(true, TaskbarItemID(bundleID: Product.explorerID))
+        attempt("Apps and Explorer could not be pinned to the taskbar") {
+            try TaskbarPins(settings: settings).pinFirst([Product.appsID, Product.explorerID].map { TaskbarItemID(bundleID: $0) })
         }
         return problems
     }

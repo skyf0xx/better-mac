@@ -20,7 +20,17 @@ final class TaskbarPins {
     func setPinned(_ isPinned: Bool, _ id: TaskbarItemID) throws {
         var list = TaskbarList(pins: try load())
         if isPinned { list.pin(id) } else { list.unpin(id) }
-        try settings.save(list.pins, for: Self.key)
+        try save(list.pins)
+    }
+
+    /// Pins apps before all others, in this order. Apps that are already pinned keep their places.
+    func pinFirst(_ ids: [TaskbarItemID]) throws {
+        let saved = try load()
+        try save(ids.filter { !saved.contains($0) } + saved)
+    }
+
+    func save(_ pins: [TaskbarItemID]) throws {
+        try settings.save(pins, for: Self.key)
         DistributedNotificationCenter.default().postNotificationName(Self.changed, object: nil, userInfo: nil, deliverImmediately: true)
     }
 
