@@ -5,7 +5,10 @@
     "Sources/Runtime/Feature.swift",
     "Sources/ExplorerApp/ExplorerDelegate.swift",
     "Resources/Explorer-Info.plist",
-    "Tests/RuntimeTests/OpenRequestsTests.swift"
+    "Tests/RuntimeTests/OpenRequestsTests.swift",
+    "Resources/Explorer.icns",
+    "scripts/bundle.sh",
+    "scripts/make-icon.swift"
   ],
-  "reason": "macOS delivers folders opened from other apps to the app delegate, which lives in the shell"
+  "reason": "macOS delivers folders opened from other apps to the app delegate, which lives in the shell; Explorer is a normal app, so the bundle also needs an icon for the taskbar and switcher"
 }
