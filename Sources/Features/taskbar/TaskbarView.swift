@@ -21,13 +21,15 @@ final class TaskbarModel {
     }
 
     var buttons: [TaskbarButton] = []
+    /// The empty places before each button.
+    var gaps: [Int] = []
     var size = TaskbarSize.standard
     var drag: Drag?
     var width: CGFloat = 0
     let bin = TaskbarBin()
     let downloads = TaskbarDownloads()
     /// The right end belongs to Downloads and the Recycle Bin.
-    var row: TaskbarRow { TaskbarRow(size: size, count: buttons.count, width: width - 2 * size.buttonSize.width - Self.endMargin) }
+    var row: TaskbarRow { TaskbarRow(size: size, count: buttons.count, width: width - 2 * size.buttonSize.width - Self.endMargin, gaps: gaps) }
     static let endMargin: CGFloat = 6
 
     @ObservationIgnored var click: (TaskbarItemID) -> Void = { _ in }
