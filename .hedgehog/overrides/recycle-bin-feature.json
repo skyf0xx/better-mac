@@ -1,0 +1,12 @@
+{
+  "task": "RECYCLE-BIN-FEATURE",
+  "scope_add": [
+    "Sources/Features/operations/**",
+    "Sources/Features/explorer/**",
+    "Tests/FeaturesTests/operations/**",
+    "Tests/FeaturesTests/explorer/**",
+    "Resources/**",
+    "scripts/bundle.sh"
+  ],
+  "reason": "Explorer shows the same bin, and asking Finder to empty it needs a usage text and an entitlement"
+}

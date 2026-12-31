@@ -1,0 +1,35 @@
+{
+  "id": "recycle-bin",
+  "goal": "A Recycle Bin on the taskbar and in Explorer, since hiding the Dock also hides the Trash.",
+  "outcome": "the user opens, fills and empties the Recycle Bin without Finder or the Dock",
+  "priority": 100,
+  "requirements": [
+    {
+      "id": "RECYCLE-BIN-RULE-1",
+      "kind": "rule",
+      "statement": "The Recycle Bin is the macOS Trash. Nothing is deleted for good without a confirmation."
+    },
+    {
+      "id": "RECYCLE-BIN-ACCEPTANCE-1",
+      "kind": "acceptance",
+      "statement": "A Recycle Bin button is always at the right end of the taskbar. Its icon shows whether it is empty."
+    },
+    {
+      "id": "RECYCLE-BIN-ACCEPTANCE-2",
+      "kind": "acceptance",
+      "statement": "Clicking it opens the Recycle Bin in Explorer. Its right-click menu can open and empty it."
+    },
+    {
+      "id": "RECYCLE-BIN-ACCEPTANCE-3",
+      "kind": "acceptance",
+      "statement": "Files dropped on the button, or on the Recycle Bin in Explorer, go to the Trash."
+    },
+    {
+      "id": "RECYCLE-BIN-ACCEPTANCE-4",
+      "kind": "acceptance",
+      "statement": "Explorer lists the Recycle Bin in the navigation pane. Deleting an item inside it removes the item for good, after a confirmation."
+    }
+  ],
+  "depends_on": [],
+  "extends": "taskbar"
+}

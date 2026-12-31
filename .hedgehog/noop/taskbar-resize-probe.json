@@ -1,0 +1,6 @@
+{
+  "task": "TASKBAR-RESIZE-PROBE",
+  "commit_message": "test(taskbar-resize): probe macOS behaviour",
+  "verified_at": "2026-12-31T11:11:50.841Z",
+  "verify_ran": false
+}

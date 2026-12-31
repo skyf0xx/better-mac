@@ -1,0 +1,6 @@
+{
+  "task": "TASKBAR-RESIZE-SYSTEM",
+  "commit_message": "feat(taskbar-resize): macOS adapters",
+  "verified_at": "2026-12-31T11:12:45.099Z",
+  "verify_ran": true
+}

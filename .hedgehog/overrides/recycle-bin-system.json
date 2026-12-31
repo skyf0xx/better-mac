@@ -1,0 +1,8 @@
+{
+  "task": "RECYCLE-BIN-SYSTEM",
+  "scope_add": [
+    "Sources/System/operations/**",
+    "Tests/SystemTests/operations/**"
+  ],
+  "reason": "the operations module owns trashing and deleting"
+}
