@@ -28,6 +28,10 @@ extension PaneController: NSMenuItemValidation {
                 self?.searchAgain()
             }
         case .copyPath: FileOperations.shared.putPaths(chosen.isEmpty ? [folder] : chosen)
+        case .properties:
+            guard !FileProperties.show(chosen.isEmpty ? [folder] : chosen) else { return }
+            let failure = OperationFailure(name: LocationNames.name(of: location), reason: "Finder did not answer.")
+            Task { await FileOperations.shared.report("shown", [failure], window: view.window) }
         }
     }
 

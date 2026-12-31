@@ -11,7 +11,7 @@ enum OperationMenu {
     static func items(for pane: PaneController, onSelection: Bool) -> [NSMenuItem] {
         guard onSelection else {
             let undo = FileOperations.shared.undoTitle.map { [ActionMenuItem($0) { pane.undoLast() }] } ?? []
-            return undo + [item(.paste, pane), .separator(), newItems(pane), .separator(), item(.copyPath, pane)]
+            return undo + [item(.paste, pane), .separator(), newItems(pane), .separator(), item(.copyPath, pane), .separator(), item(.properties, pane)]
         }
         var paste: [NSMenuItem] = []
         if pane.selectedItems.count == 1, pane.selectedItems[0].isFolder {
@@ -20,7 +20,7 @@ enum OperationMenu {
             paste = [item(.paste, isEnabled: isPossible) { pane.paste(into: folder) }]
         }
         return [item(.cut, pane), item(.copy, pane)] + paste
-            + [item(.copyPath, pane), .separator(), item(.rename, pane), item(.delete, pane)]
+            + [item(.copyPath, pane), .separator(), item(.rename, pane), item(.delete, pane), .separator(), item(.properties, pane)]
     }
 
     static func openWith(_ files: [URL], window: NSWindow?) -> NSMenuItem? {

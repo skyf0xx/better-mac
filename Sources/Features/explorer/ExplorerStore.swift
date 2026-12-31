@@ -8,12 +8,14 @@ import Foundation
 final class ExplorerStore {
     private static let key = "explorer"
     private let settings: SettingsStore
+    let taskbarPins: TaskbarPins
     private let standard: [URL]
     private var state: ExplorerState
     var onQuickAccessChange: () -> Void = {}
 
     init(settings: SettingsStore, standard: [URL] = Places.standardFolders()) throws {
         self.settings = settings
+        taskbarPins = TaskbarPins(settings: settings)
         self.standard = standard
         state = try settings.load(ExplorerState.self, for: Self.key) ?? ExplorerState()
     }

@@ -376,3 +376,35 @@ struct FileUndoTests {
         #expect(bench.read("to/a.txt") == "a")
     }
 }
+
+struct AppBundleTests {
+    private func alias(to target: URL, in bench: Bench) throws -> URL {
+        let link = bench.root.appending(path: "link \(target.lastPathComponent)")
+        try URL.writeBookmarkData(target.bookmarkData(options: .suitableForBookmarkFile), to: link)
+        return link
+    }
+
+    @Test func findsAnAppDirectlyOrThroughAnAlias() throws {
+        let bench = try Bench()
+        defer { bench.remove() }
+        let calculator = URL(filePath: "/System/Applications/Calculator.app")
+        #expect(AppBundle(calculator)?.bundleID == "com.apple.calculator")
+        let linked = try AppBundle(alias(to: calculator, in: bench))
+        #expect(linked?.url.path == calculator.path)
+    }
+
+    @Test func otherItemsAreNotApps() throws {
+        let bench = try Bench()
+        defer { bench.remove() }
+        #expect(AppBundle(bench.from) == nil)
+        #expect(try AppBundle(bench.write("text", "from/fake.app")) == nil)
+    }
+
+    @Test func anAliasToAFolderLeadsThere() throws {
+        let bench = try Bench()
+        defer { bench.remove() }
+        #expect(try FileLink.folder(of: alias(to: bench.to, in: bench))?.resolvingSymlinksInPath().path == bench.to.resolvingSymlinksInPath().path)
+        #expect(FileLink.folder(of: bench.to) == nil)
+        #expect(try FileLink.folder(of: alias(to: URL(filePath: "/System/Applications/Calculator.app"), in: bench)) == nil)
+    }
+}

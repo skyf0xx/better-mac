@@ -10,6 +10,7 @@ enum FileCommand: CaseIterable, Hashable {
     case rename
     case delete
     case copyPath
+    case properties
 
     var title: String {
         switch self {
@@ -21,6 +22,7 @@ enum FileCommand: CaseIterable, Hashable {
         case .rename: "Rename"
         case .delete: "Delete"
         case .copyPath: "Copy as path"
+        case .properties: "Properties"
         }
     }
 
@@ -34,13 +36,14 @@ enum FileCommand: CaseIterable, Hashable {
         case .rename: "character.cursor.ibeam"
         case .delete: "trash"
         case .copyPath: "link"
+        case .properties: "info.circle"
         }
     }
 
     /// The commands that would work now.
     static func available(in folder: Bool, isWritable: Bool, selected: Int, holdsFiles: Bool) -> Set<FileCommand> {
         guard folder else { return [] }
-        var commands: Set<FileCommand> = [.copyPath]
+        var commands: Set<FileCommand> = [.copyPath, .properties]
         if selected > 0 { commands.insert(.copy) }
         guard isWritable else { return commands }
         commands.formUnion([.newFolder, .newTextDocument])

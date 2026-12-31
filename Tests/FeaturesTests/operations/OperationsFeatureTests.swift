@@ -9,12 +9,12 @@ struct FileCommandTests {
     }
 
     @Test func aReadOnlyFolderOnlyAllowsCopying() {
-        #expect(FileCommand.available(in: true, isWritable: false, selected: 1, holdsFiles: true) == [.copy, .copyPath])
+        #expect(FileCommand.available(in: true, isWritable: false, selected: 1, holdsFiles: true) == [.copy, .copyPath, .properties])
     }
 
     @Test func theSelectionAndClipboardDecideTheRest() {
         let none = FileCommand.available(in: true, isWritable: true, selected: 0, holdsFiles: true)
-        #expect(none == [.newFolder, .newTextDocument, .paste, .copyPath])
+        #expect(none == [.newFolder, .newTextDocument, .paste, .copyPath, .properties])
         #expect(FileCommand.available(in: true, isWritable: true, selected: 1, holdsFiles: false).isSuperset(of: [.cut, .copy, .rename, .delete]))
         #expect(!FileCommand.available(in: true, isWritable: true, selected: 2, holdsFiles: true).contains(.rename))
     }

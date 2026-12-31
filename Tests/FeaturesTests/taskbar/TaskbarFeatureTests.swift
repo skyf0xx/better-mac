@@ -47,3 +47,20 @@ struct DockTakeoverTests {
         #expect(dock.settings.autohide == true)
     }
 }
+
+@MainActor
+struct TaskbarPinsTests {
+    @Test func anotherProcessSeesTheChangeInTheSavedFile() throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "pins-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let safari = TaskbarItemID(bundleID: "com.apple.Safari")
+        let mail = TaskbarItemID(bundleID: "com.apple.mail")
+        let mine = TaskbarPins(settings: SettingsStore(directory: directory))
+        let other = TaskbarPins(settings: SettingsStore(directory: directory))
+        try mine.setPinned(true, safari)
+        try other.setPinned(true, mail)
+        #expect(try mine.load() == [safari, mail])
+        try other.setPinned(false, safari)
+        #expect(try mine.load() == [mail])
+    }
+}

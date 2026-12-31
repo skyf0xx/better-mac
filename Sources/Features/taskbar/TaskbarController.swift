@@ -6,11 +6,10 @@ import DeskSystem
 /// Connects the window catalog, the saved pins and the bar.
 @MainActor
 final class TaskbarController {
-    private static let pinsKey = "taskbar-pins"
     /// Apps take different times to close a window.
     private static let closeChecks = [Duration.milliseconds(300), .milliseconds(700), .seconds(2)]
 
-    private let settings: SettingsStore
+    private let pins: TaskbarPins
     private let catalog = WindowCatalog.shared
     private let pictures = WindowPictures.shared
     private var subscription: CatalogSubscription?
@@ -23,8 +22,8 @@ final class TaskbarController {
     private var screenObserver: (any NSObjectProtocol)?
 
     init(settings: SettingsStore) throws {
-        self.settings = settings
-        list = TaskbarList(pins: try settings.load([TaskbarItemID].self, for: Self.pinsKey) ?? [])
+        pins = TaskbarPins(settings: settings)
+        list = TaskbarList(pins: try pins.load())
     }
 
     func start() {
@@ -44,12 +43,14 @@ final class TaskbarController {
         screenObserver = NotificationCenter.default.addObserver(
             forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main
         ) { [weak self] _ in MainActor.assumeIsolated { self?.panel?.fitToScreen() } }
+        pins.observe { [weak self] in self?.reloadPins() }
         subscription = catalog.subscribe { [weak self] in self?.refresh() }
     }
 
     func stop() {
         subscription.map(catalog.unsubscribe)
         subscription = nil
+        pins.stopObserving()
         if let screenObserver { NotificationCenter.default.removeObserver(screenObserver) }
         previews?.hide()
         panel?.orderOut(nil)
@@ -191,14 +192,18 @@ final class TaskbarController {
     }
 
     private func setPinned(_ pinned: Bool, _ id: TaskbarItemID) {
-        var changed = list
-        if pinned { changed.pin(id) } else { changed.unpin(id) }
         do {
-            try settings.save(changed.pins, for: Self.pinsKey)
-            list = changed
-            publish()
+            try pins.setPinned(pinned, id)
+            reloadPins()
         } catch {
             NSAlert(error: error).runModal()
         }
+    }
+
+    private func reloadPins() {
+        guard let saved = try? pins.load(), saved != list.pins else { return }
+        list = TaskbarList(pins: saved)
+        list.update(windows: catalog.windows, activeWindow: catalog.activeWindow)
+        publish()
     }
 }

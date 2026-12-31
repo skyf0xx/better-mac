@@ -22,8 +22,11 @@ enum ExplorerMenu {
         let menu = NSMenu()
         let selection = pane.selectedItems
         if !selection.isEmpty { menu.addItem(ActionMenuItem("Open") { pane.openSelection() }) }
-        if pane.canPreview { menu.addItem(ActionMenuItem("Preview") { pane.togglePreview() }) }
-        if selection.count == 1, let location = pane.destination(of: selection[0]) {
+        let apps = pane.location.folder == nil ? [] : selection.compactMap { AppBundle($0.url) }
+        if apps.isEmpty, pane.canPreview { menu.addItem(ActionMenuItem("Preview") { pane.togglePreview() }) }
+        if !apps.isEmpty {
+            if selection.count == 1 { AppMenu.items(for: apps[0], pane: pane, pins: store.taskbarPins).forEach(menu.addItem) }
+        } else if selection.count == 1, let location = pane.destination(of: selection[0]) {
             menu.addItem(ActionMenuItem("Open in new tab") { windows.openTab(location) })
             menu.addItem(ActionMenuItem("Open in new window") { windows.openWindow(location) })
             if let folder = location.folder {

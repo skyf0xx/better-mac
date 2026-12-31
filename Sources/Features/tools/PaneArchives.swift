@@ -10,6 +10,7 @@ extension PaneController {
             return item.isFolder ? .archive(archive.file, inside: path(of: item, in: archive.inside)) : nil
         }
         if item.isFolder { return .at(item.url) }
+        if let folder = FileLink.folder(of: item.url) { return .at(folder) }
         return ArchiveFile.isArchive(item.url) ? .archive(item.url, inside: "") : nil
     }
 
