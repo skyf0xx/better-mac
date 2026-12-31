@@ -1,0 +1,7 @@
+{
+  "task": "FEATURES-WINDOW-FEATURE",
+  "scope_add": [
+    "Resources/**"
+  ],
+  "reason": "the release that carries the window needs a new version"
+}
