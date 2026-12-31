@@ -56,6 +56,11 @@ public final class WindowCatalog {
         return nil
     }
 
+    /// Looks again at the app that owns a window. macOS does not report a window closing on another Space.
+    public func recheck(_ id: WindowID) {
+        if let window = window(id) { schedule(window.pid) }
+    }
+
     public func start() {
         let center = NSWorkspace.shared.notificationCenter
         func observe(_ name: Notification.Name, _ handler: @escaping @MainActor (pid_t?) -> Void) {
@@ -132,7 +137,8 @@ public final class WindowCatalog {
         app.closed.formIntersection(server.current.union(server.elsewhere))
 
         let distantIDs = server.elsewhere.subtracting(hereIDs).subtracting(app.closed)
-        var distant = app.entries.map(\.window).filter { distantIDs.contains($0.id) }
+        // A closed window's element stops answering.
+        var distant = app.entries.map(\.window).filter { distantIDs.contains($0.id) && $0.element.role != nil }
         let missing = distantIDs.subtracting(distant.map(\.id)).subtracting(app.unreachable)
         let found = DistantWindows.find(missing, of: pid).filter(Self.isUserWindow)
         distant += found
