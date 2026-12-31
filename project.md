@@ -129,7 +129,7 @@ Denied access, disconnected drives, read-only locations and failed operations sh
 - **Shortcuts:** fixed, not configurable.
 - **Taskbar extras:** no clock or status icons; the macOS menu bar has them.
 - **Displays:** the taskbar appears on the main display only.
-- **Snapping:** drag a window to a screen edge for a half, or a corner for a quarter. There are no snapping shortcuts.
+- **Snapping:** drag a window to the left or right edge for a half, a corner for a quarter, or the top edge to maximise. There are no snapping shortcuts.
 - **Explorer keys:** Return opens the item; F2 renames it.
 - **Explorer start:** reopens at the last folder and view.
 - **Three-finger tap:** in a file dialog, opens the path box with the last copied path filled in; the user presses Return.
