@@ -12,10 +12,10 @@
 <style>
 :root {
   color-scheme: light dark;
-  --page: #ffffff; --ink: #0c1d3d; --soft: #52627f; --key: #e8edf6; --blue: #1a62d6; --window: #ffffff; --bar: rgb(255 255 255 / .42);
+  --page: #ffffff; --ink: #0c1d3d; --soft: #52627f; --key: #e8edf6; --blue: #1a62d6; --window: #ffffff;
 }
 @media (prefers-color-scheme: dark) {
-  :root { --page: #0d1730; --ink: #eef3fc; --soft: #a6b4ce; --key: #24324f; --blue: #2f7bf0; --window: #18233d; --bar: rgb(13 23 48 / .5); }
+  :root { --page: #0d1730; --ink: #eef3fc; --soft: #a6b4ce; --key: #24324f; --blue: #2f7bf0; --window: #18233d; }
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--page); color: var(--ink); font: 17px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; }
@@ -23,24 +23,15 @@ main, footer { width: min(1040px, 100% - 40px); margin-inline: auto; }
 h1 { margin: 0; font-size: clamp(3.2rem, 11vw, 7rem); font-weight: 700; letter-spacing: -.05em; line-height: .95; }
 h2 { margin: 0 0 14px; font-size: 1.5rem; letter-spacing: -.02em; line-height: 1.2; }
 p { margin: 0; }
-a { color: var(--blue); }
-@media (prefers-color-scheme: dark) { a { color: #86b4ff; } }
 :focus-visible { outline: 3px solid #7fb2ff; outline-offset: 3px; }
 
 .intro { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 28px 48px; padding: clamp(48px, 9vw, 96px) 0 40px; }
 .lead { margin-top: 20px; font-size: 1.3rem; line-height: 1.4; max-width: 26ch; }
 .download { display: inline-block; padding: 13px 26px; border-radius: 999px; background: var(--blue); color: #fff; font-weight: 600; font-size: 1.1rem; text-decoration: none; }
 .download:hover { background: #124fb4; }
-.needs { margin-top: 10px; color: var(--soft); font-size: .92rem; }
 
 .screen { position: relative; height: clamp(380px, 54vw, 560px); overflow: clip; border-radius: 18px; background: linear-gradient(#2a8cf5, #1450c0); user-select: none; -webkit-user-select: none; }
 .menubar { position: absolute; inset: 0 0 auto; height: 28px; padding: 0 16px; color: #fff; font-size: .82rem; font-weight: 600; line-height: 28px; }
-.dock { position: absolute; inset: auto 0 0; height: 60px; padding: 0 8px; background: var(--bar); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); display: flex; align-items: center; }
-.app { position: relative; width: 54px; height: 54px; padding: 5px; border: 0; border-radius: 11px; background: none; cursor: pointer; }
-.app:hover { background: rgb(255 255 255 / .14); }
-.app img { display: block; width: 44px; height: 44px; }
-.app::after { content: ""; position: absolute; left: 50%; bottom: 0; width: 20px; height: 3px; border-radius: 3px; background: #fff; transform: translateX(-50%); }
-.closed .app::after { display: none; }
 .window { position: absolute; display: flex; flex-direction: column; border-radius: 12px; background: var(--window); box-shadow: 0 18px 50px rgb(5 20 60 / .38); overflow: hidden; }
 .settle { transition: left .2s, top .2s, width .2s, height .2s; }
 .closed .window, .ghost { display: none; }
@@ -65,7 +56,9 @@ svg { width: 24px; height: 24px; fill: none; stroke: var(--soft); stroke-width: 
 .blocked { padding: 0 0 72px; max-width: 62ch; }
 .blocked ol { margin: 14px 0; padding-left: 1.4em; }
 .blocked li { padding: 4px 0 4px 6px; }
-footer { padding: 24px 0 48px; color: var(--soft); font-size: .92rem; }
+footer { padding: 24px 0 48px; }
+footer a { display: inline-block; color: var(--ink); }
+footer svg { display: block; width: 28px; height: 28px; fill: currentColor; stroke: none; }
 @media (max-width: 560px) { .features li { grid-template-columns: 80px 1fr; } .tips { font-size: 1rem; padding-inline: 12px; } }
 @media (prefers-reduced-motion: reduce) { .settle { transition: none; } }
 </style>
@@ -77,10 +70,7 @@ footer { padding: 24px 0 48px; color: var(--soft); font-size: .92rem; }
       <h1>Better Mac</h1>
       <p class="lead">An enhanced Dock, Explorer and window controls for your Mac.</p>
     </div>
-    <div>
-      <a class="download" href="https://github.com/skyf0xx/better-mac/releases/latest/download/Better-Mac.dmg">Download Better Mac</a>
-      <p class="needs">Free. Needs macOS 27 and Apple Silicon.<br><a href="#blocked">What to do if macOS blocks it</a></p>
-    </div>
+    <a class="download" href="https://github.com/skyf0xx/better-mac/releases/latest/download/Better-Mac.dmg">Download for macOS (Apple Silicon)</a>
   </header>
 
   <div class="screen" id="screen">
@@ -92,9 +82,8 @@ footer { padding: 24px 0 48px; color: var(--soft); font-size: .92rem; }
         <button class="light green" id="green" aria-label="Maximise or restore the window"></button>
         <span>Try it</span>
       </div>
-      <div class="tips"><p>Drag this window to an edge or corner.</p><p>Or press the green button.</p></div>
+      <div class="tips"><p>Drag me to an edge or corner or press my green button</p></div>
     </div>
-    <div class="dock"><button class="app" id="app" aria-label="Open the window"><img src="icon.png" alt=""></button></div>
   </div>
 
   <div class="features">
@@ -134,18 +123,17 @@ footer { padding: 24px 0 48px; color: var(--soft); font-size: .92rem; }
       <li>Scroll down to the message about Better Mac and click <b>Open Anyway</b>.</li>
       <li>Confirm with your password or Touch ID, then click <b>Install</b>.</li>
     </ol>
-    <p>You only need to do this once.</p>
   </section>
 </main>
-<footer><a href="https://github.com/skyf0xx/better-mac">Source code on GitHub</a>, under the MIT licence.</footer>
+<footer><a href="https://github.com/skyf0xx/better-mac" aria-label="Source code on GitHub" title="GitHub"><svg viewBox="0 0 16 16"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg></a></footer>
 
 <script>
 const $ = id => document.getElementById(id);
 const screen_ = $("screen"), win = $("window"), ghost = $("ghost"), bar = $("titlebar");
-const TOP = 28, BOTTOM = 60, EDGE = 26;
+const TOP = 28, EDGE = 26;
 let zone = null, free = null, drag = null;
 
-const area = () => ({ w: screen_.clientWidth, h: screen_.clientHeight - TOP - BOTTOM });
+const area = () => ({ w: screen_.clientWidth, h: screen_.clientHeight - TOP });
 const place = (el, r) => Object.assign(el.style, { left: r.x + "px", top: r.y + "px", width: r.w + "px", height: r.h + "px" });
 function start() {
   const { w, h } = area(), width = Math.min(440, w * .8), height = Math.min(250, h * .7);
@@ -158,7 +146,7 @@ function zoneRect(z) {
 function zoneAt(x, y) {
   const w = screen_.clientWidth, h = screen_.clientHeight;
   const side = x < EDGE ? "left" : x > w - EDGE ? "right" : "";
-  if (side) return y < TOP + 60 ? "top-" + side : y > h - BOTTOM - 60 ? "bottom-" + side : side;
+  if (side) return y < TOP + 60 ? "top-" + side : y > h - 60 ? "bottom-" + side : side;
   return y < TOP + 6 ? "full" : null;
 }
 function show(settle = true) { win.classList.toggle("settle", settle); place(win, zone ? zoneRect(zone) : free); }
@@ -182,7 +170,7 @@ bar.addEventListener("pointermove", e => {
     drag.dx = x - free.x; drag.dy = y - free.y;
   }
   free.x = x - drag.dx;
-  free.y = Math.max(TOP, Math.min(y - drag.dy, screen_.clientHeight - BOTTOM - 40));
+  free.y = Math.max(TOP, Math.min(y - drag.dy, screen_.clientHeight - 40));
   show(false);
   drag.zone = zoneAt(x, y);
   ghost.classList.toggle("on", !!drag.zone);
@@ -203,10 +191,10 @@ bar.addEventListener("pointercancel", drop);
 bar.addEventListener("dblclick", e => { if (!e.target.closest("button")) maximise(); });
 $("menubar").addEventListener("dblclick", maximise);
 $("green").addEventListener("click", maximise);
-$("red").addEventListener("click", () => { screen_.classList.add("closed"); $("app").focus({ focusVisible: false }); });
-$("app").addEventListener("click", () => {
-  if (!screen_.classList.contains("closed")) return;
-  screen_.classList.remove("closed"); zone = null; free = start(); show(false);
+// Closing quits the app. It comes back after a moment, so the demo can go on.
+$("red").addEventListener("click", () => {
+  screen_.classList.add("closed");
+  setTimeout(() => { screen_.classList.remove("closed"); zone = null; free = start(); show(false); }, 1200);
 });
 addEventListener("resize", () => { if (!zone) free = start(); show(false); });
 free = start(); show(false);
