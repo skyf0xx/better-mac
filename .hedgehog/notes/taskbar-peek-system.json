@@ -1,0 +1,10 @@
+{
+  "task": "TASKBAR-PEEK-SYSTEM",
+  "notes": [
+    {
+      "kind": "decision",
+      "note": "WindowPictures.fullSize returns the frame measured from the top left of the main display, so AppKit callers flip it.",
+      "logged_at": "2026-12-31T20:18:10.517Z"
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "id": "taskbar-peek",
+  "goal": "Resting the pointer on a window preview shows that window at full size where it sits, without switching to it",
+  "outcome": "Hovering a preview card dims the screen and shows the window at its real size and place; leaving the card removes it; clicking still switches to the window",
+  "priority": 100,
+  "requirements": [],
+  "depends_on": [],
+  "extends": "taskbar"
+}

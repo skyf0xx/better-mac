@@ -1,0 +1,6 @@
+{
+  "task": "TASKBAR-PEEK-PROBE",
+  "commit_message": "test(taskbar-peek): probe macOS behaviour",
+  "verified_at": "2026-12-31T20:17:38.198Z",
+  "verify_ran": false
+}
