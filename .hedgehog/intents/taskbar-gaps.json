@@ -1,0 +1,20 @@
+{
+  "id": "taskbar-gaps",
+  "goal": "The taskbar shows every open app, and the macOS Dock stays hidden while it runs.",
+  "outcome": "no open app is missing and the Dock never comes back while the taskbar runs",
+  "priority": 100,
+  "requirements": [
+    {
+      "id": "TASKBAR-GAPS-ACCEPTANCE-1",
+      "kind": "acceptance",
+      "statement": "When macOS reports no process identifier for an app, as for Discord, the app still has a button, an active indicator and previews."
+    },
+    {
+      "id": "TASKBAR-GAPS-ACCEPTANCE-2",
+      "kind": "acceptance",
+      "statement": "When automatic hiding of the Dock is turned off while the taskbar runs, the Dock is hidden again at once. Quitting still restores the user's own settings."
+    }
+  ],
+  "depends_on": [],
+  "extends": "taskbar"
+}
