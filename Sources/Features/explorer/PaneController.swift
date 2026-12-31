@@ -287,7 +287,8 @@ final class PaneController: NSViewController {
                 guard let self, let folder = dropFolder(item) else { return false }
                 return FileDrop.accept(drag, into: folder, window: view.window) { [weak self] in self?.reveal($0, in: folder) }
             },
-            canDrag: { [weak self] in self?.location.archive == nil }
+            canDrag: { [weak self] in self?.location.archive == nil },
+            rename: { [weak self] in self?.perform(.rename) }
         )
         let made: any FolderContent = switch options.mode {
         case .list: FolderListView(events: contentEvents)

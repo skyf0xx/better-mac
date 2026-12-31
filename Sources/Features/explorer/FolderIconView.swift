@@ -50,6 +50,7 @@ final class FolderIconView: NSObject, FolderContent, NSCollectionViewDataSource,
     func show(_ items: [FolderItem], sort: FolderSort) {
         // Rebuilding the icons between two clicks would lose the double click.
         guard items != self.items else { return }
+        grid.slowClick.cancel()
         self.items = items
         grid.reloadData()
     }
@@ -109,6 +110,10 @@ final class FolderIconView: NSObject, FolderContent, NSCollectionViewDataSource,
 
     // MARK: Dragging
 
+    func collectionView(_ collectionView: NSCollectionView, draggingSession session: NSDraggingSession, willBeginAt screenPoint: NSPoint, forItemsAt indexPaths: Set<IndexPath>) {
+        grid.slowClick.cancel()
+    }
+
     func collectionView(_ collectionView: NSCollectionView, pasteboardWriterForItemAt indexPath: IndexPath) -> (any NSPasteboardWriting)? {
         events.canDrag() ? items[indexPath.item].url as NSURL : nil
     }
@@ -116,6 +121,7 @@ final class FolderIconView: NSObject, FolderContent, NSCollectionViewDataSource,
     private final class Grid: NSCollectionView {
         private static let typingPause: TimeInterval = 1
         var events = FolderContentEvents()
+        let slowClick = SlowClick()
         var find: (String) -> Void = { _ in }
         var folder: (IndexPath) -> FolderItem? = { _ in nil }
         /// The folder under a drag.
@@ -131,6 +137,7 @@ final class FolderIconView: NSObject, FolderContent, NSCollectionViewDataSource,
         private var lastTyped: TimeInterval = 0
 
         override func keyDown(with event: NSEvent) {
+            slowClick.cancel()
             if events.key(event) { return }
             let text = event.characters ?? ""
             let isTyping = event.modifierFlags.isDisjoint(with: [.command, .option, .control])
@@ -164,6 +171,11 @@ final class FolderIconView: NSObject, FolderContent, NSCollectionViewDataSource,
         override func concludeDragOperation(_ sender: (any NSDraggingInfo)?) {}
 
         override func mouseDown(with event: NSEvent) {
+            slowClick.cancel()
+            if let path = indexPathForItem(at: convert(event.locationInWindow, from: nil)), selectionIndexPaths == [path],
+               let label = item(at: path)?.textField, label.bounds.contains(label.convert(event.locationInWindow, from: nil)) {
+                slowClick.press(event, in: self, isStillSelected: { [weak self] in self?.selectionIndexPaths == [path] }, rename: events.rename)
+            }
             super.mouseDown(with: event)
             if event.clickCount == 2, indexPathForItem(at: convert(event.locationInWindow, from: nil)) != nil { events.open() }
         }
@@ -182,6 +194,7 @@ final class FolderIconView: NSObject, FolderContent, NSCollectionViewDataSource,
         }
 
         override func menu(for event: NSEvent) -> NSMenu? {
+            slowClick.cancel()
             window?.makeFirstResponder(self)
             if let path = indexPathForItem(at: convert(event.locationInWindow, from: nil)) {
                 if !selectionIndexPaths.contains(path) { selectionIndexPaths = [path] }
