@@ -39,6 +39,7 @@ final class TaskbarPanel: NSPanel {
 
     func fitToScreen() {
         guard let screen = NSScreen.screens.first else { return }
+        model.width = screen.frame.width
         setFrame(NSRect(x: screen.frame.minX, y: screen.frame.minY, width: screen.frame.width, height: model.size.barHeight), display: true)
     }
 }

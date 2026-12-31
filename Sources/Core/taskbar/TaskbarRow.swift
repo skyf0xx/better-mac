@@ -5,12 +5,16 @@ public struct TaskbarRow: Equatable, Sendable {
     static let margin: CGFloat = 6
     static let spacing: CGFloat = 2
 
-    private let buttonWidth: CGFloat
+    public let buttonWidth: CGFloat
+    public let iconSize: CGFloat
     private let lastIndex: Int
     private var step: CGFloat { buttonWidth + Self.spacing }
 
-    public init(size: TaskbarSize, count: Int) {
-        buttonWidth = size.buttonSize.width
+    /// Buttons that do not fit the width of the taskbar become narrower, and their icons smaller.
+    public init(size: TaskbarSize, count: Int, width: CGFloat) {
+        let share = (width - 2 * Self.margin) / CGFloat(max(count, 1)) - Self.spacing
+        buttonWidth = min(size.buttonSize.width, max(share, 1))
+        iconSize = min(size.iconSize, max(buttonWidth - 4, 1))
         lastIndex = max(count - 1, 0)
     }
 

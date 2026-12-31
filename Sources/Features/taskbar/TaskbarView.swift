@@ -23,7 +23,8 @@ final class TaskbarModel {
     var buttons: [TaskbarButton] = []
     var size = TaskbarSize.standard
     var drag: Drag?
-    var row: TaskbarRow { TaskbarRow(size: size, count: buttons.count) }
+    var width: CGFloat = 0
+    var row: TaskbarRow { TaskbarRow(size: size, count: buttons.count, width: width) }
 
     @ObservationIgnored var click: (TaskbarItemID) -> Void = { _ in }
     @ObservationIgnored var hover: (TaskbarItemID?) -> Void = { _ in }
@@ -63,16 +64,16 @@ private struct TaskbarButtonView: View {
     let model: TaskbarModel
     @State private var isHovered = false
 
-    private var size: TaskbarSize { model.size }
+    private var iconSize: CGFloat { model.row.iconSize }
     /// Relative to the small taskbar.
-    private var scale: CGFloat { size.iconSize / TaskbarSize.small.iconSize }
+    private var scale: CGFloat { iconSize / TaskbarSize.small.iconSize }
 
     var body: some View {
         Image(nsImage: button.icon)
             .resizable()
-            .frame(width: size.iconSize, height: size.iconSize)
+            .frame(width: iconSize, height: iconSize)
             .overlay(alignment: .bottomTrailing) { profileBadge }
-            .frame(width: size.buttonSize.width, height: size.buttonSize.height)
+            .frame(width: model.row.buttonWidth, height: model.size.buttonSize.height)
             .background(RoundedRectangle(cornerRadius: 6).fill(.primary.opacity(fill)))
             .overlay(alignment: .bottom) { indicator }
             .contentShape(Rectangle())
