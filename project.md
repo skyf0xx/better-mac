@@ -159,7 +159,7 @@ Denied access, disconnected drives, read-only locations and failed operations sh
 - **Explorer look:** follows Windows 11's File Explorer: tabs in the title bar, the address bar, the command bar, the navigation pane, yellow folders, pale blue selection, Windows column names, file types and sizes in KB, and a status bar. The look is fixed, with no appearance options.
 - **Name clashes:** folders with the same name are joined. For files, one question covers all of them: replace, skip or keep both.
 - **Dropping files:** moves on the same drive and copies to another drive. Option copies, Command moves.
-- **Explorer keys:** Return opens the item; F2 renames it.
+- **Explorer keys:** Return opens the item; F2 renames it, as does a slow second click on the name.
 - **Explorer start:** reopens at the last folder and view.
 - **Three-finger tap:** in a file dialog, opens the path box with the last copied path filled in; the user presses Return.
 - **Name:** Better Mac. Explorer keeps its own name. Bundle identifiers and the settings folder still say "macdesktop", because permissions and settings follow them.
