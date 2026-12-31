@@ -8,7 +8,6 @@ final class TaskbarPanel: NSPanel {
     init(model: TaskbarModel) {
         super.init(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.dockWindow)))
-        // Without fullScreenAuxiliary, macOS leaves the bar out of full-screen Spaces.
         collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
         isOpaque = false
         backgroundColor = .clear

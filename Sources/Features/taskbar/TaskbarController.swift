@@ -55,12 +55,24 @@ final class TaskbarController {
     }
 
     private func refresh() {
+        let isFullScreen = FullScreenSpace.isShowing()
+        showPanel(!isFullScreen)
         let windows = catalog.windows
         list.update(windows: windows, activeWindow: catalog.activeWindow)
         publish()
         pictures.keepOnly(Set(windows.map(\.id)))
         remember(windows.first { $0.id == catalog.activeWindow })
-        trimTallWindows(windows)
+        if !isFullScreen { trimTallWindows(windows) }
+    }
+
+    private func showPanel(_ visible: Bool) {
+        guard let panel, panel.isVisible != visible else { return }
+        if visible {
+            panel.orderFrontRegardless()
+        } else {
+            previews?.hide()
+            panel.orderOut(nil)
+        }
     }
 
     private func publish() {
