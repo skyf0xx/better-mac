@@ -136,7 +136,7 @@ struct PreviewView: View {
             }
         }
         .padding(8)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+        .glassEffect(.regular, in: .rect(cornerRadius: 16))
         .fixedSize()
         .onHoverAlways(hover)
     }
@@ -163,7 +163,7 @@ private struct PreviewCard: View {
         }
         .padding(8)
         .frame(width: 204, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 8).fill(.primary.opacity(isHovered ? 0.1 : 0)))
+        .background(ButtonHighlight(level: isHovered ? .active : .none))
         .onHoverAlways { isHovered = $0 }
         // Both click areas are separate views, so the close button never also chooses the window.
         .overlay { ClickCatcher(click: choose) }
