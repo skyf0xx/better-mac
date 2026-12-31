@@ -48,6 +48,7 @@ final class TaskbarController {
     func start() {
         let previews = PreviewPanel(
             picture: { [pictures] in await pictures.picture(of: $0.id, isMinimised: $0.isMinimised) },
+            fullSize: { [pictures] in await pictures.fullSize(of: $0) },
             choose: { [weak self] in self?.focus($0) },
             close: { [weak self] in self?.close($0) }
         )

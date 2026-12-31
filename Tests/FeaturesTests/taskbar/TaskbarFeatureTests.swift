@@ -101,3 +101,11 @@ struct DesktopPinsTests {
         #expect(pins.profileDesktop(of: work) == nil)
     }
 }
+
+@MainActor
+struct PeekPanelTests {
+    @Test func aWindowFrameIsMeasuredFromTheBottomForAppKit() {
+        let frame = CGRect(x: 100, y: 40, width: 800, height: 600)
+        #expect(PeekPanel.flipped(frame, mainHeight: 1000) == CGRect(x: 100, y: 360, width: 800, height: 600))
+    }
+}

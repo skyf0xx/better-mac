@@ -28,6 +28,7 @@ final class PreviewPanel {
     private let panel: NSPanel
     private let host: NSHostingView<PreviewView>
     private let picture: (TaskbarWindow) async -> CGImage?
+    private let peek: PeekPanel
     private var shown: TaskbarItemID?
     /// The middle of the button, from the left end of the taskbar.
     private var anchor: CGFloat = 0
@@ -36,9 +37,11 @@ final class PreviewPanel {
 
     init(
         picture: @escaping (TaskbarWindow) async -> CGImage?,
+        fullSize: @escaping (WindowID) async -> PeekPanel.Shot?,
         choose: @escaping (WindowID) -> Void, close: @escaping (WindowID) -> Void
     ) {
         self.picture = picture
+        peek = PeekPanel(shot: fullSize)
         panel = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
         host = NSHostingView(rootView: PreviewView(model: model, choose: choose, close: close))
         panel.level = NSWindow.Level(rawValue: TaskbarPanel.stackLevel.rawValue + 1)
@@ -50,6 +53,9 @@ final class PreviewPanel {
         panel.contentView = host
         host.rootView.hover = { [weak self] inside in
             if inside { self?.timer?.cancel() } else { self?.pointerLeft() }
+        }
+        host.rootView.peek = { [peek] window, inside in
+            if inside { peek.pointerEntered(window) } else { peek.pointerLeft() }
         }
     }
 
@@ -76,6 +82,7 @@ final class PreviewPanel {
 
     func show(_ item: TaskbarItem, name: String, above anchor: CGFloat) {
         timer?.cancel()
+        peek.hide()
         shown = item.id
         self.anchor = anchor
         model.name = name
@@ -86,6 +93,7 @@ final class PreviewPanel {
     func hide() {
         timer?.cancel()
         shown = nil
+        peek.hide()
         panel.orderOut(nil)
     }
 
@@ -98,6 +106,7 @@ final class PreviewPanel {
 
     private func fill(_ windows: [TaskbarWindow]) {
         let known = Dictionary(uniqueKeysWithValues: model.cards.map { ($0.id, $0.picture) })
+        if let peeked = peek.shown, !windows.contains(where: { $0.id == peeked }) { peek.hide() }
         model.cards = windows.map { PreviewModel.Card(window: $0, picture: known[$0.id] ?? nil) }
         place()
         for window in windows {
@@ -124,6 +133,8 @@ struct PreviewView: View {
     let choose: (WindowID) -> Void
     let close: (WindowID) -> Void
     var hover: (Bool) -> Void = { _ in }
+    /// The pointer came onto a card, or left it.
+    var peek: (TaskbarWindow, Bool) -> Void = { _, _ in }
 
     /// Windows beyond one row wrap, so an app with many stays on screen.
     private static let perRow = 6
@@ -132,7 +143,10 @@ struct PreviewView: View {
         let columns = Array(repeating: GridItem(.fixed(204), spacing: 6), count: min(max(model.cards.count, 1), Self.perRow))
         LazyVGrid(columns: columns, spacing: 6) {
             ForEach(model.cards) { card in
-                PreviewCard(card: card, name: model.name, choose: { choose(card.id) }, close: { close(card.id) })
+                PreviewCard(
+                    card: card, name: model.name, choose: { choose(card.id) }, close: { close(card.id) },
+                    peek: { peek(card.window, $0) }
+                )
             }
         }
         .padding(8)
@@ -147,6 +161,7 @@ private struct PreviewCard: View {
     let name: String
     let choose: () -> Void
     let close: () -> Void
+    let peek: (Bool) -> Void
     @State private var isHovered = false
     @State private var isCloseHovered = false
 
@@ -164,7 +179,10 @@ private struct PreviewCard: View {
         .padding(8)
         .frame(width: 204, alignment: .leading)
         .background(ButtonHighlight(level: isHovered ? .strong : .none))
-        .onHoverAlways { isHovered = $0 }
+        .onHoverAlways {
+            isHovered = $0
+            peek($0)
+        }
         // Both click areas are separate views, so the close button never also chooses the window.
         .overlay { ClickCatcher(click: choose) }
         .accessibilityElement()
