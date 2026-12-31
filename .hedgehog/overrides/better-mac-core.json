@@ -1,0 +1,10 @@
+{
+  "task": "BETTER-MAC-CORE",
+  "scope_add": [
+    "Sources/Features/setup/**",
+    "Sources/ShellApp/**",
+    "Resources/**",
+    "scripts/**"
+  ],
+  "reason": "one rename across the name setting, app shell, plists and build scripts"
+}
