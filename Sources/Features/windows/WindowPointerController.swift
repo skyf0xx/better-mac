@@ -27,6 +27,7 @@ final class WindowPointerController {
 
     private let quitter: LastWindowQuitter
     private let overlay = SnapOverlay()
+    private let animator = WindowAnimator()
     private var placements = WindowPlacements()
     private var press = Press.none
     private var pressCount = 0
@@ -46,6 +47,8 @@ final class WindowPointerController {
     }
 
     private func pressed(_ event: CGEvent) -> EventDecision {
+        // A frame read halfway through a move would be saved as the window's own size.
+        animator.finish()
         press = .none
         pressCount += 1
         let modifiers: CGEventFlags = [.maskCommand, .maskAlternate, .maskControl, .maskShift]
@@ -134,8 +137,8 @@ final class WindowPointerController {
         let area = layout.usableArea(of: display)
         let target = placements.toggleTarget(window.id, frame: frame, area: area)
         if placements.isMaximised(window.id, frame: frame, area: area) {
-            window.move(to: target, inside: area)
             placements.forget(window.id)
+            animator.move(window, to: target, inside: area) { _ in }
         } else {
             let restore = placements.savedFrame(window.id, frame: frame) ?? frame
             place(window, in: target, restore: restore, layout: layout, maximised: true)
@@ -143,9 +146,14 @@ final class WindowPointerController {
     }
 
     private func place(_ window: AppWindow, in target: CGRect, restore: CGRect, layout: ScreenLayout, maximised: Bool) {
-        guard let display = layout.display(for: target),
-              let accepted = window.move(to: target, inside: layout.usableArea(of: display)) else { return }
-        record(window, at: accepted, restore: restore, maximised: maximised)
+        guard let display = layout.display(for: target) else { return }
+        animator.move(window, to: target, inside: layout.usableArea(of: display)) { [weak self] accepted in
+            self?.record(window, at: accepted, restore: restore, maximised: maximised)
+            self?.followTrims(window, from: accepted, restore: restore, maximised: maximised)
+        }
+    }
+
+    private func followTrims(_ window: AppWindow, from accepted: CGRect, restore: CGRect, maximised: Bool) {
         let pressesSoFar = pressCount
         Task {
             var recorded = accepted
