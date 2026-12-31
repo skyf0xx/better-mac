@@ -34,16 +34,14 @@ p { margin: 0; }
 .menubar { position: absolute; inset: 0 0 auto; height: 28px; padding: 0 16px; color: #fff; font-size: .82rem; font-weight: 600; line-height: 28px; }
 .window { position: absolute; display: flex; flex-direction: column; border-radius: 12px; background: var(--window); box-shadow: 0 18px 50px rgb(5 20 60 / .38); overflow: hidden; }
 .settle { transition: left .2s, top .2s, width .2s, height .2s; }
-.closed .window, .ghost { display: none; }
 .titlebar { display: flex; align-items: center; gap: 1px; height: 40px; padding: 0 8px; cursor: grab; touch-action: none; font-size: .88rem; font-weight: 600; }
 .titlebar:active { cursor: grabbing; }
-.light { width: 24px; height: 24px; padding: 5px; border: 0; background: none; cursor: pointer; }
+.light { width: 24px; height: 24px; padding: 5px; }
 .light::before { content: ""; display: block; width: 14px; height: 14px; border-radius: 50%; background: var(--c); }
-.light:hover::before { box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 35%, transparent); }
 .red { --c: #f0483e; } .green { --c: #35b84b; }
 .titlebar span { margin-left: 8px; }
 .tips { flex: 1; display: grid; place-content: center; gap: 4px; padding: 0 24px 28px; text-align: center; font-size: 1.15rem; line-height: 1.4; }
-.ghost { position: absolute; border-radius: 12px; background: rgb(255 255 255 / .25); border: 2px solid rgb(255 255 255 / .7); }
+.ghost { display: none; position: absolute; border-radius: 12px; background: rgb(255 255 255 / .25); border: 2px solid rgb(255 255 255 / .7); }
 .ghost.on { display: block; }
 
 kbd { display: inline-block; min-width: 28px; padding: 3px 8px; border-radius: 7px; background: var(--key); font: inherit; font-size: .88rem; font-weight: 500; text-align: center; }
@@ -176,11 +174,11 @@ kbd { display: inline-block; min-width: 1.7em; padding: 0 .35em; border-radius: 
     <div class="ghost" id="ghost"></div>
     <div class="window" id="window">
       <div class="titlebar" id="titlebar">
-        <button class="light red" id="red" aria-label="Close the window and quit"></button>
-        <button class="light green" id="green" aria-label="Maximise or restore the window"></button>
+        <i class="light red" aria-hidden="true"></i>
+        <i class="light green" aria-hidden="true"></i>
         <span>Try me</span>
       </div>
-      <div class="tips"><p>Drag me to an edge or corner or press my green button</p></div>
+      <div class="tips"><p>Drag me to an edge or corner</p></div>
     </div>
   </div>
 
@@ -243,10 +241,8 @@ function zoneAt(x, y) {
   return y < TOP + 6 ? "full" : null;
 }
 function show(settle = true) { win.classList.toggle("settle", settle); place(win, zone ? zoneRect(zone) : free); }
-function maximise() { zone = zone === "full" ? null : "full"; show(); }
 
 bar.addEventListener("pointerdown", e => {
-  if (e.target.closest("button")) return;
   drag = { x: e.clientX, y: e.clientY, moved: false };
   bar.setPointerCapture(e.pointerId);
 });
@@ -281,14 +277,6 @@ function drop() {
 }
 bar.addEventListener("pointerup", drop);
 bar.addEventListener("pointercancel", drop);
-bar.addEventListener("dblclick", e => { if (!e.target.closest("button")) maximise(); });
-$("menubar").addEventListener("dblclick", maximise);
-$("green").addEventListener("click", maximise);
-// Closing quits the app. It comes back after a moment, so the demo can go on.
-$("red").addEventListener("click", () => {
-  screen_.classList.add("closed");
-  setTimeout(() => { screen_.classList.remove("closed"); zone = null; free = start(); show(false); }, 1200);
-});
 addEventListener("resize", () => { if (!zone) free = start(); show(false); });
 free = start(); show(false);
 
