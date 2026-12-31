@@ -1,0 +1,15 @@
+{
+  "task": "TASKBAR-PROBE",
+  "notes": [
+    {
+      "kind": "decision",
+      "note": "Browser profile: read the suffix after the browser name in the Accessibility title (Edge puts a zero-width space in its name; ignore untitled windows). Open a pinned profile by pressing its item in the browser's Profiles menu, which also lists every profile.",
+      "logged_at": "2026-12-31T05:25:15.519Z"
+    },
+    {
+      "kind": "decision",
+      "note": "Other utilities (Sidebar, Loop) may resize windows about 0.5 s after a change; do not treat that as a user action.",
+      "logged_at": "2026-12-31T05:25:16.128Z"
+    }
+  ]
+}
