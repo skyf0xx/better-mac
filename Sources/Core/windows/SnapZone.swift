@@ -1,6 +1,8 @@
 import CoreGraphics
 
 public enum SnapZone: CaseIterable, Sendable {
+    /// Fills the area, as maximising does.
+    case top
     case left, right
     case topLeft, topRight, bottomLeft, bottomRight
 
@@ -15,7 +17,7 @@ public enum SnapZone: CaseIterable, Sendable {
         let frame = display.frame
         let nearLeft = point.x <= frame.minX + edgeReach
         let nearRight = point.x >= frame.maxX - edgeReach
-        guard nearLeft || nearRight else { return nil }
+        guard nearLeft || nearRight else { return point.y <= frame.minY + edgeReach ? .top : nil }
         if point.y <= frame.minY + cornerReach { return nearLeft ? .topLeft : .topRight }
         if point.y >= frame.maxY - cornerReach { return nearLeft ? .bottomLeft : .bottomRight }
         return nearLeft ? .left : .right
@@ -27,6 +29,7 @@ public enum SnapZone: CaseIterable, Sendable {
         let rightX = area.minX + halfWidth
         let bottomY = area.minY + halfHeight
         return switch self {
+        case .top: area
         case .left: CGRect(x: area.minX, y: area.minY, width: halfWidth, height: area.height)
         case .right: CGRect(x: rightX, y: area.minY, width: area.maxX - rightX, height: area.height)
         case .topLeft: CGRect(x: area.minX, y: area.minY, width: halfWidth, height: halfHeight)

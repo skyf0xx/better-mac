@@ -32,6 +32,7 @@ struct SnapZoneTests {
         (CGPoint(x: 0, y: 600), SnapZone.left), (CGPoint(x: 0, y: 20), .topLeft),
         (CGPoint(x: 2, y: 1168), .bottomLeft), (CGPoint(x: 2799, y: 400), .right),
         (CGPoint(x: 2799, y: 10), .topRight), (CGPoint(x: 2799, y: 799), .bottomRight),
+        (CGPoint(x: 900, y: 0), .top), (CGPoint(x: 2300, y: 3), .top),
     ])
     func sidesAndCorners(point: CGPoint, zone: SnapZone) {
         #expect(SnapZone.at(point, in: layout) == zone)
@@ -39,7 +40,7 @@ struct SnapZoneTests {
 
     @Test func awayFromTheSidesNothingSnaps() {
         #expect(SnapZone.at(CGPoint(x: 900, y: 600), in: layout) == nil)
-        #expect(SnapZone.at(CGPoint(x: 900, y: 0), in: layout) == nil)
+        #expect(SnapZone.at(CGPoint(x: 900, y: 1168), in: layout) == nil)
     }
 
     @Test func zonesTileAnOddSizedAreaExactly() {
@@ -48,6 +49,7 @@ struct SnapZoneTests {
         let covered = quarters.map { $0.frame(in: odd) }
         #expect(covered.reduce(0) { $0 + $1.width * $1.height } == odd.width * odd.height)
         #expect(covered.reduce(CGRect.null) { $0.union($1) } == odd)
+        #expect(SnapZone.top.frame(in: odd) == odd)
         #expect(SnapZone.left.frame(in: odd).union(SnapZone.right.frame(in: odd)) == odd)
     }
 }
