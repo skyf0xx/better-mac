@@ -73,7 +73,7 @@ The existing Hammerspoon script (`~/.hammerspoon/init.lua`) is the behavioural r
 
 | Feature | Status | How |
 |---|---|---|
-| Take over ⌘Tab | 🧪 | Disable the system shortcut with the private `CGSSetSymbolicHotKeyEnabled`, then register our own. Restore it on quit and check it at launch in case of a crash. Fallback: ⌥Tab |
+| Take over ⌘Tab | ✅ | The shared event tap consumes ⌘Tab before the system switcher sees it. No system setting changes, so ⌘Tab works normally again after a quit or a crash. While a password field is active macOS hides key presses from apps, and the system switcher opens instead |
 | Overlay of individual windows, keyboard navigation, activate on release | ✅ | `NSPanel` overlay plus an event tap that detects ⌘ being released |
 | Most-recently-used order | ✅ | Track Accessibility focus changes from launch |
 | Thumbnails | 🟡 | Shared with the taskbar previews |
@@ -115,7 +115,7 @@ Denied access, disconnected drives, read-only locations and failed operations sh
 |---|---|---|
 | Permission prompts | ✅ | Detect missing permissions and open the right System Settings page |
 | Start at login | ✅ | `SMAppService`; no privileged helper |
-| Restore macOS on quit | ✅ | Put back the Dock settings and ⌘Tab |
+| Restore macOS on quit | ✅ | Put back the Dock settings. ⌘Tab needs no repair |
 
 ## UX decisions
 
@@ -146,5 +146,5 @@ Each stage is usable on its own and retires an existing tool. Its 🧪 items are
 | 1 | Window management, and the window tracking that later stages use | Hammerspoon script, BetterTouchTool gesture | None |
 | 2 | Taskbar with previews | Sidebar | Reserving taskbar space; telling browser profiles apart; finding and activating windows on other Spaces |
 | 3 | File cut and paste in Finder | Command X | None |
-| 4 | ⌘Tab window switcher | Built-in app switcher | Taking over ⌘Tab |
+| 4 | ⌘Tab window switcher | Built-in app switcher | None |
 | 5 | Explorer and path paste | Bloom | Three-finger tap; acting as the default file manager |
