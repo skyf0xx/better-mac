@@ -10,9 +10,16 @@ private func CGSMainConnectionID() -> Int32
 @_silgen_name("CGSCopySpacesForWindows")
 private func CGSCopySpacesForWindows(_ connection: Int32, _ mask: Int32, _ windows: CFArray) -> Unmanaged<CFArray>?
 
+@_silgen_name("CGSHWCaptureWindowList")
+private func CGSHWCaptureWindowList(
+    _ connection: Int32, _ windows: UnsafePointer<CGWindowID>, _ count: Int32, _ options: UInt32
+) -> Unmanaged<CFArray>?
+
 /// What the window server knows about windows on every Space. Uses private macOS calls.
 @MainActor
 public enum WindowServer {
+    private static let ignoreClipping: UInt32 = 1 << 11
+    private static let fullResolution: UInt32 = 1 << 8
     private static let currentSpaces: Int32 = 5
     private static let everySpace: Int32 = 7
 
@@ -49,6 +56,16 @@ public enum WindowServer {
                   let frame = CGRect(dictionaryRepresentation: bounds) else { return false }
             return CGRect(x: frame.minX, y: frame.minY, width: frame.width, height: min(reach, frame.height)).contains(point)
         }
+    }
+
+    /// A picture of one window without its shadow, taken in about 2 ms where ScreenCaptureKit needs about 75.
+    /// Nil without the Screen Recording permission.
+    public static func picture(of window: WindowID) -> CGImage? {
+        guard CGPreflightScreenCaptureAccess() else { return nil }
+        var number = window.number
+        let images = CGSHWCaptureWindowList(CGSMainConnectionID(), &number, 1, ignoreClipping | fullResolution)?
+            .takeRetainedValue() as? [CGImage]
+        return images?.first
     }
 
     private static func isAssigned(_ number: CGWindowID, to spaces: Int32) -> Bool {

@@ -56,6 +56,11 @@ struct LiveWindowTests {
             Issue.record("window content mistaken for a title bar")
         }
 
+        if CGPreflightScreenCaptureAccess() {
+            let picture = try #require(WindowServer.picture(of: window.id))
+            #expect(abs(CGFloat(picture.width) / CGFloat(picture.height) - start.width / start.height) < 0.02)
+        }
+
         window.element.set(kAXMinimizedAttribute, to: kCFBooleanTrue)
         usleep(900_000)
         #expect(WindowServer.windows(of: fixture.pid) == [window.id], "a minimised window is still counted")
