@@ -16,6 +16,8 @@ final class FileOperations {
     let clipboard: FileClipboard
     /// The clipboard or the last undoable change is different.
     var onChange: () -> Void = {}
+    /// The first path of each "Copy as path".
+    var onCopyPath: (String) -> Void = { _ in }
     private var running: [TransferControl] = []
     private var done: [(name: String, steps: [UndoStep])] = []
 
@@ -33,6 +35,7 @@ final class FileOperations {
 
     func putPaths(_ files: [URL]) {
         clipboard.write(files.map(\.path).joined(separator: "\n"))
+        files.first.map { onCopyPath($0.path) }
         onChange()
     }
 
