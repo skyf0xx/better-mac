@@ -220,6 +220,19 @@ private struct CommandBar: View {
 
     var body: some View {
         HStack(spacing: 4) {
+            CommandMenu(title: "New", symbol: "plus.circle") {
+                ForEach([FileCommand.newFolder, .newTextDocument], id: \.self) { command in
+                    Button(command.title, systemImage: command.symbol) { actions.perform(command) }
+                }
+            }
+            .disabled(!model.commands.contains(.newFolder))
+            divider
+            ForEach([FileCommand.cut, .copy, .paste, .rename, .delete], id: \.self) { command in
+                ChromeButton(symbol: command.symbol, title: command.title, isEnabled: model.commands.contains(command)) {
+                    actions.perform(command)
+                }
+            }
+            divider
             CommandMenu(title: "Sort", symbol: "arrow.up.arrow.down") {
                 Picker("Sort by", selection: sortKey) {
                     Text("Name").tag(FolderSort.Key.name)
@@ -250,6 +263,8 @@ private struct CommandBar: View {
         .padding(.horizontal, 10)
         .frame(height: 44)
     }
+
+    private var divider: some View { Color(ExplorerTheme.line).frame(width: 1, height: 20).padding(.horizontal, 4) }
 
     private var sortKey: Binding<FolderSort.Key> {
         Binding(get: { model.options.sort.key }, set: { key in

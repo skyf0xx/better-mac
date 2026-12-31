@@ -10,6 +10,9 @@ final class FolderIconView: NSObject, FolderContent, NSCollectionViewDataSource,
     private let pictures: FilePictures
     private let events: FolderContentEvents
     private var items: [FolderItem] = []
+    private var cut: Set<String> = []
+    /// The folder under a drag, or nil for the shown folder.
+    private var target: FolderItem?
 
     init(pictures: FilePictures, events: FolderContentEvents) {
         self.pictures = pictures
@@ -28,6 +31,8 @@ final class FolderIconView: NSObject, FolderContent, NSCollectionViewDataSource,
         grid.dataSource = self
         grid.delegate = self
         grid.events = events
+        grid.registerForDraggedTypes(FileDrop.types)
+        for isLocal in [true, false] { grid.setDraggingSourceOperationMask(FileDrop.offered, forLocal: isLocal) }
         grid.find = { [weak self] in self?.selectFirst(startingWith: $0) }
         grid.setAccessibilityLabel("Files")
         scroll.documentView = grid
@@ -58,6 +63,24 @@ final class FolderIconView: NSObject, FolderContent, NSCollectionViewDataSource,
 
     func scrollToTop() { grid.scroll(.zero) }
 
+    func showCut(_ paths: Set<String>) {
+        guard paths != cut else { return }
+        cut = paths
+        for path in grid.indexPathsForVisibleItems() { grid.item(at: path)?.view.alphaValue = alpha(items[path.item]) }
+    }
+
+    func beginRename(_ item: FolderItem, done: @escaping (String?) -> Void) {
+        guard let index = items.firstIndex(where: { $0.url.path == item.url.path }) else { return done(nil) }
+        let path = IndexPath(item: index, section: 0)
+        grid.scrollToItems(at: [path], scrollPosition: .nearestHorizontalEdge)
+        grid.layoutSubtreeIfNeeded()
+        guard let cell = grid.item(at: path), let label = cell.textField else { return done(nil) }
+        let name = item.url.lastPathComponent
+        RenameField(name: name, stem: FileNames.stem(of: name, isFolder: item.isFolder), done: done).cover(label, in: cell.view)
+    }
+
+    private func alpha(_ item: FolderItem) -> CGFloat { item.isHidden || cut.contains(item.url.path) ? 0.5 : 1 }
+
     private func selectFirst(startingWith text: String) {
         guard let item = items.first(where: { $0.name.range(of: text, options: [.anchored, .caseInsensitive, .diacriticInsensitive]) != nil })
         else { return }
@@ -72,11 +95,42 @@ final class FolderIconView: NSObject, FolderContent, NSCollectionViewDataSource,
     func collectionView(_ collectionView: NSCollectionView, itemForRepresentedObjectAt indexPath: IndexPath) -> NSCollectionViewItem {
         let cell = collectionView.makeItem(withIdentifier: IconCell.identifier, for: indexPath)
         (cell as? IconCell)?.show(items[indexPath.item], pictures: pictures)
+        cell.view.alphaValue = alpha(items[indexPath.item])
         return cell
     }
 
     func collectionView(_ collectionView: NSCollectionView, didSelectItemsAt indexPaths: Set<IndexPath>) { events.selectionChanged() }
     func collectionView(_ collectionView: NSCollectionView, didDeselectItemsAt indexPaths: Set<IndexPath>) { events.selectionChanged() }
+
+    // MARK: Dragging
+
+    func collectionView(_ collectionView: NSCollectionView, pasteboardWriterForItemAt indexPath: IndexPath) -> (any NSPasteboardWriting)? {
+        items[indexPath.item].url as NSURL
+    }
+
+    func collectionView(
+        _ collectionView: NSCollectionView, validateDrop info: any NSDraggingInfo,
+        proposedIndexPath: AutoreleasingUnsafeMutablePointer<NSIndexPath>,
+        dropOperation: UnsafeMutablePointer<NSCollectionView.DropOperation>
+    ) -> NSDragOperation {
+        target = nil
+        if let path = grid.indexPathForItem(at: grid.convert(info.draggingLocation, from: nil)), items[path.item].isFolder {
+            let operation = events.dragOver(info, items[path.item])
+            if operation != [] {
+                target = items[path.item]
+                proposedIndexPath.pointee = path as NSIndexPath
+                dropOperation.pointee = .on
+                return operation
+            }
+        }
+        return events.dragOver(info, nil)
+    }
+
+    func collectionView(
+        _ collectionView: NSCollectionView, acceptDrop info: any NSDraggingInfo, indexPath: IndexPath, dropOperation: NSCollectionView.DropOperation
+    ) -> Bool {
+        events.drop(info, target)
+    }
 
     private final class Grid: NSCollectionView {
         private static let typingPause: TimeInterval = 1
@@ -86,8 +140,7 @@ final class FolderIconView: NSObject, FolderContent, NSCollectionViewDataSource,
         private var lastTyped: TimeInterval = 0
 
         override func keyDown(with event: NSEvent) {
-            if event.isReturn { return events.open() }
-            if event.isBackspace { return events.back() }
+            if events.key(event) { return }
             let text = event.characters ?? ""
             let isTyping = event.modifierFlags.isDisjoint(with: [.command, .option, .control])
                 && !text.isEmpty && text.unicodeScalars.allSatisfy(CharacterSet.alphanumerics.union(.punctuationCharacters).contains)
@@ -166,10 +219,13 @@ private final class IconCell: NSCollectionViewItem {
         didSet { (view as? IconBox)?.isSelected = isSelected }
     }
 
+    override var highlightState: NSCollectionViewItem.HighlightState {
+        didSet { (view as? IconBox)?.isDropTarget = highlightState == .asDropTarget }
+    }
+
     func show(_ item: FolderItem, pictures: FilePictures) {
         thumbnail?.cancel()
         textField?.stringValue = item.name
-        view.alphaValue = item.isHidden ? 0.5 : 1
         view.setAccessibilityLabel(item.name)
         imageView?.image = ExplorerIcons.icon(for: item, side: Self.side)
         guard !item.isFolder else { return }
@@ -186,6 +242,9 @@ private final class IconBox: NSView {
     var isSelected = false {
         didSet { needsDisplay = true }
     }
+    var isDropTarget = false {
+        didSet { needsDisplay = true }
+    }
     private var isHovered = false {
         didSet { needsDisplay = true }
     }
@@ -200,8 +259,8 @@ private final class IconBox: NSView {
     override func mouseExited(with event: NSEvent) { isHovered = false }
 
     override func draw(_ dirtyRect: NSRect) {
-        guard isSelected || isHovered else { return }
-        (isSelected ? ExplorerTheme.selection : ExplorerTheme.hover).setFill()
+        guard isSelected || isHovered || isDropTarget else { return }
+        (isSelected || isDropTarget ? ExplorerTheme.selection : ExplorerTheme.hover).setFill()
         NSBezierPath(roundedRect: bounds, xRadius: 4, yRadius: 4).fill()
     }
 }

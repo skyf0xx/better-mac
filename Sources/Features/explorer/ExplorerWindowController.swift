@@ -80,7 +80,14 @@ final class ExplorerWindowController: NSWindowController, NSWindowDelegate {
         tabs.flatMap(\.all).forEach { $0.refresh() }
     }
 
-    func windowDidBecomeKey(_ notification: Notification) { store.remember(activePane.location, options: activePane.options) }
+    func clipboardChanged() { tabs.flatMap(\.all).forEach { $0.clipboardChanged() } }
+
+    /// Another app may have changed the clipboard in the meantime.
+    func windowDidBecomeKey(_ notification: Notification) {
+        store.remember(activePane.location, options: activePane.options)
+        clipboardChanged()
+    }
+
     func windowWillClose(_ notification: Notification) { windows.closed(self) }
 
     // MARK: Tabs
@@ -146,6 +153,7 @@ final class ExplorerWindowController: NSWindowController, NSWindowDelegate {
         model.options = pane.options
         model.isSplit = activeTab.isSplit
         model.status = pane.status
+        model.commands = pane.availableCommands
         window?.title = LocationNames.name(of: pane.location)
         navigation.mark(pane.location)
     }
@@ -159,7 +167,8 @@ final class ExplorerWindowController: NSWindowController, NSWindowDelegate {
             go: { [weak self] in self?.activePane.go(to: $0) }, goToText: { [weak self] in self?.go(toTyped: $0) },
             returnToFiles: { [weak self] in self?.activePane.takeKeyboard() },
             showChildren: { [weak self] in self?.showChildren(of: $0) },
-            change: { [weak self] in self?.activePane.changeOptions($0) }, toggleSplit: { [weak self] in self?.toggleSplit() }
+            change: { [weak self] in self?.activePane.changeOptions($0) }, toggleSplit: { [weak self] in self?.toggleSplit() },
+            perform: { [weak self] in self?.activePane.perform($0) }
         )
         let chrome = NSHostingView(rootView: ExplorerChrome(model: model, actions: actions))
         // The tab strip sits in the title bar's space.

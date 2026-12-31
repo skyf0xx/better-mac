@@ -25,6 +25,7 @@ final class ChromeModel {
     var crumbs: [Crumb] = []
     var options = FolderViewOptions()
     var isSplit = false
+    var commands: Set<FileCommand> = []
     var status = PaneStatus()
     var isEditingPath = false
 
@@ -64,4 +65,5 @@ struct ChromeActions {
     var showChildren: (ExplorerLocation) -> Void
     var change: ((inout FolderViewOptions) -> Void) -> Void
     var toggleSplit: () -> Void
+    var perform: (FileCommand) -> Void
 }

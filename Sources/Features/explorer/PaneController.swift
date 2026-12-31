@@ -1,4 +1,5 @@
 import AppKit
+import Carbon.HIToolbox
 import DeskCore
 import DeskSystem
 import SwiftUI
@@ -24,7 +25,7 @@ final class PaneController: NSViewController {
     private let placeholder = PanePlaceholder()
     private let marker = NSBox()
     private let places = PlacesModel()
-    private var content: (any FolderContent)?
+    private(set) var content: (any FolderContent)?
     private var shownView: NSView?
     private var allItems: [FolderItem] = []
     private var items: [FolderItem] = []
@@ -33,6 +34,10 @@ final class PaneController: NSViewController {
     private var drives: [URL] = []
     private var loading: Task<Void, Never>?
     private var needsAnotherLoad = false
+    /// What to select, and whether to rename it, once the folder has been read again.
+    private var waiting: (paths: Set<String>, isRenaming: Bool)?
+    /// A list that reloads would throw away the name being typed.
+    private var isRenaming = false
 
     private(set) var history: BrowserHistory
     private(set) var options: FolderViewOptions
@@ -163,6 +168,38 @@ final class PaneController: NSViewController {
         opened(selecting: nil)
     }
 
+    func renameSelection() {
+        guard let item = selectedItems.first, let content, !isRenaming else { return }
+        isRenaming = true
+        content.beginRename(item) { [weak self] name in
+            guard let self else { return }
+            isRenaming = false
+            takeKeyboard()
+            if let name { finishRename(item, to: name) }
+            if needsAnotherLoad { load(selecting: nil) }
+        }
+    }
+
+    func clipboardChanged() {
+        content?.showCut(FileOperations.shared.cutPaths)
+        events.changed(self)
+    }
+
+    private func handleKey(_ event: NSEvent) -> Bool {
+        let hasCommand = event.modifierFlags.contains(.command)
+        guard event.modifierFlags.isDisjoint(with: [.option, .control]) else { return false }
+        switch (Int(event.keyCode), hasCommand) {
+        case (kVK_Return, false), (kVK_ANSI_KeypadEnter, false): openSelection()
+        case (kVK_Delete, false): goBack()
+        case (kVK_F2, false): perform(.rename)
+        case (kVK_ForwardDelete, _), (kVK_Delete, true): perform(.delete)
+        default: return false
+        }
+        return true
+    }
+
+    private func dropFolder(_ item: FolderItem?) -> URL? { item?.url ?? location.folder }
+
     /// Mouse side buttons, as in a browser.
     override func otherMouseDown(with event: NSEvent) {
         switch event.buttonNumber {
@@ -195,7 +232,12 @@ final class PaneController: NSViewController {
             openInNewTab: { [weak self] in
                 self?.selectedItems.filter(\.isFolder).forEach { self?.events.openInNewTab(.at($0.url)) }
             },
-            back: { [weak self] in self?.goBack() }
+            key: { [weak self] in self?.handleKey($0) ?? false },
+            dragOver: { [weak self] in FileDrop.operation($0, into: self?.dropFolder($1)) },
+            drop: { [weak self] drag, item in
+                guard let self, let folder = dropFolder(item) else { return false }
+                return FileDrop.accept(drag, into: folder, window: view.window) { [weak self] in self?.reveal($0, in: folder) }
+            }
         )
         let made: any FolderContent = switch options.mode {
         case .list: FolderListView(events: contentEvents)
@@ -203,6 +245,7 @@ final class PaneController: NSViewController {
         }
         content = made
         show(made.view)
+        made.showCut(FileOperations.shared.cutPaths)
         takeKeyboard()
     }
 
@@ -261,6 +304,7 @@ final class PaneController: NSViewController {
         loading?.cancel()
         loading = nil
         needsAnotherLoad = false
+        waiting = nil
         drives = Places.mountedVolumes()
         guard let folder = location.folder else {
             watcher = nil
@@ -274,20 +318,29 @@ final class PaneController: NSViewController {
     }
 
     /// - Parameter paths: what to select, or nil to keep the selection and scroll position.
-    private func load(selecting paths: Set<String>?) {
+    func load(selecting paths: Set<String>?, renaming: Bool = false) {
         guard let folder = location.folder else { return }
-        guard loading == nil else {
+        if let paths { waiting = (paths, renaming) }
+        guard loading == nil, !isRenaming else {
             needsAnotherLoad = true
             return
         }
         needsAnotherLoad = false
+        let wanted = waiting
+        waiting = nil
         loading = Task { [weak self] in
             let result: Result<[FolderItem], FolderError>
             do throws(FolderError) { result = .success(try await FolderReader.read(folder)) } catch { result = .failure(error) }
             guard !Task.isCancelled, let self else { return }
             loading = nil
-            show(result, selecting: paths, folder: folder)
+            guard !isRenaming else {
+                if waiting == nil { waiting = wanted }
+                needsAnotherLoad = true
+                return
+            }
+            show(result, selecting: wanted?.paths, folder: folder)
             if needsAnotherLoad { load(selecting: nil) }
+            if wanted?.isRenaming == true { renameSelection() }
         }
     }
 

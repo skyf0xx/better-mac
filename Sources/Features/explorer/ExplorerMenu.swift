@@ -24,11 +24,18 @@ enum ExplorerMenu {
             menu.addItem(ActionMenuItem("Open in new window") { windows.openWindow(location) })
             menu.addItem(.separator())
             menu.addItem(pinItem(selection[0].url, store: store))
+        } else if !selection.isEmpty, !selection.contains(where: \.isFolder) {
+            OperationMenu.openWith(selection.map(\.url), window: pane.view.window).map(menu.addItem)
         } else if selection.isEmpty, let folder = pane.location.folder {
             menu.addItem(ActionMenuItem("Refresh") { pane.refresh() })
             menu.addItem(.separator())
             menu.addItem(pinItem(folder, store: store))
         }
+        if pane.location.folder != nil {
+            menu.addItem(.separator())
+            OperationMenu.items(for: pane, onSelection: !selection.isEmpty).forEach(menu.addItem)
+        }
+        menu.autoenablesItems = false
         return menu
     }
 

@@ -55,6 +55,7 @@ final class NavigationPane: NSViewController, NSOutlineViewDataSource, NSOutline
         outline.delegate = self
         outline.setAccessibilityLabel("Navigation pane")
         outline.middleClick = { [weak self] row in self?.location(at: row).map { self?.openInNewTab($0) } }
+        outline.registerForDraggedTypes(FileDrop.types)
         let menu = NSMenu()
         menu.delegate = self
         outline.menu = menu
@@ -179,6 +180,18 @@ final class NavigationPane: NSViewController, NSOutlineViewDataSource, NSOutline
         }
         pin(row, in: cell, trailing: -14)
         return cell
+    }
+
+    func outlineView(
+        _ outlineView: NSOutlineView, validateDrop info: any NSDraggingInfo, proposedItem item: Any?, proposedChildIndex index: Int
+    ) -> NSDragOperation {
+        guard let node = item as? Node, let folder = node.location?.folder else { return [] }
+        outlineView.setDropItem(node, dropChildIndex: NSOutlineViewDropOnItemIndex)
+        return FileDrop.operation(info, into: folder)
+    }
+
+    func outlineView(_ outlineView: NSOutlineView, acceptDrop info: any NSDraggingInfo, item: Any?, childIndex index: Int) -> Bool {
+        FileDrop.accept(info, into: (item as? Node)?.location?.folder, window: view.window)
     }
 
     private func pin(_ part: NSView, in cell: NSView, trailing: CGFloat) {

@@ -12,6 +12,7 @@ final class FolderListView: NSObject, FolderContent, NSTableViewDataSource, NSTa
     private let table = Table()
     private let events: FolderContentEvents
     private var items: [FolderItem] = []
+    private var cut: Set<String> = []
     /// Set while the table is changed by code, which it reports the same way as a click.
     private var isUpdating = false
 
@@ -40,6 +41,8 @@ final class FolderListView: NSObject, FolderContent, NSTableViewDataSource, NSTa
         table.target = self
         table.doubleAction = #selector(doubleClicked)
         table.events = events
+        table.registerForDraggedTypes(FileDrop.types)
+        for isLocal in [true, false] { table.setDraggingSourceOperationMask(FileDrop.offered, forLocal: isLocal) }
         table.setAccessibilityLabel("Files")
         scroll.documentView = table
         scroll.hasVerticalScroller = true
@@ -74,6 +77,26 @@ final class FolderListView: NSObject, FolderContent, NSTableViewDataSource, NSTa
 
     func scrollToTop() { table.scrollRowToVisible(0) }
 
+    func showCut(_ paths: Set<String>) {
+        guard paths != cut else { return }
+        cut = paths
+        table.enumerateAvailableRowViews { _, row in
+            for column in 0..<table.numberOfColumns { table.view(atColumn: column, row: row, makeIfNecessary: false)?.alphaValue = alpha(row) }
+        }
+    }
+
+    func beginRename(_ item: FolderItem, done: @escaping (String?) -> Void) {
+        guard let row = items.firstIndex(where: { $0.url.path == item.url.path }) else { return done(nil) }
+        table.scrollRowToVisible(row)
+        guard let cell = table.view(atColumn: 0, row: row, makeIfNecessary: true) as? Cell, let label = cell.textField else { return done(nil) }
+        let name = item.url.lastPathComponent
+        RenameField(name: name, stem: FileNames.stem(of: name, isFolder: item.isFolder), done: done).cover(label, in: cell)
+    }
+
+    private func alpha(_ row: Int) -> CGFloat {
+        items.indices.contains(row) && (items[row].isHidden || cut.contains(items[row].url.path)) ? 0.5 : 1
+    }
+
     @objc private func doubleClicked() {
         if table.clickedRow >= 0 { events.open() }
     }
@@ -87,7 +110,7 @@ final class FolderListView: NSObject, FolderContent, NSTableViewDataSource, NSTa
         let cell = tableView.makeView(withIdentifier: tableColumn.identifier, owner: nil) as? Cell
             ?? Cell(identifier: tableColumn.identifier, hasIcon: key == .name, isTrailing: key == .size)
         let item = items[row]
-        cell.alphaValue = item.isHidden ? 0.5 : 1
+        cell.alphaValue = alpha(row)
         switch key {
         case .name:
             cell.textField?.stringValue = item.name
@@ -117,6 +140,29 @@ final class FolderListView: NSObject, FolderContent, NSTableViewDataSource, NSTa
         guard !isUpdating, let chosen = tableView.sortDescriptors.first,
               let key = chosen.key.flatMap(FolderSort.Key.init) else { return }
         events.sort(FolderSort(key, isAscending: chosen.ascending))
+    }
+
+    // MARK: Dragging
+
+    func tableView(_ tableView: NSTableView, pasteboardWriterForRow row: Int) -> (any NSPasteboardWriting)? { items[row].url as NSURL }
+
+    func tableView(
+        _ tableView: NSTableView, validateDrop info: any NSDraggingInfo, proposedRow row: Int, proposedDropOperation: NSTableView.DropOperation
+    ) -> NSDragOperation {
+        let row = tableView.row(at: tableView.convert(info.draggingLocation, from: nil))
+        if items.indices.contains(row), items[row].isFolder {
+            let operation = events.dragOver(info, items[row])
+            if operation != [] {
+                tableView.setDropRow(row, dropOperation: .on)
+                return operation
+            }
+        }
+        tableView.setDropRow(-1, dropOperation: .on)
+        return events.dragOver(info, nil)
+    }
+
+    func tableView(_ tableView: NSTableView, acceptDrop info: any NSDraggingInfo, row: Int, dropOperation: NSTableView.DropOperation) -> Bool {
+        events.drop(info, items.indices.contains(row) ? items[row] : nil)
     }
 
     func tableViewSelectionDidChange(_ notification: Notification) {
@@ -163,7 +209,7 @@ final class FolderListView: NSObject, FolderContent, NSTableViewDataSource, NSTa
         var events = FolderContentEvents()
 
         override func keyDown(with event: NSEvent) {
-            if event.isReturn { events.open() } else if event.isBackspace { events.back() } else { super.keyDown(with: event) }
+            if !events.key(event) { super.keyDown(with: event) }
         }
 
         override func becomeFirstResponder() -> Bool {
@@ -186,17 +232,5 @@ final class FolderListView: NSObject, FolderContent, NSTableViewDataSource, NSTa
             }
             return events.menu()
         }
-    }
-}
-
-extension NSEvent {
-    /// Return or the keypad's Enter, without Command, Option or Control.
-    var isReturn: Bool {
-        (keyCode == 36 || keyCode == 76) && modifierFlags.isDisjoint(with: [.command, .option, .control])
-    }
-
-    /// The Backspace key, which goes back as in Windows.
-    var isBackspace: Bool {
-        keyCode == 51 && modifierFlags.isDisjoint(with: [.command, .option, .control])
     }
 }
