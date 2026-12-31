@@ -49,10 +49,13 @@ public enum FileChanges {
     }
 
     @concurrent
-    public static func trash(_ items: [URL]) async -> [OperationFailure] {
-        items.compactMap { item in
+    public static func trash(_ items: [URL]) async -> (failures: [OperationFailure], undo: [UndoStep]) {
+        var undo: [UndoStep] = []
+        let failures = items.compactMap { item -> OperationFailure? in
             do {
-                try FileManager.default.trashItem(at: item, resultingItemURL: nil)
+                var trashed: NSURL?
+                try FileManager.default.trashItem(at: item, resultingItemURL: &trashed)
+                if let trashed { undo.append(.trashed(from: item, to: trashed as URL)) }
                 return nil
             } catch let error as CocoaError where error.code == .featureUnsupported {
                 return OperationFailure(name: item.lastPathComponent, reason: "This drive has no Trash.")
@@ -62,6 +65,7 @@ public enum FileChanges {
                 return OperationFailure(name: item.lastPathComponent, reason: reason)
             }
         }
+        return (failures, undo)
     }
 }
 

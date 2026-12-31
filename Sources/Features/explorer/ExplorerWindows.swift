@@ -13,7 +13,7 @@ final class ExplorerWindows {
     init(store: ExplorerStore) {
         self.store = store
         store.onQuickAccessChange = { [weak self] in self?.controllers.forEach { $0.quickAccessChanged() } }
-        FileOperations.shared.onClipboardChange = { [weak self] in self?.controllers.forEach { $0.clipboardChanged() } }
+        FileOperations.shared.onChange = { [weak self] in self?.controllers.forEach { $0.clipboardChanged() } }
         driveWatcher = DriveWatcher { [weak self] in self?.controllers.forEach { $0.drivesChanged() } }
     }
 

@@ -26,6 +26,7 @@ final class ChromeModel {
     var options = FolderViewOptions()
     var isSplit = false
     var commands: Set<FileCommand> = []
+    var undoTitle: String?
     var status = PaneStatus()
     var isEditingPath = false
 
@@ -66,4 +67,5 @@ struct ChromeActions {
     var change: ((inout FolderViewOptions) -> Void) -> Void
     var toggleSplit: () -> Void
     var perform: (FileCommand) -> Void
+    var undo: () -> Void
 }

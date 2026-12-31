@@ -160,6 +160,7 @@ final class PaneController: NSViewController {
             marker.trailingAnchor.constraint(equalTo: root.trailingAnchor),
             marker.heightAnchor.constraint(equalToConstant: 2),
             holder.widthAnchor.constraint(equalTo: stack.widthAnchor),
+            notice.widthAnchor.constraint(equalTo: stack.widthAnchor),
             root.widthAnchor.constraint(greaterThanOrEqualToConstant: 280),
             placeholder.centerXAnchor.constraint(equalTo: holder.centerXAnchor),
             placeholder.topAnchor.constraint(equalTo: holder.topAnchor, constant: 70),
@@ -275,7 +276,7 @@ final class PaneController: NSViewController {
             places.drives = Places.drives().map { drive in
                 let space = Places.space(on: drive.url)
                 let detail = space.map { "\(FileDetails.shortSize($0.free)) free of \(FileDetails.shortSize($0.total))" } ?? ""
-                return PlacesModel.Tile(location: .at(drive.url), name: drive.name, detail: detail, usedShare: space?.usedShare)
+                return PlacesModel.Tile(location: .at(drive.url), name: drive.name, detail: detail, usedShare: space?.usedShare, canEject: DriveEjector.canEject(drive.url))
             }
         }
         if !(shownView is NSHostingView<PlacesPage>) {
@@ -283,6 +284,7 @@ final class PaneController: NSViewController {
                 go: { [weak self] in self?.go(to: $0) }, open: { [weak self] in self?.open(file: $0) },
                 openInNewTab: { [weak self] in self?.events.openInNewTab($0) },
                 unpin: { [weak self] in self?.store.setPinned(false, $0) },
+                eject: { [weak self] in DriveEject.run($0, window: self?.view.window) },
                 focused: { [weak self] in self.map { $0.events.focused($0) } }
             )))
             page.sizingOptions = []

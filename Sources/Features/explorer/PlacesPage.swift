@@ -12,6 +12,7 @@ final class PlacesModel {
         let name: String
         let detail: String
         var usedShare: Double?
+        var canEject = false
         var id: ExplorerLocation { location }
     }
 
@@ -35,6 +36,7 @@ struct PlacesPage: View {
         var open: (URL) -> Void
         var openInNewTab: (ExplorerLocation) -> Void
         var unpin: (URL) -> Void
+        var eject: (URL) -> Void
         var focused: () -> Void
     }
 
@@ -89,6 +91,10 @@ struct PlacesPage: View {
                         if model.isHome, let folder = item.location.folder {
                             Divider()
                             Button("Unpin from Quick access") { actions.unpin(folder) }
+                        }
+                        if item.canEject, let drive = item.location.folder {
+                            Divider()
+                            Button("Eject") { actions.eject(drive) }
                         }
                     }
             }

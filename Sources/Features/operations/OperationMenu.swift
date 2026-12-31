@@ -10,7 +10,8 @@ enum OperationMenu {
     /// - Parameter onSelection: false for a right click on the empty part of a folder.
     static func items(for pane: PaneController, onSelection: Bool) -> [NSMenuItem] {
         guard onSelection else {
-            return [item(.paste, pane), .separator(), newItems(pane), .separator(), item(.copyPath, pane)]
+            let undo = FileOperations.shared.undoTitle.map { [ActionMenuItem($0) { pane.undoLast() }] } ?? []
+            return undo + [item(.paste, pane), .separator(), newItems(pane), .separator(), item(.copyPath, pane)]
         }
         var paste: [NSMenuItem] = []
         if pane.selectedItems.count == 1, pane.selectedItems[0].isFolder {

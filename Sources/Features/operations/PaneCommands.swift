@@ -27,6 +27,14 @@ extension PaneController: NSMenuItemValidation {
         }
     }
 
+    func undoLast() {
+        Task { [weak self] in
+            let back = await FileOperations.shared.undo(window: self?.view.window)
+            guard let self, let folder = location.folder else { return }
+            reveal(back.filter { $0.deletingLastPathComponent().path == folder.path }, in: folder)
+        }
+    }
+
     func paste(into folder: URL) {
         Task { [weak self] in
             let made = await FileOperations.shared.paste(into: folder, window: self?.view.window)
@@ -43,6 +51,7 @@ extension PaneController: NSMenuItemValidation {
     func finishRename(_ item: FolderItem, to name: String) {
         do throws(OperationProblem) {
             let renamed = try FileChanges.rename(item.url, to: name)
+            if renamed != item.url { FileOperations.shared.remember("Rename", [.moved(from: item.url, to: renamed)]) }
             reveal([renamed], in: renamed.deletingLastPathComponent())
         } catch {
             let failure = OperationFailure(name: item.name, reason: error.reason)
@@ -53,6 +62,7 @@ extension PaneController: NSMenuItemValidation {
     private func make(_ item: FileChanges.NewItem, in folder: URL) {
         do throws(OperationProblem) {
             let made = try FileChanges.make(item, in: folder)
+            FileOperations.shared.remember("New", [.made(made)])
             load(selecting: [made.path], renaming: true)
         } catch {
             let failure = OperationFailure(name: LocationNames.name(of: location), reason: error.reason)
@@ -66,12 +76,21 @@ extension PaneController: NSMenuItemValidation {
     @objc func copy(_ sender: Any?) { perform(.copy) }
     @objc func paste(_ sender: Any?) { perform(.paste) }
 
+    /// While a name is being typed, undo belongs to the text.
+    @objc func undo(_ sender: Any?) {
+        if let text = view.window?.firstResponder as? NSText { text.undoManager?.undo() } else { undoLast() }
+    }
+
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
         switch item.action {
-        case #selector(cut(_:)): availableCommands.contains(.cut)
-        case #selector(copy(_:)): availableCommands.contains(.copy)
-        case #selector(paste(_:)): availableCommands.contains(.paste)
-        default: true
+        case #selector(undo(_:)):
+            if let text = view.window?.firstResponder as? NSText { return text.undoManager?.canUndo == true }
+            item.title = FileOperations.shared.undoTitle ?? "Undo"
+            return FileOperations.shared.undoTitle != nil
+        case #selector(cut(_:)): return availableCommands.contains(.cut)
+        case #selector(copy(_:)): return availableCommands.contains(.copy)
+        case #selector(paste(_:)): return availableCommands.contains(.paste)
+        default: return true
         }
     }
 }

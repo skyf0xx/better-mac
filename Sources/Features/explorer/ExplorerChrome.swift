@@ -232,6 +232,7 @@ private struct CommandBar: View {
                     actions.perform(command)
                 }
             }
+            ChromeButton(symbol: "arrow.uturn.backward", title: model.undoTitle ?? "Undo", isEnabled: model.undoTitle != nil, action: actions.undo)
             divider
             CommandMenu(title: "Sort", symbol: "arrow.up.arrow.down") {
                 Picker("Sort by", selection: sortKey) {

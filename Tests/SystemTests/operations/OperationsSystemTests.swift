@@ -233,10 +233,24 @@ struct FileTransferTests {
         #expect(bench.list("from") == ["big"])
         #expect(!bench.list("drive").contains { $0.contains("big") || $0.hasPrefix(".explorer-") })
 
+        // Undo brings a file back from the other drive.
+        try bench.write("u", "from/undo.txt")
+        let away = await bench.transfer(.move, ["from/undo.txt"], to: drive)
+        #expect(bench.read("drive/undo.txt") == "u" && bench.read("from/undo.txt") == nil)
+        #expect(await FileUndo.run(away.undo, control: TransferControl()).failures.isEmpty)
+        #expect(bench.read("from/undo.txt") == "u" && bench.read("drive/undo.txt") == nil)
+
         let locked = try bench.write("l", "from/locked.txt")
         lchflags(locked.path, UInt32(UF_IMMUTABLE))
         #expect(await bench.transfer(.move, ["from/locked.txt"], to: drive).failures.count == 1)
         #expect(!bench.list("drive").contains("locked.txt"))
+
+        #expect(DriveEjector.canEject(drive))
+        #expect(!DriveEjector.canEject(URL(filePath: "/")))
+        #expect(!DriveEjector.canEject(bench.from))
+        try await DriveEjector.eject(drive)
+        #expect(!DriveEjector.canEject(drive))
+        #expect(bench.list("drive").isEmpty)
     }
 
     private func run(_ arguments: String...) -> Int32 {
@@ -282,10 +296,10 @@ struct FileChangesTests {
         defer { bench.remove() }
         let name = "\(UUID().uuidString).txt"
         let file = try bench.write("gone", "from/\(name)")
-        #expect(await FileChanges.trash([file]).isEmpty)
+        #expect(await FileChanges.trash([file]).failures.isEmpty)
         #expect(bench.list("from").isEmpty)
         #expect(takeOutOfTrash(name) == "gone")
-        #expect(await FileChanges.trash([file]).map(\.name) == [name])
+        #expect(await FileChanges.trash([file]).failures.map(\.name) == [name])
     }
 
     @MainActor @Test func aTextFileHasAppsToOpenIt() throws {
@@ -294,5 +308,71 @@ struct FileChangesTests {
         let apps = OpenWith.apps(for: try bench.write("a", "from/a.txt"))
         #expect(!apps.isEmpty)
         #expect(!apps.contains { $0.name.hasSuffix(".app") })
+    }
+}
+
+struct FileUndoTests {
+    private func undo(_ steps: [UndoStep]) async -> TransferResult { await FileUndo.run(steps, control: TransferControl()) }
+
+    @Test func aMoveGoesBackWithTheFileItReplaced() async throws {
+        let bench = try Bench()
+        defer { bench.remove() }
+        let name = "\(UUID().uuidString).txt"
+        try bench.write("new", "from/\(name)")
+        try bench.write("old", "to/\(name)")
+        let moved = await bench.transfer(.move, ["from/\(name)"], choice: .replace)
+        #expect(bench.read("to/\(name)") == "new")
+        let result = await undo(moved.undo)
+        #expect(result.failures.isEmpty)
+        #expect(bench.read("from/\(name)") == "new")
+        #expect(bench.read("to/\(name)") == "old")
+    }
+
+    @Test func aMergedFolderComesApartAgain() async throws {
+        let bench = try Bench()
+        defer { bench.remove() }
+        try bench.write("1", "from/sub/in/a.txt")
+        try bench.write("2", "to/sub/b.txt")
+        let moved = await bench.transfer(.move, ["from/sub"])
+        #expect(bench.list("from").isEmpty)
+        #expect(await undo(moved.undo).failures.isEmpty)
+        #expect(bench.read("from/sub/in/a.txt") == "1")
+        #expect(bench.list("to/sub") == ["b.txt"])
+    }
+
+    @Test func aCopyGoesToTheTrashAndTheSourceStays() async throws {
+        let bench = try Bench()
+        defer { bench.remove() }
+        let name = "\(UUID().uuidString).txt"
+        try bench.write("a", "from/\(name)")
+        let copied = await bench.transfer(.copy, ["from/\(name)"])
+        #expect(await undo(copied.undo).failures.isEmpty)
+        #expect(bench.list("to").isEmpty)
+        #expect(bench.read("from/\(name)") == "a")
+        #expect(takeOutOfTrash(name) == "a")
+    }
+
+    @Test func deletedFilesComeBackAndNothingIsOverwritten() async throws {
+        let bench = try Bench()
+        defer { bench.remove() }
+        let name = "\(UUID().uuidString).txt"
+        let file = try bench.write("mine", "from/\(name)")
+        let steps = await FileChanges.trash([file]).undo
+        try bench.write("other", "from/\(name)")
+        #expect(await undo(steps).failures.map(\.name) == [name])
+        #expect(bench.read("from/\(name)") == "other")
+        try FileManager.default.removeItem(at: file)
+        #expect(await undo(steps).made.map(\.path) == [file.path])
+        #expect(bench.read("from/\(name)") == "mine")
+    }
+
+    @Test func aFolderThatIsGoneIsExplained() async throws {
+        let bench = try Bench()
+        defer { bench.remove() }
+        try bench.write("a", "from/a.txt")
+        let moved = await bench.transfer(.move, ["from/a.txt"])
+        try FileManager.default.removeItem(at: bench.from)
+        #expect(await undo(moved.undo).failures == [OperationFailure(name: "a.txt", reason: "The folder it came from no longer exists.")])
+        #expect(bench.read("to/a.txt") == "a")
     }
 }

@@ -9,12 +9,15 @@ final class FileOperations {
 
     /// Short operations finish without a window flashing up.
     private static let quietTime = Duration.milliseconds(600)
+    private static let undoLimit = 30
     private static let timeToFinish: TimeInterval = 1
     private static let timeToCancel: TimeInterval = 5
 
     let clipboard: FileClipboard
-    var onClipboardChange: () -> Void = {}
+    /// The clipboard or the last undoable change is different.
+    var onChange: () -> Void = {}
     private var running: [TransferControl] = []
+    private var done: [(name: String, steps: [UndoStep])] = []
 
     init(clipboard: FileClipboard = FileClipboard()) {
         self.clipboard = clipboard
@@ -25,12 +28,12 @@ final class FileOperations {
 
     func put(_ files: [URL], isCut: Bool) {
         clipboard.write(files, isCut: isCut)
-        onClipboardChange()
+        onChange()
     }
 
     func putPaths(_ files: [URL]) {
         clipboard.write(files.map(\.path).joined(separator: "\n"))
-        onClipboardChange()
+        onChange()
     }
 
     /// Copies the clipboard's files, or moves them after a cut in Explorer or Finder. Returns the new items.
@@ -40,44 +43,75 @@ final class FileOperations {
         let count = clipboard.changeCount
         let result = await transfer(isCut ? .move : .copy, files, into: folder, window: window)
         if isCut, !result.made.isEmpty, result.failures.isEmpty, !result.wasCancelled { clipboard.finishCut(changeCount: count) }
-        onClipboardChange()
+        onChange()
         return result.made
     }
 
+    // MARK: Undo
+
+    /// For example "Undo Move", or nil when there is nothing to undo.
+    var undoTitle: String? { done.last.map { "Undo \($0.name)" } }
+
+    func remember(_ name: String, _ steps: [UndoStep]) {
+        guard !steps.isEmpty else { return }
+        done.append((name, steps))
+        if done.count > Self.undoLimit { done.removeFirst() }
+        onChange()
+    }
+
+    /// Returns the items that are back in their old place.
+    func undo(window: NSWindow?) async -> [URL] {
+        guard let last = done.popLast() else { return [] }
+        onChange()
+        let result = await withProgress("Undoing \(last.name)", window: window) { control, _ in await FileUndo.run(last.steps, control: control) }
+        if result.wasCancelled { remember(last.name, result.undo) }
+        await report("put back", result.failures, window: window)
+        return result.made
+    }
+
+    // MARK: Changes
+
     func transfer(_ kind: TransferKind, _ files: [URL], into folder: URL, window: NSWindow?) async -> TransferResult {
-        let control = TransferControl()
-        running.append(control)
-        defer { running.removeAll { $0 === control } }
         let title = OperationText.progress(kind, count: files.count, folder: LocationNames.name(of: .at(folder)))
-        let progress = TransferWindow(title: title, control: control)
-        let appearance = Task {
-            try await Task.sleep(for: Self.quietTime)
-            progress.show(beside: window)
-        }
-        defer {
-            appearance.cancel()
-            progress.close()
-        }
-        let plan = await TransferPlan.make(kind, files, into: folder, control: control)
-        var choice = ClashChoice.skip
-        if !plan.clashes.isEmpty, !control.isCancelled {
-            appearance.cancel()
-            guard let answer = await askAboutClashes(plan, window: progress.isVisible ? progress.window : window) else {
-                var stopped = TransferResult()
-                stopped.wasCancelled = true
-                return stopped
+        let result = await withProgress(title, window: window) { control, progress in
+            let plan = await TransferPlan.make(kind, files, into: folder, control: control)
+            var choice = ClashChoice.skip
+            if !plan.clashes.isEmpty, !control.isCancelled {
+                progress.holdBack()
+                guard let answer = await askAboutClashes(plan, window: progress.isVisible ? progress.window : window) else {
+                    var stopped = TransferResult()
+                    stopped.wasCancelled = true
+                    return stopped
+                }
+                choice = answer
+                progress.show(beside: window)
             }
-            choice = answer
-            progress.show(beside: window)
+            return await FileTransfer.run(plan, clashes: choice, control: control)
         }
-        let result = await FileTransfer.run(plan, clashes: choice, control: control)
-        appearance.cancel()
+        remember(kind == .copy ? "Copy" : "Move", result.undo)
         await report(kind == .copy ? "copied" : "moved", result.failures, window: window)
         return result
     }
 
+    /// Runs work that may take a while, showing its progress when it does.
+    private func withProgress(
+        _ title: String, window: NSWindow?, work: (TransferControl, TransferWindow) async -> TransferResult
+    ) async -> TransferResult {
+        let control = TransferControl()
+        running.append(control)
+        let progress = TransferWindow(title: title, control: control)
+        progress.show(beside: window, after: Self.quietTime)
+        defer {
+            running.removeAll { $0 === control }
+            progress.close()
+        }
+        return await work(control, progress)
+    }
+
     func trash(_ files: [URL], window: NSWindow?) async {
-        await report("deleted", await FileChanges.trash(files), window: window)
+        let result = await FileChanges.trash(files)
+        remember("Delete", result.undo)
+        await report("deleted", result.failures, window: window)
     }
 
     func report(_ verb: String, _ failures: [OperationFailure], window: NSWindow?) async {

@@ -1,6 +1,7 @@
 import AppKit
 import DeskCore
 import DeskRuntime
+import DeskSystem
 
 /// The context menus, and the menu bar macOS expects every app to have.
 @MainActor
@@ -10,7 +11,10 @@ enum ExplorerMenu {
         openInNewTab: @escaping @MainActor () -> Void
     ) -> [NSMenuItem] {
         var items: [NSMenuItem] = [ActionMenuItem("Open", handler: open), ActionMenuItem("Open in new tab", handler: openInNewTab)]
-        if let folder = location.folder { items += [.separator(), pinItem(folder, store: store)] }
+        if let folder = location.folder {
+            items += [.separator(), pinItem(folder, store: store)]
+            if DriveEjector.canEject(folder) { items.append(ActionMenuItem("Eject") { DriveEject.run(folder, window: NSApp.keyWindow) }) }
+        }
         return items
     }
 
@@ -54,6 +58,8 @@ enum ExplorerMenu {
         ]
         let edit = NSMenu(title: "Edit")
         edit.items = [
+            NSMenuItem(title: "Undo", action: #selector(PaneController.undo(_:)), keyEquivalent: "z"),
+            .separator(),
             NSMenuItem(title: "Cut", action: #selector(NSText.cut(_:)), keyEquivalent: "x"),
             NSMenuItem(title: "Copy", action: #selector(NSText.copy(_:)), keyEquivalent: "c"),
             NSMenuItem(title: "Paste", action: #selector(NSText.paste(_:)), keyEquivalent: "v"),

@@ -11,6 +11,7 @@ final class NavigationPane: NSViewController, NSOutlineViewDataSource, NSOutline
         let location: ExplorerLocation?
         let title: String
         let isPinned: Bool
+        var isDrive = false
         var children: [Node] = []
         var isLoaded: Bool
 
@@ -74,7 +75,11 @@ final class NavigationPane: NSViewController, NSOutlineViewDataSource, NSOutline
     func reload() {
         isUpdating = true
         let mac = Node(.thisMac, isLoaded: true)
-        mac.children = Places.drives().map { Node(.at($0.url), title: $0.name) }
+        mac.children = Places.drives().map {
+            let node = Node(.at($0.url), title: $0.name)
+            node.isDrive = true
+            return node
+        }
         let pinned = store.quickAccess.map { Node(.at($0), isPinned: true, isLoaded: true) }
         roots = [Node(.home, isLoaded: true), Node(nil, isLoaded: true)] + pinned + [Node(nil, isLoaded: true), mac]
         outline.reloadData()
@@ -181,6 +186,7 @@ final class NavigationPane: NSViewController, NSOutlineViewDataSource, NSOutline
             glyph.contentTintColor = .tertiaryLabelColor
             row.addArrangedSubview(glyph)
         }
+        if let drive = location.folder, node.isDrive, DriveEjector.canEject(drive) { row.addArrangedSubview(EjectButton(drive)) }
         pin(row, in: cell, trailing: -14)
         return cell
     }
@@ -205,6 +211,27 @@ final class NavigationPane: NSViewController, NSOutlineViewDataSource, NSOutline
             part.trailingAnchor.constraint(equalTo: cell.trailingAnchor, constant: trailing),
             part.centerYAnchor.constraint(equalTo: cell.centerYAnchor),
         ])
+    }
+
+    private final class EjectButton: NSButton {
+        private let drive: URL
+
+        init(_ drive: URL) {
+            self.drive = drive
+            super.init(frame: .zero)
+            image = NSImage(systemSymbolName: "eject.fill", accessibilityDescription: "Eject \(LocationNames.name(of: .at(drive)))")
+            symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 10, weight: .regular)
+            contentTintColor = .secondaryLabelColor
+            isBordered = false
+            toolTip = "Eject"
+            target = self
+            action = #selector(eject)
+        }
+
+        @available(*, unavailable)
+        required init?(coder: NSCoder) { fatalError("EjectButton is created in code") }
+
+        @objc private func eject() { DriveEject.run(drive, window: window) }
     }
 
     private final class Outline: NSOutlineView {

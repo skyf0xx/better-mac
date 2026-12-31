@@ -8,6 +8,7 @@ import SwiftUI
 final class TransferWindow: NSObject, NSWindowDelegate {
     let window: NSWindow
     private let control: TransferControl
+    private var appearance: Task<Void, any Error>?
 
     init(title: String, control: TransferControl) {
         self.control = control
@@ -23,6 +24,16 @@ final class TransferWindow: NSObject, NSWindowDelegate {
 
     var isVisible: Bool { window.isVisible }
 
+    func show(beside parent: NSWindow?, after delay: Duration) {
+        appearance = Task { [weak self] in
+            try await Task.sleep(for: delay)
+            self?.show(beside: parent)
+        }
+    }
+
+    /// Stays hidden while the user answers a question.
+    func holdBack() { appearance?.cancel() }
+
     func show(beside parent: NSWindow?) {
         guard !window.isVisible else { return }
         window.layoutIfNeeded()
@@ -36,6 +47,7 @@ final class TransferWindow: NSObject, NSWindowDelegate {
     }
 
     func close() {
+        holdBack()
         if window.isVisible || window.isMiniaturized { window.close() }
     }
 
