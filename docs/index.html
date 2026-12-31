@@ -46,10 +46,7 @@ p { margin: 0; }
 
 kbd { display: inline-block; min-width: 28px; padding: 3px 8px; border-radius: 7px; background: var(--key); font: inherit; font-size: .88rem; font-weight: 500; text-align: center; }
 
-.blocked { padding: 0 0 72px; max-width: 62ch; }
-.blocked ol { margin: 14px 0; padding-left: 1.4em; }
-.blocked li { padding: 4px 0 4px 6px; }
-footer { padding: 24px 0 48px; }
+footer { display: flex; justify-content: center; padding: 24px 0 48px; }
 footer a { display: inline-block; color: var(--ink); }
 footer svg { display: block; width: 28px; height: 28px; fill: currentColor; stroke: none; }
 .intro { flex-direction: column; align-items: center; text-align: center; }
@@ -63,8 +60,6 @@ h3 { margin: 0 auto 28px; max-width: 24ch; font-size: clamp(1.6rem, 3.6vw, 2.5re
 .chip { display: inline-block; width: .7em; height: .7em; margin-right: .4em; border-radius: 50%; background: var(--c); }
 .keys { margin-right: .5em; white-space: nowrap; }
 kbd { display: inline-block; min-width: 1.7em; padding: 0 .35em; border-radius: .3em; background: var(--key); font: inherit; font-size: .85em; line-height: 1.6; text-align: center; }
-.blocked { margin: clamp(96px, 14vw, 160px) auto 0; }
-.blocked h2 { font-size: 2rem; }
 
 /* Each picture is drawn at its finished state. The animation starts from the state before. */
 .stage { position: relative; container-type: inline-size; aspect-ratio: 16 / 10; overflow: clip; border-radius: 22px; background: linear-gradient(#2a8cf5, #1450c0); text-align: left; --t: 5s; }
@@ -156,7 +151,17 @@ kbd { display: inline-block; min-width: 1.7em; padding: 0 .35em; border-radius: 
 @keyframes rise { 0%, 30%, 100% { opacity: 0; translate: 0 2cqw; } 40%, 90% { opacity: 1; translate: 0 0; } }
 .playing .c-dock { animation-name: cdock; --t: 6s; }
 @keyframes cdock { 0% { left: 60%; top: 55%; opacity: 1; } 28%, 90% { left: 16%; top: 90%; opacity: 1; } 100% { left: 16%; top: 90%; opacity: 0; } }
-@media (max-width: 560px) { @media (prefers-reduced-motion: reduce) { .settle { transition: none; } .stage *, .features kbd { animation: none !important; } }
+html { scroll-behavior: smooth; }
+.install { max-width: 660px; margin: 0 auto; padding-top: clamp(96px, 14vw, 160px); }
+.install > h2 { margin: 0 0 48px; font-size: clamp(2.8rem, 8vw, 5.5rem); letter-spacing: -.045em; line-height: 1; text-align: center; }
+.install ol { margin: 0; padding: 0; list-style: none; counter-reset: step; }
+.install li { position: relative; padding: 0 0 48px 68px; counter-increment: step; font-size: 1.15rem; }
+.install li::before { content: counter(step); position: absolute; left: 0; top: 0; width: 44px; height: 44px; border-radius: 50%; background: var(--key); font-weight: 700; line-height: 44px; text-align: center; }
+.install h3 { margin: 0 0 10px; max-width: none; font-size: 1.6rem; line-height: 44px; }
+.install li h3 { line-height: 1.3; padding-top: 6px; }
+.install blockquote { margin: 0 0 14px; padding: 16px 20px; border-radius: 14px; background: var(--key); font-size: 1rem; }
+.install a:not(.download) { color: inherit; }
+@media (max-width: 560px) { .install li { padding-left: 0; padding-top: 58px; } .install .download { font-size: 1rem; padding: 14px 20px; } @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .settle { transition: none; } .stage *, .features kbd { animation: none !important; } }
 </style>
 </head>
 <body>
@@ -166,7 +171,7 @@ kbd { display: inline-block; min-width: 1.7em; padding: 0 .35em; border-radius: 
       <h1>Better Mac</h1>
       <p class="lead">An enhanced Dock, Explorer and window controls for your Mac.</p>
     </div>
-    <a class="download" href="https://github.com/skyf0xx/better-mac/releases/latest/download/Better-Mac.dmg">Download for macOS (Apple Silicon)</a>
+    <a class="download" href="#install">Install</a>
   </header>
 
   <div class="screen" id="screen">
@@ -205,14 +210,30 @@ kbd { display: inline-block; min-width: 1.7em; padding: 0 .35em; border-radius: 
   </section>
   </div>
 
-  <section class="blocked" id="blocked">
-    <h2>If macOS blocks it</h2>
-    <p>macOS shows a warning the first time, because Better Mac is not registered with Apple.</p>
+  <section class="install" id="install">
+    <h2>Install</h2>
     <ol>
-      <li>Open Better Mac. When macOS says it was not opened, click <b>Done</b>.</li>
-      <li>Open <b>System Settings</b>, then <b>Privacy &amp; Security</b>.</li>
-      <li>Scroll down to the message about Better Mac and click <b>Open Anyway</b>.</li>
-      <li>Confirm with your password or Touch ID, then click <b>Install</b>.</li>
+      <li>
+        <h3>Download Better Mac</h3>
+        <a class="download" href="https://github.com/skyf0xx/better-mac/releases/latest/download/Better-Mac.dmg">Download for macOS (Apple Silicon)</a>
+      </li>
+      <li>
+        <h3>Open it</h3>
+        <p>Open the downloaded file, then double-click <b>Better Mac</b>.</p>
+      </li>
+      <li>
+        <h3>macOS will stop it the first time</h3>
+        <blockquote><b>“Better Mac.app” Not Opened</b><br>Apple could not verify “Better Mac.app” is free of malware that may harm your Mac or compromise your privacy.</blockquote>
+        <p>This is expected. macOS says this about apps that haven’t been sent to Apple for checking, and Better Mac hasn’t. Its <a href="https://github.com/skyf0xx/better-mac">source code</a> is public, so anyone can see what it does. Click <b>Done</b>.</p>
+      </li>
+      <li>
+        <h3>Allow it</h3>
+        <p>Open <b>System Settings</b>, then <b>Privacy &amp; Security</b>. Scroll down to the message about Better Mac and click <b>Open Anyway</b>. Confirm with your password or Touch ID.</p>
+      </li>
+      <li>
+        <h3>Finish</h3>
+        <p>Click <b>Install</b>. Better Mac then shows you which permissions to allow.</p>
+      </li>
     </ol>
   </section>
 </main>
