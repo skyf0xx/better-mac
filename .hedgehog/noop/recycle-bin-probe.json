@@ -1,0 +1,6 @@
+{
+  "task": "RECYCLE-BIN-PROBE",
+  "commit_message": "test(recycle-bin): probe macOS behaviour",
+  "verified_at": "2026-12-31T11:13:55.513Z",
+  "verify_ran": false
+}
