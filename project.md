@@ -30,7 +30,7 @@ Permissions, each requested when a feature first needs it:
 |---|---|
 | Accessibility | Controlling other apps' windows, intercepting clicks and shortcuts |
 | Screen Recording | Window previews and thumbnails. macOS periodically asks the user to reconfirm it |
-| Full Disk Access | Explorer access to protected folders, including the Recycle Bin. Given to Mac Desktop: macOS checks the outer app for Explorer, which is inside it |
+| Full Disk Access | Explorer access to protected folders, including the Recycle Bin. Given to Better Mac: macOS checks the outer app for Explorer, which is inside it |
 | Automation (Finder) | Emptying the Recycle Bin |
 
 ## Features and feasibility
@@ -123,7 +123,7 @@ Denied access, disconnected drives, read-only locations and failed operations sh
 
 | Feature | Status | How |
 |---|---|---|
-| One app, one disk image | ✅ | `scripts/package.sh` builds `build/Mac Desktop <version>.dmg`. Explorer is inside the main app. The version comes from `Resources/Shell-Info.plist` |
+| One app, one disk image | ✅ | `scripts/package.sh` builds `build/Better Mac <version>.dmg`. Explorer is inside the main app. The version comes from `Resources/Shell-Info.plist` |
 | Install and update | ✅ | Opened from the disk image, the app offers to copy itself to Applications. It quits an older copy first and replaces it; settings and pins stay |
 | First launch | ✅ | Starts at login, takes over "Show in Finder" and pins Apps and Explorer at the far left, before any other pins. Done once, so later changes by the user stay |
 | Permission prompts | ✅ | The setup window lists Accessibility, folder access, Full Disk Access (optional) and Screen Recording, opens the right System Settings page and shows when each is allowed. Screen Recording appears last, because macOS reopens the app for it. macOS does not let an installer grant them. The window returns when Accessibility is missing, or when the app was reopened before the window was closed |
@@ -155,7 +155,7 @@ Denied access, disconnected drives, read-only locations and failed operations sh
 - **Explorer keys:** Return opens the item; F2 renames it.
 - **Explorer start:** reopens at the last folder and view.
 - **Three-finger tap:** in a file dialog, opens the path box with the last copied path filled in; the user presses Return.
-- **Name:** undecided.
+- **Name:** Better Mac. Explorer keeps its own name. Bundle identifiers and the settings folder still say "macdesktop", because permissions and settings follow them.
 
 ## Build order
 
