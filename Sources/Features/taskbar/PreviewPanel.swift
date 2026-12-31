@@ -1,0 +1,172 @@
+import AppKit
+import DeskCore
+import SwiftUI
+
+@MainActor
+@Observable
+final class PreviewModel {
+    struct Card: Identifiable {
+        let window: TaskbarWindow
+        var picture: CGImage?
+
+        var id: WindowID { window.id }
+    }
+
+    var name = ""
+    var cards: [Card] = []
+}
+
+/// Shows a card for each window of one taskbar button.
+@MainActor
+final class PreviewPanel {
+    private static let openDelay = Duration.milliseconds(350)
+    /// Long enough to move the pointer from the button to the cards.
+    private static let closeDelay = Duration.milliseconds(250)
+    private static let gap: CGFloat = 8
+
+    private let model = PreviewModel()
+    private let panel: NSPanel
+    private let host: NSHostingView<PreviewView>
+    private let picture: (TaskbarWindow) async -> CGImage?
+    private var shown: TaskbarItemID?
+    private var anchor = CGRect.zero
+    private var timer: Task<Void, Never>?
+
+    init(
+        picture: @escaping (TaskbarWindow) async -> CGImage?,
+        choose: @escaping (WindowID) -> Void, close: @escaping (WindowID) -> Void
+    ) {
+        self.picture = picture
+        panel = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
+        host = NSHostingView(rootView: PreviewView(model: model, choose: choose, close: close))
+        panel.level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.dockWindow)) + 1)
+        panel.collectionBehavior = [.canJoinAllSpaces, .transient, .ignoresCycle]
+        panel.isOpaque = false
+        panel.backgroundColor = .clear
+        panel.hasShadow = true
+        panel.hidesOnDeactivate = false
+        panel.contentView = host
+        host.rootView.hover = { [weak self] inside in
+            if inside { self?.timer?.cancel() } else { self?.pointerLeft() }
+        }
+    }
+
+    /// Opens after a pause, or at once when another button's previews are already open.
+    func pointerEntered(_ item: TaskbarItem, name: String, above anchor: CGRect) {
+        timer?.cancel()
+        guard shown != item.id else { return }
+        guard shown == nil else { return show(item, name: name, above: anchor) }
+        timer = Task { [weak self] in
+            try? await Task.sleep(for: Self.openDelay)
+            guard !Task.isCancelled else { return }
+            self?.show(item, name: name, above: anchor)
+        }
+    }
+
+    func pointerLeft() {
+        timer?.cancel()
+        timer = Task { [weak self] in
+            try? await Task.sleep(for: Self.closeDelay)
+            guard !Task.isCancelled else { return }
+            self?.hide()
+        }
+    }
+
+    func show(_ item: TaskbarItem, name: String, above anchor: CGRect) {
+        timer?.cancel()
+        shown = item.id
+        self.anchor = anchor
+        model.name = name
+        fill(item.windows)
+        panel.orderFrontRegardless()
+    }
+
+    func hide() {
+        timer?.cancel()
+        shown = nil
+        panel.orderOut(nil)
+    }
+
+    /// Follows windows that open or close while the previews are showing.
+    func update(items: [TaskbarItem]) {
+        guard let shown else { return }
+        guard let item = items.first(where: { $0.id == shown }), !item.windows.isEmpty else { return hide() }
+        if item.windows != model.cards.map(\.window) { fill(item.windows) }
+    }
+
+    private func fill(_ windows: [TaskbarWindow]) {
+        let known = Dictionary(uniqueKeysWithValues: model.cards.map { ($0.id, $0.picture) })
+        model.cards = windows.map { PreviewModel.Card(window: $0, picture: known[$0.id] ?? nil) }
+        place()
+        for window in windows {
+            Task {
+                let image = await picture(window)
+                guard let index = model.cards.firstIndex(where: { $0.id == window.id }) else { return }
+                model.cards[index].picture = image
+                place()
+            }
+        }
+    }
+
+    private func place() {
+        guard let screen = NSScreen.screens.first else { return }
+        host.layoutSubtreeIfNeeded()
+        let size = host.fittingSize
+        let x = min(max(screen.frame.minX + anchor.midX - size.width / 2, screen.frame.minX + Self.gap), screen.frame.maxX - size.width - Self.gap)
+        panel.setFrame(NSRect(x: x, y: screen.frame.minY + TaskbarPanel.height + Self.gap, width: size.width, height: size.height), display: true)
+    }
+}
+
+struct PreviewView: View {
+    let model: PreviewModel
+    let choose: (WindowID) -> Void
+    let close: (WindowID) -> Void
+    var hover: (Bool) -> Void = { _ in }
+
+    /// Windows beyond one row wrap, so an app with many stays on screen.
+    private static let perRow = 6
+
+    var body: some View {
+        let columns = Array(repeating: GridItem(.fixed(204), spacing: 6), count: min(max(model.cards.count, 1), Self.perRow))
+        LazyVGrid(columns: columns, spacing: 6) {
+            ForEach(model.cards) { card in
+                PreviewCard(card: card, name: model.name, choose: { choose(card.id) }, close: { close(card.id) })
+            }
+        }
+        .padding(8)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+        .fixedSize()
+        .onHoverAlways(hover)
+    }
+}
+
+private struct PreviewCard: View {
+    let card: PreviewModel.Card
+    let name: String
+    let choose: () -> Void
+    let close: () -> Void
+    @State private var isHovered = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 4) {
+                Text(card.window.title.isEmpty ? name : card.window.title)
+                    .font(.system(size: 12, weight: .medium)).lineLimit(1).truncationMode(.tail)
+                Spacer(minLength: 0)
+                Button(action: close) { Image(systemName: "xmark").font(.system(size: 10, weight: .bold)).frame(width: 18, height: 18) }
+                    .buttonStyle(.plain).opacity(isHovered ? 1 : 0).accessibilityLabel("Close window")
+            }
+            .frame(height: 18)
+            if let picture = card.picture {
+                Image(decorative: picture, scale: 2).resizable().scaledToFit()
+                    .frame(width: 188, height: 118).clipShape(RoundedRectangle(cornerRadius: 4))
+            }
+        }
+        .padding(8)
+        .frame(width: 204)
+        .background(RoundedRectangle(cornerRadius: 8).fill(.primary.opacity(isHovered ? 0.1 : 0)))
+        .contentShape(Rectangle())
+        .onHoverAlways { isHovered = $0 }
+        .onTapGesture(perform: choose)
+    }
+}

@@ -1,0 +1,37 @@
+import AppKit
+import SwiftUI
+
+/// The bar itself. It shows on every Space and never takes focus from the active app.
+final class TaskbarPanel: NSPanel {
+    static let height: CGFloat = 48
+
+    init(model: TaskbarModel) {
+        super.init(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.dockWindow)))
+        // Without fullScreenAuxiliary, macOS leaves the bar out of full-screen Spaces.
+        collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
+        isOpaque = false
+        backgroundColor = .clear
+        hasShadow = false
+        hidesOnDeactivate = false
+        isReleasedWhenClosed = false
+        let background = NSVisualEffectView()
+        background.material = .sidebar
+        background.blendingMode = .behindWindow
+        background.state = .active
+        let host = NSHostingView(rootView: TaskbarView(model: model))
+        host.autoresizingMask = [.width, .height]
+        background.addSubview(host)
+        contentView = background
+        fitToScreen()
+        host.frame = background.bounds
+    }
+
+    override var canBecomeKey: Bool { false }
+    override var canBecomeMain: Bool { false }
+
+    func fitToScreen() {
+        guard let screen = NSScreen.screens.first else { return }
+        setFrame(NSRect(x: screen.frame.minX, y: screen.frame.minY, width: screen.frame.width, height: Self.height), display: true)
+    }
+}
