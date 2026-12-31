@@ -38,7 +38,9 @@ public struct DesktopList: Equatable, Sendable {
     }
 
     /// The menu items for an app. A single desktop leaves nothing to choose.
-    public func choices(for pin: DesktopPin) -> [DesktopChoice] {
+    ///
+    /// All desktops is a setting of whole apps, so a browser profile can only turn it off.
+    public func choices(for pin: DesktopPin, isProfile: Bool = false) -> [DesktopChoice] {
         guard ids.count > 1 else { return [] }
         var choices: [DesktopChoice] = []
         if let current, pin != .only(current) {
@@ -48,7 +50,9 @@ public struct DesktopList: Equatable, Sendable {
             let name = id == current ? "This Desktop" : "Desktop \(index + 1)"
             choices.append(DesktopChoice(title: "Unpin from \(name)", pin: .none))
         }
-        choices.append(DesktopChoice(title: "Show on All Desktops", pin: pin == .all ? .none : .all, isChecked: pin == .all))
+        if !isProfile || pin == .all {
+            choices.append(DesktopChoice(title: "Show on All Desktops", pin: pin == .all ? .none : .all, isChecked: pin == .all))
+        }
         return choices
     }
 }

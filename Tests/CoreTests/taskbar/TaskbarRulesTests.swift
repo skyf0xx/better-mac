@@ -214,6 +214,12 @@ struct DesktopPinTests {
         #expect(desktops.choices(for: .all) == [pinHere, DesktopChoice(title: "Show on All Desktops", pin: .none, isChecked: true)])
     }
 
+    @Test func aProfileCanOnlyTurnAllDesktopsOff() {
+        let pinHere = DesktopChoice(title: "Pin to This Desktop", pin: .only("b"))
+        #expect(desktops.choices(for: .none, isProfile: true) == [pinHere])
+        #expect(desktops.choices(for: .all, isProfile: true).last == DesktopChoice(title: "Show on All Desktops", pin: .none, isChecked: true))
+    }
+
     @Test func oneDesktopOffersNothing() {
         #expect(DesktopList(ids: [""], current: "").choices(for: .none).isEmpty)
     }
