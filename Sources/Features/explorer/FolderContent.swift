@@ -15,6 +15,7 @@ protocol FolderContent: AnyObject {
     /// Selects the items without scrolling, after a live update.
     func restore(_ paths: Set<String>)
     func scrollToTop()
+    func textSizeChanged()
     /// During a search, says which folder below this one each item is in. Nil ends it.
     func showFolders(below folder: URL?)
     /// Fades the items that are about to move.

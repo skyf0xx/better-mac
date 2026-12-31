@@ -223,6 +223,12 @@ final class PaneController: NSViewController {
         }
     }
 
+    func textSizeChanged() {
+        content?.textSizeChanged()
+        placeholder.textSizeChanged()
+        notice.textSizeChanged()
+    }
+
     func clipboardChanged() {
         content?.showCut(FileOperations.shared.cutPaths)
         if search.isActive {

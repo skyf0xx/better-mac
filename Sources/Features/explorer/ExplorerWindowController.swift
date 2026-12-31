@@ -83,6 +83,11 @@ final class ExplorerWindowController: NSWindowController, NSWindowDelegate {
         tabs.flatMap(\.all).forEach { $0.refresh() }
     }
 
+    func textSizeChanged() {
+        navigation.textSizeChanged()
+        tabs.flatMap(\.all).forEach { $0.textSizeChanged() }
+    }
+
     func clipboardChanged() { tabs.flatMap(\.all).forEach { $0.clipboardChanged() } }
 
     /// Another app may have changed the clipboard in the meantime.
@@ -175,6 +180,7 @@ final class ExplorerWindowController: NSWindowController, NSWindowDelegate {
             returnToFiles: { [weak self] in self?.activePane.takeKeyboard() },
             showChildren: { [weak self] in self?.showChildren(of: $0) },
             change: { [weak self] in self?.activePane.changeOptions($0) }, toggleSplit: { [weak self] in self?.toggleSplit() },
+            setTextSize: { [weak self] in self?.store.setTextSize($0) },
             perform: { [weak self] in self?.activePane.perform($0) }, undo: { [weak self] in self?.activePane.undoLast() },
             extract: { [weak self] in self?.activePane.extractArchive() }, search: { [weak self] in self?.activePane.search(for: $0) },
             finishSearch: { [weak self] in self?.activePane.finishSearch() }

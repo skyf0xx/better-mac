@@ -17,6 +17,8 @@ final class FolderListView: NSObject, FolderContent, NSTableViewDataSource, NSTa
     private var cut: Set<String> = []
     /// The searched folder, while the extra column is shown.
     private var searched: URL?
+    /// The text size the column widths fit.
+    private var fitted = ExplorerTextSize.small
     /// Set while the table is changed by code, which it reports the same way as a click.
     private var isUpdating = false
 
@@ -34,7 +36,6 @@ final class FolderListView: NSObject, FolderContent, NSTableViewDataSource, NSTa
             table.addTableColumn(added)
         }
         table.style = .plain
-        table.rowHeight = 30
         table.intercellSpacing = NSSize(width: 12, height: 0)
         table.backgroundColor = ExplorerTheme.content
         table.allowsMultipleSelection = true
@@ -48,11 +49,27 @@ final class FolderListView: NSObject, FolderContent, NSTableViewDataSource, NSTa
         table.registerForDraggedTypes(FileDrop.types)
         for isLocal in [true, false] { table.setDraggingSourceOperationMask(FileDrop.offered, forLocal: isLocal) }
         table.setAccessibilityLabel("Files")
+        fit()
         scroll.documentView = table
         scroll.hasVerticalScroller = true
         scroll.hasHorizontalScroller = true
         scroll.autohidesScrollers = true
         scroll.drawsBackground = false
+    }
+
+    /// Makes the rows and columns fit the chosen text size.
+    private func fit() {
+        let size = ExplorerText.shared.size
+        for column in table.tableColumns { column.width *= size.rawValue / fitted.rawValue }
+        fitted = size
+        table.rowHeight = ExplorerText.row(30)
+    }
+
+    func textSizeChanged() {
+        let selected = selectedPaths
+        fit()
+        table.reloadData()
+        restore(selected)
     }
 
     var view: NSView { scroll }
@@ -90,7 +107,7 @@ final class FolderListView: NSObject, FolderContent, NSTableViewDataSource, NSTa
         if folder != nil, shown == nil {
             let column = NSTableColumn(identifier: Self.folderColumn)
             column.title = "Folder"
-            column.width = 240
+            column.width = 240 * fitted.rawValue / ExplorerTextSize.small.rawValue
             table.addTableColumn(column)
             table.moveColumn(table.numberOfColumns - 1, toColumn: 1)
         } else if folder == nil, let shown {
@@ -141,6 +158,7 @@ final class FolderListView: NSObject, FolderContent, NSTableViewDataSource, NSTa
             let cell = tableView.makeView(withIdentifier: Self.folderColumn, owner: nil) as? Cell
                 ?? Cell(identifier: Self.folderColumn, hasIcon: false, isTrailing: false)
             cell.textField?.stringValue = folder(of: items[row])
+            cell.applyTextSize()
             cell.toolTip = items[row].url.deletingLastPathComponent().path
             return cell
         }
@@ -149,10 +167,11 @@ final class FolderListView: NSObject, FolderContent, NSTableViewDataSource, NSTa
             ?? Cell(identifier: tableColumn.identifier, hasIcon: key == .name, isTrailing: key == .size)
         let item = items[row]
         cell.alphaValue = alpha(row)
+        cell.applyTextSize()
         switch key {
         case .name:
             cell.textField?.stringValue = item.name
-            cell.imageView?.image = ExplorerIcons.icon(for: item, side: 20)
+            cell.imageView?.image = ExplorerIcons.icon(for: item, side: ExplorerText.icon(20))
         case .modified: cell.textField?.stringValue = ExplorerFormat.date(item.modified)
         case .kind: cell.textField?.stringValue = item.kind
         case .size: cell.textField?.stringValue = item.size.map(FileDetails.columnSize) ?? ""
@@ -214,6 +233,13 @@ final class FolderListView: NSObject, FolderContent, NSTableViewDataSource, NSTa
     }
 
     private final class Cell: NSTableCellView {
+        private var iconSize: [NSLayoutConstraint] = []
+
+        func applyTextSize() {
+            textField?.font = ExplorerText.font
+            iconSize.forEach { $0.constant = ExplorerText.icon(20) }
+        }
+
         init(identifier: NSUserInterfaceItemIdentifier, hasIcon: Bool, isTrailing: Bool) {
             super.init(frame: .zero)
             self.identifier = identifier
@@ -235,9 +261,9 @@ final class FolderListView: NSObject, FolderContent, NSTableViewDataSource, NSTa
                 NSLayoutConstraint.activate([
                     image.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 8),
                     image.centerYAnchor.constraint(equalTo: centerYAnchor),
-                    image.widthAnchor.constraint(equalToConstant: 20),
-                    image.heightAnchor.constraint(equalToConstant: 20),
                 ])
+                iconSize = [image.widthAnchor.constraint(equalToConstant: 20), image.heightAnchor.constraint(equalToConstant: 20)]
+                NSLayoutConstraint.activate(iconSize)
                 leading = image.trailingAnchor
             }
             NSLayoutConstraint.activate([

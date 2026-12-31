@@ -9,7 +9,7 @@ struct SearchBox: View {
     var body: some View {
         HStack(spacing: 6) {
             TextField(model.searchPrompt, text: Binding(get: { model.searchText }, set: { actions.search($0) }))
-                .textFieldStyle(.plain).font(.system(size: 13))
+                .textFieldStyle(.plain).font(.system(size: ExplorerText.points(13)))
                 .focused($isFocused)
                 .onSubmit(actions.finishSearch)
                 .onExitCommand {

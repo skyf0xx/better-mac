@@ -27,6 +27,35 @@ extension Color {
     init(_ color: NSColor) { self.init(nsColor: color) }
 }
 
+/// The text sizes people can choose from.
+enum ExplorerTextSize: CGFloat, CaseIterable, Codable {
+    case small = 13, medium = 14, large = 15, extraLarge = 17
+
+    var title: String {
+        switch self {
+        case .small: "Small"
+        case .medium: "Medium"
+        case .large: "Large"
+        case .extraLarge: "Extra large"
+        }
+    }
+}
+
+/// The chosen text size, and the measurements that grow with it. They are given as they are at Small.
+@MainActor
+@Observable
+final class ExplorerText {
+    static let shared = ExplorerText()
+    var size = ExplorerTextSize.medium
+
+    private var extra: CGFloat { size.rawValue - ExplorerTextSize.small.rawValue }
+
+    static func points(_ small: CGFloat) -> CGFloat { small + shared.extra }
+    static func icon(_ small: CGFloat) -> CGFloat { small + shared.extra * 2 }
+    static func row(_ small: CGFloat) -> CGFloat { small + max(0, shared.extra - 1) * 2 }
+    static var font: NSFont { .systemFont(ofSize: points(13)) }
+}
+
 /// A row with Explorer's soft hover and selection, instead of the solid Mac highlight.
 final class SoftRowView: NSTableRowView {
     var radius: CGFloat = 0

@@ -67,6 +67,13 @@ final class FolderIconView: NSObject, FolderContent, NSCollectionViewDataSource,
     }
 
     func showFolders(below folder: URL?) {}
+
+    func textSizeChanged() {
+        let selected = selectedPaths
+        grid.reloadData()
+        restore(selected)
+    }
+
     func scrollToTop() { grid.scroll(.zero) }
 
     func showCut(_ paths: Set<String>) {
@@ -223,7 +230,6 @@ private final class IconCell: NSCollectionViewItem {
         text.maximumNumberOfLines = 2
         text.lineBreakMode = .byTruncatingMiddle
         text.cell?.truncatesLastVisibleLine = true
-        text.font = .systemFont(ofSize: 12)
         text.isSelectable = false
         for part in [image, text] {
             part.translatesAutoresizingMaskIntoConstraints = false
@@ -254,6 +260,7 @@ private final class IconCell: NSCollectionViewItem {
     func show(_ item: FolderItem, pictures: FilePictures) {
         thumbnail?.cancel()
         textField?.stringValue = item.name
+        textField?.font = .systemFont(ofSize: ExplorerText.points(12))
         view.setAccessibilityLabel(item.name)
         imageView?.image = ExplorerIcons.icon(for: item, side: Self.side)
         guard !item.isFolder else { return }

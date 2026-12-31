@@ -54,6 +54,23 @@ extension ExplorerStoreTests {
     }
 }
 
+extension ExplorerStoreTests {
+    @Test func theTextSizeStepsStopsAtTheEndsAndSurvivesARestart() throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = try store()
+        #expect(ExplorerText.shared.size == .medium)
+        var changes = 0
+        store.onTextSizeChange = { changes += 1 }
+        for _ in 0..<5 { store.stepTextSize(by: 1) }
+        #expect(ExplorerText.shared.size == .extraLarge)
+        #expect(changes == 2)
+        ExplorerText.shared.size = .small
+        _ = try self.store()
+        #expect(ExplorerText.shared.size == .extraLarge)
+        store.setTextSize(.medium)
+    }
+}
+
 @MainActor
 struct TypedAddressTests {
     @Test func understandsPlacesFoldersAndFiles() {

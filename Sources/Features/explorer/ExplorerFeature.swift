@@ -20,7 +20,7 @@ public final class ExplorerFeature: NSObject, Feature, NSMenuDelegate {
     public func start() throws {
         let store = try ExplorerStore(settings: context.settings)
         let windows = ExplorerWindows(store: store)
-        ExplorerMenu.menuBar(windows).forEach { NSApp.mainMenu?.addItem($0) }
+        ExplorerMenu.menuBar(windows, store: store).forEach { NSApp.mainMenu?.addItem($0) }
         addSettingsMenu()
         self.windows = windows
         if !context.openRequests.hasWaiting { windows.openWindow(store.startLocation) }

@@ -7,17 +7,21 @@ import Foundation
 @MainActor
 final class ExplorerStore {
     private static let key = "explorer"
+    private static let textKey = "explorerText"
     private let settings: SettingsStore
     let taskbarPins: TaskbarPins
     private let standard: [URL]
     private var state: ExplorerState
     var onQuickAccessChange: () -> Void = {}
+    var onTextSizeChange: () -> Void = {}
 
     init(settings: SettingsStore, standard: [URL] = Places.standardFolders()) throws {
         self.settings = settings
         taskbarPins = TaskbarPins(settings: settings)
         self.standard = standard
         state = try settings.load(ExplorerState.self, for: Self.key) ?? ExplorerState()
+        // A text size that cannot be read is not worth keeping Explorer from opening.
+        ExplorerText.shared.size = (try? settings.load(ExplorerTextSize.self, for: Self.textKey)) ?? .medium
     }
 
     var options: FolderViewOptions { state.options ?? FolderViewOptions() }
@@ -26,6 +30,20 @@ final class ExplorerStore {
     var startLocation: ExplorerLocation {
         guard let location = state.location else { return .home }
         return location.folder.map(FolderReader.exists) == false ? .home : location
+    }
+
+    func setTextSize(_ size: ExplorerTextSize) {
+        guard size != ExplorerText.shared.size else { return }
+        ExplorerText.shared.size = size
+        try? settings.save(size, for: Self.textKey)
+        onTextSizeChange()
+    }
+
+    /// One size up or down, stopping at the ends.
+    func stepTextSize(by step: Int) {
+        let sizes = ExplorerTextSize.allCases
+        guard let index = sizes.firstIndex(of: ExplorerText.shared.size) else { return }
+        setTextSize(sizes[min(max(index + step, 0), sizes.count - 1)])
     }
 
     var quickAccess: [URL] { state.quickAccess(standard: standard) }

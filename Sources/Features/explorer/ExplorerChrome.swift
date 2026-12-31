@@ -82,7 +82,7 @@ private struct TabItem: View {
     var body: some View {
         HStack(spacing: 8) {
             Image(nsImage: ExplorerIcons.icon(for: tab.location, side: 16))
-            Text(tab.title).font(.system(size: 12)).lineLimit(1).truncationMode(.tail)
+            Text(tab.title).font(.system(size: ExplorerText.points(12))).lineLimit(1).truncationMode(.tail)
             Spacer(minLength: 0)
             ChromeButton(symbol: "xmark", title: "Close tab", side: 22) { actions.closeTab(tab.id) }
                 .opacity(isSelected || isHovered ? 1 : 0)
@@ -180,14 +180,14 @@ private struct CrumbRow: View {
                 Menu {
                     ForEach(hidden.reversed()) { crumb in Button(crumb.name) { actions.go(crumb.location) } }
                 } label: {
-                    Text("…").font(.system(size: 13))
+                    Text("…").font(.system(size: ExplorerText.points(13)))
                 }
                 .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize().padding(.horizontal, 6)
                 .accessibilityLabel("Earlier folders")
             }
             ForEach(crumbs) { crumb in
                 CrumbPart(label: crumb.name) { actions.go(crumb.location) } content: {
-                    Text(crumb.name).font(.system(size: 13)).lineLimit(1).fixedSize().padding(.horizontal, 6)
+                    Text(crumb.name).font(.system(size: ExplorerText.points(13))).lineLimit(1).fixedSize().padding(.horizontal, 6)
                 }
                 CrumbPart(label: "Folders in \(crumb.name)") { actions.showChildren(crumb.location) } content: {
                     Image(systemName: "chevron.right").font(.system(size: 9, weight: .semibold)).frame(width: 18)
@@ -255,6 +255,10 @@ private struct CommandBar: View {
                     Text("Details").tag(FolderViewMode.list)
                 }
                 .pickerStyle(.inline).labelsHidden()
+                Picker("Text size", selection: textSize) {
+                    ForEach(ExplorerTextSize.allCases, id: \.self) { size in Text(size.title).tag(size) }
+                }
+                Divider()
                 Toggle("Split view", isOn: Binding(get: { model.isSplit }, set: { _ in actions.toggleSplit() }))
                 Toggle("Hidden items", isOn: Binding(
                     get: { model.options.showsHidden }, set: { shows in actions.change { $0.showsHidden = shows } }
@@ -263,7 +267,7 @@ private struct CommandBar: View {
             if model.canExtract {
                 divider
                 Button(action: actions.extract) {
-                    Label("Extract all", systemImage: "archivebox").font(.system(size: 12.5)).padding(.horizontal, 10).frame(height: 32)
+                    Label("Extract all", systemImage: "archivebox").font(.system(size: ExplorerText.points(12.5))).padding(.horizontal, 10).frame(height: 32)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -286,6 +290,10 @@ private struct CommandBar: View {
         Binding(get: { model.options.sort.isAscending }, set: { up in actions.change { $0.sort.isAscending = up } })
     }
 
+    private var textSize: Binding<ExplorerTextSize> {
+        Binding(get: { ExplorerText.shared.size }, set: actions.setTextSize)
+    }
+
     private var mode: Binding<FolderViewMode> {
         Binding(get: { model.options.mode }, set: { mode in actions.change { $0.mode = mode } })
     }
@@ -305,7 +313,7 @@ private struct CommandMenu<Items: View>: View {
                 // A menu button is announced by its picture, so the picture carries the title.
                 Image(nsImage: NSImage(systemSymbolName: symbol, accessibilityDescription: title) ?? NSImage())
             }
-            .labelStyle(.titleAndIcon).font(.system(size: 12.5))
+            .labelStyle(.titleAndIcon).font(.system(size: ExplorerText.points(12.5)))
         }
         .menuStyle(.borderlessButton)
         .fixedSize()
@@ -339,7 +347,7 @@ struct ExplorerStatusBar: View {
                 }
             }
         }
-        .font(.system(size: 11.5))
+        .font(.system(size: ExplorerText.points(11.5)))
         .padding(.leading, 14).padding(.trailing, 8)
         .frame(height: 26)
         .background(Color(ExplorerTheme.bar))

@@ -55,7 +55,7 @@ struct PlacesPage: View {
                     if model.files.isEmpty {
                         // macOS keeps these files from an app until the user has let it into their folders.
                         Text("Files you open show up here once Explorer has access to your Desktop, Documents and Downloads. macOS asks when you first open them.")
-                            .font(.system(size: 12)).foregroundStyle(.secondary).padding(.horizontal, 10)
+                            .font(.system(size: ExplorerText.points(12))).foregroundStyle(.secondary).padding(.horizontal, 10)
                     } else {
                         VStack(spacing: 0) {
                             ForEach(model.files) { file in
@@ -112,7 +112,7 @@ struct PlacesPage: View {
 private struct PageHeading: View {
     let text: String
     init(_ text: String) { self.text = text }
-    var body: some View { Text(text).font(.system(size: 13, weight: .semibold)) }
+    var body: some View { Text(text).font(.system(size: ExplorerText.points(13), weight: .semibold)) }
 }
 
 private struct SoftBackground: ViewModifier {
@@ -135,8 +135,8 @@ private struct PlaceTile: View {
         HStack(spacing: 12) {
             Image(nsImage: ExplorerIcons.icon(for: tile.location, side: 40))
             VStack(alignment: .leading, spacing: 2) {
-                Text(tile.name).font(.system(size: 13)).lineLimit(1)
-                Text(tile.detail).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+                Text(tile.name).font(.system(size: ExplorerText.points(13))).lineLimit(1)
+                Text(tile.detail).font(.system(size: ExplorerText.points(11))).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
             }
             Spacer(minLength: 0)
             Image(systemName: "pin").font(.system(size: 10)).foregroundStyle(.secondary)
@@ -156,7 +156,7 @@ private struct DriveTile: View {
         HStack(spacing: 12) {
             Image(nsImage: ExplorerIcons.drive(side: 44))
             VStack(alignment: .leading, spacing: 4) {
-                Text(tile.name).font(.system(size: 13)).lineLimit(1)
+                Text(tile.name).font(.system(size: ExplorerText.points(13))).lineLimit(1)
                 if let used = tile.usedShare {
                     GeometryReader { space in
                         ZStack(alignment: .leading) {
@@ -166,7 +166,7 @@ private struct DriveTile: View {
                     }
                     .frame(height: 12)
                 }
-                Text(tile.detail).font(.system(size: 11)).foregroundStyle(.secondary)
+                Text(tile.detail).font(.system(size: ExplorerText.points(11))).foregroundStyle(.secondary)
             }
         }
         .padding(10)
@@ -180,15 +180,15 @@ private struct RecentRow: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            Image(nsImage: ExplorerIcons.file(file.url, side: 20))
+            Image(nsImage: ExplorerIcons.file(file.url, side: ExplorerText.icon(20)))
             Text(file.url.lastPathComponent).lineLimit(1).truncationMode(.middle).frame(maxWidth: .infinity, alignment: .leading)
-            Text(ExplorerFormat.date(file.used)).foregroundStyle(.secondary).frame(width: 140, alignment: .leading)
+            Text(ExplorerFormat.date(file.used)).foregroundStyle(.secondary).frame(width: ExplorerText.points(140) + 20, alignment: .leading)
             Text(file.url.deletingLastPathComponent().lastPathComponent).foregroundStyle(.secondary).lineLimit(1)
                 .frame(width: 170, alignment: .leading)
         }
-        .font(.system(size: 13))
+        .font(.system(size: ExplorerText.points(13)))
         .padding(.horizontal, 10)
-        .frame(height: 30)
+        .frame(height: ExplorerText.row(30))
         .modifier(SoftBackground(isChosen: isChosen))
     }
 }

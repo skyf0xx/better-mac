@@ -69,6 +69,7 @@ struct ChromeActions {
     var showChildren: (ExplorerLocation) -> Void
     var change: ((inout FolderViewOptions) -> Void) -> Void
     var toggleSplit: () -> Void
+    var setTextSize: (ExplorerTextSize) -> Void
     var perform: (FileCommand) -> Void
     var undo: () -> Void
     var extract: () -> Void

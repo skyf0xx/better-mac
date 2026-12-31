@@ -32,6 +32,7 @@ final class RenameField: NSTextField, NSTextFieldDelegate {
     /// Covers the label and takes the keyboard, with everything but the extension selected.
     func cover(_ label: NSTextField, in cell: NSView) {
         alignment = label.alignment
+        font = label.font
         cell.addSubview(self)
         NSLayoutConstraint.activate([
             leadingAnchor.constraint(equalTo: label.leadingAnchor, constant: -2),

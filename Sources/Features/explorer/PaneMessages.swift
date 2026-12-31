@@ -16,10 +16,13 @@ final class PaneNotice: NSStackView {
         wantsLayer = true
         layer?.backgroundColor = NSColor.controlAccentColor.withAlphaComponent(0.12).cgColor
         isHidden = true
+        textSizeChanged()
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("PaneNotice is created in code") }
+
+    func textSizeChanged() { label.font = ExplorerText.font }
 
     var text: String? {
         didSet {
@@ -40,7 +43,6 @@ final class PanePlaceholder: NSStackView {
         super.init(frame: .zero)
         orientation = .vertical
         spacing = 8
-        title.font = .systemFont(ofSize: 13)
         title.textColor = .secondaryLabelColor
         detail.textColor = .secondaryLabelColor
         detail.alignment = .center
@@ -49,10 +51,16 @@ final class PanePlaceholder: NSStackView {
         button.action = #selector(openSettings)
         setViews([title, detail, button], in: .center)
         isHidden = true
+        textSizeChanged()
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("PanePlaceholder is created in code") }
+
+    func textSizeChanged() {
+        title.font = ExplorerText.font
+        detail.font = ExplorerText.font
+    }
 
     func showEmpty() { show("This folder is empty.", detail: "", offersSettings: false) }
 

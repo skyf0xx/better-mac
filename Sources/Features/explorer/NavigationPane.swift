@@ -23,7 +23,6 @@ final class NavigationPane: NSViewController, NSOutlineViewDataSource, NSOutline
         }
     }
 
-    private static let rowHeight: CGFloat = 30
     /// A pinned row being dragged to another place. Not a file drag, so nothing else accepts it.
     private static let pinnedRow = NSPasteboard.PasteboardType("local.macdesktop.quickaccess")
     /// Home and a line come before Quick access.
@@ -96,6 +95,14 @@ final class NavigationPane: NSViewController, NSOutlineViewDataSource, NSOutline
         if let shown { mark(shown) }
     }
 
+    /// Draws the rows again. Open folders in the tree stay open.
+    func textSizeChanged() {
+        isUpdating = true
+        outline.reloadData()
+        isUpdating = false
+        if let shown { mark(shown) }
+    }
+
     /// Highlights what the active pane shows, if it is visible here.
     func mark(_ location: ExplorerLocation) {
         shown = location
@@ -129,7 +136,7 @@ final class NavigationPane: NSViewController, NSOutlineViewDataSource, NSOutline
     func outlineView(_ outlineView: NSOutlineView, shouldSelectItem item: Any) -> Bool { (item as? Node)?.location != nil }
 
     func outlineView(_ outlineView: NSOutlineView, heightOfRowByItem item: Any) -> CGFloat {
-        (item as? Node)?.location == nil ? 13 : Self.rowHeight
+        (item as? Node)?.location == nil ? 13 : ExplorerText.row(30)
     }
 
     func outlineViewItemWillExpand(_ notification: Notification) {
@@ -178,11 +185,12 @@ final class NavigationPane: NSViewController, NSOutlineViewDataSource, NSOutline
             return cell
         }
         let text = NSTextField(labelWithString: node.title)
+        text.font = ExplorerText.font
         text.lineBreakMode = .byTruncatingTail
         text.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         text.setContentHuggingPriority(.init(1), for: .horizontal)
         cell.textField = text
-        let icon = NSImageView(image: ExplorerIcons.icon(for: location, side: 18))
+        let icon = NSImageView(image: ExplorerIcons.icon(for: location, side: ExplorerText.icon(18)))
         // Image views take dropped pictures by default, which would keep files from reaching the place.
         icon.unregisterDraggedTypes()
         let row = NSStackView(views: [icon, text])

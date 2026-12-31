@@ -76,7 +76,7 @@ enum ExplorerMenu {
         return ActionMenuItem(isPinned ? "Unpin from Quick access" : "Pin to Quick access") { store.setPinned(!isPinned, folder) }
     }
 
-    static func menuBar(_ windows: ExplorerWindows) -> [NSMenuItem] {
+    static func menuBar(_ windows: ExplorerWindows, store: ExplorerStore) -> [NSMenuItem] {
         let file = NSMenu(title: "File")
         file.items = [
             ActionMenuItem("New Window", key: "n") { windows.openWindow(.home) },
@@ -93,6 +93,17 @@ enum ExplorerMenu {
             NSMenuItem(title: "Paste", action: #selector(NSText.paste(_:)), keyEquivalent: "v"),
             NSMenuItem(title: "Select All", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a"),
         ]
+        let view = NSMenu(title: "View")
+        // ⌘= is the same key as ⌘+ without Shift.
+        let unshifted = ActionMenuItem("Bigger Text", key: "=") { store.stepTextSize(by: 1) }
+        unshifted.isHidden = true
+        unshifted.allowsKeyEquivalentWhenHidden = true
+        view.items = [
+            ActionMenuItem("Bigger Text", key: "+") { store.stepTextSize(by: 1) },
+            unshifted,
+            ActionMenuItem("Smaller Text", key: "-") { store.stepTextSize(by: -1) },
+            ActionMenuItem("Default Text Size", key: "0") { store.setTextSize(.medium) },
+        ]
         let go = NSMenu(title: "Go")
         go.items = [
             ActionMenuItem("Back", key: "[") { windows.active?.activePane.goBack() },
@@ -102,7 +113,7 @@ enum ExplorerMenu {
         let window = NSMenu(title: "Window")
         window.items = [NSMenuItem(title: "Minimise", action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")]
         NSApp.windowsMenu = window
-        return [file, edit, go, window].map { menu in
+        return [file, edit, view, go, window].map { menu in
             let item = NSMenuItem(title: menu.title, action: nil, keyEquivalent: "")
             item.submenu = menu
             return item

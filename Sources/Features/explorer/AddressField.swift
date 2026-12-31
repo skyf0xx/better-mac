@@ -14,7 +14,7 @@ struct AddressField: NSViewRepresentable {
         field.isBordered = false
         field.drawsBackground = false
         field.focusRingType = .none
-        field.font = .systemFont(ofSize: 13)
+        field.font = ExplorerText.font
         field.usesSingleLineMode = true
         field.cell?.isScrollable = true
         field.delegate = context.coordinator
