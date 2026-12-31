@@ -13,12 +13,48 @@ private func window(_ number: UInt32, _ item: TaskbarItemID, minimised: Bool = f
 }
 
 struct TaskbarListTests {
-    @Test func pinsComeFirstAndOpenAppsKeepTheirOrder() {
+    @Test func openAppsJoinTheEndAndKeepTheirPlaceUntilTheyClose() {
         var list = TaskbarList(pins: [notes])
         list.update(windows: [window(1, mail)], activeWindow: nil)
         list.update(windows: [window(3, finder), window(2, notes), window(1, mail)], activeWindow: WindowID(2))
         #expect(list.items.map(\.id) == [notes, mail, finder])
         #expect(list.items.map(\.isActive) == [true, false, false])
+        list.update(windows: [window(3, finder)], activeWindow: nil)
+        #expect(list.items.map(\.id) == [notes, finder])
+        list.update(windows: [window(4, mail), window(3, finder)], activeWindow: nil)
+        #expect(list.items.map(\.id) == [notes, finder, mail])
+    }
+
+    @Test func anyButtonMovesAndThePinsFollowTheRow() {
+        var list = TaskbarList(pins: [notes, mail])
+        list.update(windows: [window(1, finder)], activeWindow: nil)
+        list.move(finder, to: 0)
+        #expect(list.items.map(\.id) == [finder, notes, mail])
+        #expect(list.pins == [notes, mail])
+        list.move(notes, to: 9)
+        #expect(list.items.map(\.id) == [finder, mail, notes])
+        #expect(list.pins == [mail, notes])
+    }
+
+    @Test func pinningAndUnpinningAnOpenAppLeaveItInPlace() {
+        var list = TaskbarList(pins: [notes])
+        list.update(windows: [window(1, mail), window(2, finder)], activeWindow: nil)
+        list.pin(mail)
+        #expect(list.items.map(\.id) == [notes, mail, finder] && list.pins == [notes, mail])
+        list.move(mail, to: 0)
+        list.unpin(mail)
+        #expect(list.items.map(\.id) == [mail, notes, finder])
+    }
+
+    @Test func pinsFromAnotherProcessJoinTheEndUnlessTheAppIsOpen() {
+        let music = TaskbarItemID(bundleID: "music")
+        var list = TaskbarList(pins: [notes])
+        list.update(windows: [window(1, mail), window(2, finder)], activeWindow: nil)
+        list.followPins([notes, music, mail])
+        #expect(list.items.map(\.id) == [notes, mail, finder, music])
+        #expect(list.pins == [notes, mail, music])
+        list.followPins([mail, music])
+        #expect(list.items.map(\.id) == [mail, finder, music])
     }
 
     @Test func finderShowsOnlyWithAWindowUnlessPinned() {
@@ -64,6 +100,29 @@ struct TaskbarClickTests {
         #expect(action([window(1, mail)], active: 1) == .minimise(WindowID(1)))
         #expect(action([window(1, mail, minimised: true)]) == .restore(WindowID(1)))
         #expect(action([window(1, mail), window(2, mail)], active: 1) == .chooseWindow)
+    }
+}
+
+struct TaskbarRowTests {
+    private let row = TaskbarRow(size: .medium, count: 3)
+
+    @Test func aDraggedButtonTakesTheNearestPlace() {
+        let second = row.left(of: 1)
+        #expect(row.index(nearest: second) == 1)
+        #expect(row.index(nearest: second + 25) == 1)
+        #expect(row.index(nearest: second + 35) == 2)
+    }
+
+    @Test func aDraggedButtonStaysInTheRow() {
+        #expect(row.clamped(-300) == row.left(of: 0) && row.index(nearest: -300) == 0)
+        #expect(row.clamped(3000) == row.left(of: 2) && row.index(nearest: 3000) == 2)
+    }
+
+    @Test func largerSizesHaveRoomForTheirIcons() {
+        #expect(TaskbarSize.standard == .medium)
+        for size in TaskbarSize.allCases {
+            #expect(size.iconSize < size.buttonSize.height && size.buttonSize.height < size.barHeight)
+        }
     }
 }
 

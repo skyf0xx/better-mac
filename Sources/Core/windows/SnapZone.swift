@@ -38,4 +38,9 @@ public enum SnapZone: CaseIterable, Sendable {
         case .bottomRight: CGRect(x: rightX, y: bottomY, width: area.maxX - rightX, height: area.maxY - bottomY)
         }
     }
+
+    /// The zone that a window fills, or nil when it has a place of its own.
+    public static func filled(by frame: CGRect, in area: CGRect) -> SnapZone? {
+        allCases.first { frame.isClose(to: $0.frame(in: area), tolerance: WindowPlacements.tolerance) }
+    }
 }
