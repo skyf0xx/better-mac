@@ -30,7 +30,8 @@ Permissions, each requested when a feature first needs it:
 |---|---|
 | Accessibility | Controlling other apps' windows, intercepting clicks and shortcuts |
 | Screen Recording | Window previews and thumbnails. macOS periodically asks the user to reconfirm it |
-| Full Disk Access | Explorer access to protected folders |
+| Full Disk Access | Explorer access to protected folders, including the Recycle Bin |
+| Automation (Finder) | Emptying the Recycle Bin |
 
 ## Features and feasibility
 
@@ -49,7 +50,8 @@ The private functions named below exist on macOS 27.0.1, but their behaviour is 
 | Keep app windows from sitting under the bar | 🧪 | macOS has no public way to reserve screen space, so resize windows that overlap the bar |
 | Pinned apps: show, pin, unpin, launch | ✅ | `NSWorkspace`; pins stored locally |
 | Rearrange buttons by dragging | ✅ | Handled in the bar's own view. The other buttons slide aside, without motion when Reduce Motion is on. The order of the pins is saved |
-| Three sizes | ✅ | Right-click on empty taskbar space. Maximised and snapped windows are moved to the new height through Accessibility and keep the size they restore to |
+| Adjustable size | ✅ | Right-click on empty taskbar space for three sizes and a slider. When the buttons do not fit the display, they shrink. Maximised and snapped windows are moved to the new height through Accessibility and keep the size they restore to |
+| Recycle Bin | ✅ | The macOS Trash, at the right end. Its folder's link count says whether it is empty, which needs no permission. Finder empties it, on every drive, after macOS asks once to allow that |
 | Running apps and active indicator | ✅ | `NSWorkspace` notifications plus Accessibility focus events |
 | Click to activate, minimise or restore | ✅ | Accessibility: raise the window, set `AXMinimized` |
 | Apps with several windows | 🟡 | Accessibility lists windows on the current Space; those on other Spaces need private calls |
@@ -134,7 +136,8 @@ Denied access, disconnected drives, read-only locations and failed operations sh
 - **Start menu:** none.
 - **Taskbar buttons:** one per app, icon only. Hovering shows window previews; clicking an app with several windows opens the same previews as a picker.
 - **Taskbar order:** one row without gaps. Any button, pinned or not, can be dragged to another place. A newly opened app joins the far right and keeps its place until it closes. Pinning or unpinning an open app leaves it in place; an app pinned from Explorer that is not open joins the far right. After a restart of the taskbar, pins come first in their saved order, then other open apps.
-- **Taskbar size:** Small (30-point icons in a 48-point bar), Medium (40 in 60, the default) or Large (48 in 70).
+- **Taskbar size:** Small (30-point icons in a 48-point bar), Medium (40 in 60, the default), Large (48 in 70), or any icon size from 30 to 80 points with the slider.
+- **Recycle Bin:** always at the right end of the taskbar, and last in Explorer's navigation pane. A click opens it in Explorer, the right-click menu empties it, and files dropped on it are deleted. Deleting inside it is permanent and asks first. It has no "Restore": Undo in Explorer brings back what Explorer deleted, and other items are dragged out.
 - **Browser profiles:** each profile gets its own button and can be pinned separately, as if it were a separate app.
 - **Spaces:** the taskbar is identical on every Space. It shows all pinned apps and all apps with open windows, whichever Space they are on. Clicking a window on another Space switches to it.
 - **macOS Dock:** hidden while the taskbar runs, and restored when it quits.
