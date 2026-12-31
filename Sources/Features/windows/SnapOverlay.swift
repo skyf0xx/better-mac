@@ -5,22 +5,10 @@ import DeskSystem
 @MainActor
 final class SnapOverlay {
     private static let inset: CGFloat = 6
-    private let panel: NSPanel
+    private let panel = NSPanel.outlineCanvas()
 
     init() {
-        panel = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
-        panel.isOpaque = false
-        panel.backgroundColor = .clear
-        panel.ignoresMouseEvents = true
-        panel.level = .floating
-        panel.collectionBehavior = [.canJoinAllSpaces, .transient, .ignoresCycle]
-        let view = NSView()
-        view.wantsLayer = true
-        view.layer?.cornerRadius = 10
-        view.layer?.borderWidth = 2
-        view.layer?.borderColor = NSColor.controlAccentColor.cgColor
-        view.layer?.backgroundColor = NSColor.controlAccentColor.withAlphaComponent(0.22).cgColor
-        panel.contentView = view
+        panel.contentView?.layer?.styleAsWindowOutline()
     }
 
     /// Takes a frame in Accessibility coordinates.

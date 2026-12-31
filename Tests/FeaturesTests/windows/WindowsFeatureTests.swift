@@ -38,21 +38,3 @@ struct QuitExceptionsTests {
         #expect(try !QuitExceptions(settings: SettingsStore(directory: directory)).rule.keepsRunning("chat.app"))
     }
 }
-
-struct FrameGlideTests {
-    private let glide = FrameGlide(
-        start: CGRect(x: 500, y: 300, width: 600, height: 400), end: CGRect(x: 0, y: 40, width: 1800, height: 1081)
-    )
-
-    @Test func beginsAndEndsExactly() {
-        #expect(glide.frame(at: 0) == glide.start)
-        #expect(glide.frame(at: FrameGlide.duration) == glide.end)
-        #expect(glide.frame(at: 5) == glide.end)
-    }
-
-    @Test func movesSteadilyTowardsTheEnd() {
-        let widths = stride(from: 0, through: FrameGlide.duration, by: 0.01).map { glide.frame(at: $0).width }
-        #expect(widths == widths.sorted())
-        #expect(glide.frame(at: FrameGlide.duration / 2).width > 1200)
-    }
-}

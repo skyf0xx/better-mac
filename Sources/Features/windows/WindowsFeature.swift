@@ -25,7 +25,6 @@ public final class WindowsFeature: Feature {
         self.exceptions = exceptions
         self.pointer = pointer
         QuitExceptions.active = exceptions
-        if !Permission.screenRecording.isGranted { Permission.screenRecording.request() }
     }
 
     public func stop() {
@@ -37,13 +36,6 @@ public final class WindowsFeature: Feature {
     }
 
     public func menuItems() -> [NSMenuItem] {
-        var items = exceptions.map { [$0.menuItem()] } ?? []
-        if !Permission.screenRecording.isGranted {
-            items.append(ActionMenuItem("Allow Screen Recording for Smooth Animation…") {
-                Permission.screenRecording.request()
-                Permission.screenRecording.openSettings()
-            })
-        }
-        return items
+        exceptions.map { [$0.menuItem()] } ?? []
     }
 }
