@@ -1,0 +1,7 @@
+{
+  "task": "TASKBAR-GAPS-FEATURE",
+  "note": "LiveWindowTests hit-tests a real window on screen, so a window or click in front of it fails the gate; it blocked TASKBAR-GAPS-FEATURE once and passed on retry",
+  "logged_at": "2026-12-31T11:10:11.363Z",
+  "resolved_at": null,
+  "resolved_reason": null
+}

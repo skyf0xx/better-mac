@@ -9,6 +9,9 @@ final class TaskbarController {
     /// Apps take different times to close a window.
     private static let closeChecks = [Duration.milliseconds(300), .milliseconds(700), .seconds(2)]
 
+    private static let sizeKey = "taskbar-size"
+
+    private let settings: SettingsStore
     private let pins: TaskbarPins
     private let catalog = WindowCatalog.shared
     private let pictures = WindowPictures.shared
@@ -22,24 +25,29 @@ final class TaskbarController {
     private var screenObserver: (any NSObjectProtocol)?
 
     init(settings: SettingsStore) throws {
+        self.settings = settings
         pins = TaskbarPins(settings: settings)
         list = TaskbarList(pins: try pins.load())
+        // An unreadable size is no reason to go without a taskbar.
+        model.size = (try? settings.load(TaskbarSize.self, for: Self.sizeKey)) ?? .standard
     }
 
     func start() {
-        Displays.taskbarHeight = TaskbarPanel.height - TaskbarPanel.windowOverlap
         let previews = PreviewPanel(
             picture: { [pictures] in await pictures.picture(of: $0.id, isMinimised: $0.isMinimised) },
             choose: { [weak self] in self?.focus($0) },
             close: { [weak self] in self?.close($0) }
         )
         self.previews = previews
-        model.click = { [weak self] in self?.clicked($0, at: $1) }
-        model.hover = { [weak self] in self?.hovered($0, at: $1) }
+        model.click = { [weak self] in self?.clicked($0) }
+        model.hover = { [weak self] in self?.hovered($0) }
+        model.dragged = { [weak self] in self?.dragged($0, $1) }
         model.menu = { [weak self] in self?.menu(for: $0) ?? NSMenu() }
+        model.emptySpaceMenu = { [weak self] in self?.sizeMenu() ?? NSMenu() }
         let panel = TaskbarPanel(model: model)
         panel.orderFrontRegardless()
         self.panel = panel
+        applySize()
         screenObserver = NotificationCenter.default.addObserver(
             forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main
         ) { [weak self] _ in MainActor.assumeIsolated { self?.panel?.fitToScreen() } }
@@ -76,11 +84,13 @@ final class TaskbarController {
             panel.orderFrontRegardless()
         } else {
             previews?.hide()
+            endDrag()
             panel.orderOut(nil)
         }
     }
 
     private func publish() {
+        if let drag = model.drag, !list.items.contains(where: { $0.id == drag.id }) { model.drag = nil }
         model.buttons = list.items.map { TaskbarButton(item: $0, name: icons.name(of: $0.id), icon: icons.icon(of: $0.id)) }
         previews?.update(items: list.items)
     }
@@ -104,9 +114,72 @@ final class TaskbarController {
         }
     }
 
+    // MARK: Size
+
+    private func sizeMenu() -> NSMenu {
+        previews?.hide()
+        let menu = NSMenu()
+        menu.addItem(.sectionHeader(title: "Taskbar Size"))
+        for size in TaskbarSize.allCases {
+            menu.addItem(ActionMenuItem(size.rawValue.capitalized, checked: size == model.size) { [weak self] in self?.setSize(size) })
+        }
+        return menu
+    }
+
+    private func setSize(_ size: TaskbarSize) {
+        guard size != model.size else { return }
+        do { try settings.save(size, for: Self.sizeKey) } catch {
+            NSAlert(error: error).runModal()
+            return
+        }
+        let old = Displays.layout()
+        model.size = size
+        applySize()
+        let new = Displays.layout()
+        guard let main = new.displays.first(where: \.isMain) else { return }
+        let windows = catalog.windows
+        WindowPointerController.active?.refit(
+            windows.compactMap { catalog.window($0.id) }, from: old.usableArea(of: main), to: new.usableArea(of: main)
+        )
+        trimTallWindows(windows)
+    }
+
+    private func applySize() {
+        previews?.hide()
+        previews?.barHeight = model.size.barHeight
+        Displays.taskbarHeight = model.size.barHeight - TaskbarPanel.windowOverlap
+        panel?.fitToScreen()
+    }
+
+    // MARK: Rearranging
+
+    private func dragged(_ id: TaskbarItemID, _ drag: ClickCatcher.Drag) {
+        switch drag {
+        case .moved(let distance):
+            guard let index = list.items.firstIndex(where: { $0.id == id }) else { return }
+            previews?.hide()
+            let row = model.row
+            let start = model.drag?.start ?? row.left(of: index)
+            let left = row.clamped(start + distance)
+            model.drag = TaskbarModel.Drag(id: id, start: start, left: left)
+            let target = row.index(nearest: left)
+            guard target != index else { return }
+            list.move(id, to: target)
+            publish()
+        case .ended:
+            endDrag()
+        }
+    }
+
+    private func endDrag() {
+        guard model.drag != nil else { return }
+        model.drag = nil
+        change { _ in }
+    }
+
     // MARK: Actions
 
-    private func clicked(_ id: TaskbarItemID, at anchor: CGRect) {
+    private func clicked(_ id: TaskbarItemID) {
         guard let item = list.items.first(where: { $0.id == id }) else { return }
         switch item.clickAction {
         case .launch: launch(id)
@@ -117,16 +190,22 @@ final class TaskbarController {
                 _ = await pictures.picture(of: window, isMinimised: false)
                 catalog.window(window)?.setMinimised(true)
             }
-        case .chooseWindow: previews?.show(item, name: icons.name(of: id), above: anchor)
+        case .chooseWindow: previews?.show(item, name: icons.name(of: id), above: anchor(of: id))
         }
     }
 
-    private func hovered(_ id: TaskbarItemID?, at anchor: CGRect) {
+    /// The middle of a button.
+    private func anchor(of id: TaskbarItemID) -> CGFloat {
+        model.row.center(of: list.items.firstIndex { $0.id == id } ?? 0)
+    }
+
+    private func hovered(_ id: TaskbarItemID?) {
+        guard model.drag == nil else { return }
         guard let item = list.items.first(where: { $0.id == id }), !item.windows.isEmpty else {
             previews?.pointerLeft()
             return
         }
-        previews?.pointerEntered(item, name: icons.name(of: item.id), above: anchor)
+        previews?.pointerEntered(item, name: icons.name(of: item.id), above: anchor(of: item.id))
     }
 
     private func focus(_ id: WindowID) {
@@ -172,7 +251,7 @@ final class TaskbarController {
         let menu = NSMenu()
         let isPinned = list.pins.contains(id)
         menu.addItem(ActionMenuItem(isPinned ? "Unpin from Taskbar" : "Pin to Taskbar") { [weak self] in
-            self?.setPinned(!isPinned, id)
+            self?.change { if isPinned { $0.unpin(id) } else { $0.pin(id) } }
         })
         if id.bundleID != QuitRule.finder, let exceptions = QuitExceptions.active {
             let keeps = exceptions.rule.keepsRunning(id.bundleID)
@@ -191,19 +270,24 @@ final class TaskbarController {
         return menu
     }
 
-    private func setPinned(_ pinned: Bool, _ id: TaskbarItemID) {
+    /// Changes the row and saves its pins, on top of what Explorer may have saved meanwhile.
+    private func change(_ edit: (inout TaskbarList) -> Void) {
         do {
-            try pins.setPinned(pinned, id)
-            reloadPins()
+            let saved = try pins.load()
+            var changed = list
+            changed.followPins(saved)
+            edit(&changed)
+            if changed.pins != saved { try pins.save(changed.pins) }
+            list = changed
+            publish()
         } catch {
             NSAlert(error: error).runModal()
         }
     }
 
+    /// Runs after every save, so it does nothing when the row already matches.
     private func reloadPins() {
         guard let saved = try? pins.load(), saved != list.pins else { return }
-        list = TaskbarList(pins: saved)
-        list.update(windows: catalog.windows, activeWindow: catalog.activeWindow)
-        publish()
+        change { _ in }
     }
 }

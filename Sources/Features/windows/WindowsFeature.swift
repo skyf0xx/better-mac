@@ -25,6 +25,7 @@ public final class WindowsFeature: Feature {
         self.exceptions = exceptions
         self.pointer = pointer
         QuitExceptions.active = exceptions
+        WindowPointerController.active = pointer
     }
 
     public func stop() {

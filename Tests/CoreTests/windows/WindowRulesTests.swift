@@ -28,6 +28,13 @@ struct ScreenLayoutTests {
 }
 
 struct SnapZoneTests {
+    @Test func recognisesAWindowThatFillsAZone() {
+        for zone in SnapZone.allCases {
+            #expect(SnapZone.filled(by: zone.frame(in: area).insetBy(dx: 2, dy: 2), in: area) == zone)
+        }
+        #expect(SnapZone.filled(by: normal, in: area) == nil)
+    }
+
     @Test(arguments: [
         (CGPoint(x: 0, y: 600), SnapZone.left), (CGPoint(x: 0, y: 20), .topLeft),
         (CGPoint(x: 2, y: 1168), .bottomLeft), (CGPoint(x: 2799, y: 400), .right),

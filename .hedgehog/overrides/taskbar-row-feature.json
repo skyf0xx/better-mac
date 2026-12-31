@@ -1,0 +1,10 @@
+{
+  "task": "TASKBAR-ROW-FEATURE",
+  "scope_add": [
+    "Sources/Features/windows/**",
+    "Tests/FeaturesTests/windows/**",
+    "Sources/Features/setup/**",
+    "Tests/FeaturesTests/setup/**"
+  ],
+  "reason": "the windows module holds the restore sizes, and setup pins the first apps"
+}

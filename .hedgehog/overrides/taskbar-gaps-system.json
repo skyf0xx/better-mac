@@ -1,0 +1,9 @@
+{
+  "task": "TASKBAR-GAPS-SYSTEM",
+  "scope_add": [
+    "Sources/System/windows/**",
+    "Tests/SystemTests/windows/**",
+    "Sources/System/paths/FileDialog.swift"
+  ],
+  "reason": "the windows module finds the focused app, which needs the same process lookup"
+}

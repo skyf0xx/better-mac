@@ -28,8 +28,8 @@ public struct AppWindow {
     }
 
     public static func focused() -> AppWindow? {
-        guard let app = NSWorkspace.shared.frontmostApplication,
-              let window = AccessibilityElement.app(app.processIdentifier).element(kAXFocusedWindowAttribute) else { return nil }
+        guard let pid = NSWorkspace.shared.frontmostApplication?.pid,
+              let window = AccessibilityElement.app(pid).element(kAXFocusedWindowAttribute) else { return nil }
         return AppWindow(window)
     }
 

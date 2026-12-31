@@ -29,7 +29,9 @@ final class PreviewPanel {
     private let host: NSHostingView<PreviewView>
     private let picture: (TaskbarWindow) async -> CGImage?
     private var shown: TaskbarItemID?
-    private var anchor = CGRect.zero
+    /// The middle of the button, from the left end of the taskbar.
+    private var anchor: CGFloat = 0
+    var barHeight = TaskbarSize.standard.barHeight
     private var timer: Task<Void, Never>?
 
     init(
@@ -39,7 +41,7 @@ final class PreviewPanel {
         self.picture = picture
         panel = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
         host = NSHostingView(rootView: PreviewView(model: model, choose: choose, close: close))
-        panel.level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.dockWindow)) + 1)
+        panel.level = NSWindow.Level(rawValue: TaskbarPanel.stackLevel.rawValue + 1)
         panel.collectionBehavior = [.canJoinAllSpaces, .transient, .ignoresCycle]
         panel.isOpaque = false
         panel.backgroundColor = .clear
@@ -52,7 +54,7 @@ final class PreviewPanel {
     }
 
     /// Opens after a pause, or at once when another button's previews are already open.
-    func pointerEntered(_ item: TaskbarItem, name: String, above anchor: CGRect) {
+    func pointerEntered(_ item: TaskbarItem, name: String, above anchor: CGFloat) {
         timer?.cancel()
         guard shown != item.id else { return }
         guard shown == nil else { return show(item, name: name, above: anchor) }
@@ -72,7 +74,7 @@ final class PreviewPanel {
         }
     }
 
-    func show(_ item: TaskbarItem, name: String, above anchor: CGRect) {
+    func show(_ item: TaskbarItem, name: String, above anchor: CGFloat) {
         timer?.cancel()
         shown = item.id
         self.anchor = anchor
@@ -112,8 +114,8 @@ final class PreviewPanel {
         guard let screen = NSScreen.screens.first else { return }
         host.layoutSubtreeIfNeeded()
         let size = host.fittingSize
-        let x = min(max(screen.frame.minX + anchor.midX - size.width / 2, screen.frame.minX + Self.gap), screen.frame.maxX - size.width - Self.gap)
-        panel.setFrame(NSRect(x: x, y: screen.frame.minY + TaskbarPanel.height + Self.gap, width: size.width, height: size.height), display: true)
+        let x = min(max(screen.frame.minX + anchor - size.width / 2, screen.frame.minX + Self.gap), screen.frame.maxX - size.width - Self.gap)
+        panel.setFrame(NSRect(x: x, y: screen.frame.minY + barHeight + Self.gap, width: size.width, height: size.height), display: true)
     }
 }
 

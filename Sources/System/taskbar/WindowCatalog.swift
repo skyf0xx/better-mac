@@ -88,20 +88,25 @@ public final class WindowCatalog {
         let center = NSWorkspace.shared.notificationCenter
         func observe(_ name: Notification.Name, _ handler: @escaping @MainActor (pid_t?) -> Void) {
             tokens.append(center.addObserver(forName: name, object: nil, queue: .main) { note in
-                let pid = (note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication)?.processIdentifier
+                let pid = (note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication)?.pid
                 MainActor.assumeIsolated { handler(pid) }
             })
         }
         observe(NSWorkspace.didLaunchApplicationNotification) { [weak self] in $0.map { self?.track($0) } }
         observe(NSWorkspace.didTerminateApplicationNotification) { [weak self] pid in
-            guard let self, let pid else { return }
-            apps[pid] = nil
+            guard let self else { return }
+            if let pid {
+                apps[pid] = nil
+            } else {
+                // An app without a process identifier cannot be looked up once it has quit.
+                apps = apps.filter { ProcessList.isRunning($0.key) }
+            }
             updateActiveWindow()
             announce()
         }
         observe(NSWorkspace.didActivateApplicationNotification) { [weak self] in $0.map { self?.track($0) } }
         observe(NSWorkspace.activeSpaceDidChangeNotification) { [weak self] _ in self?.scheduleAll() }
-        for app in NSWorkspace.shared.runningApplications { track(app.processIdentifier) }
+        for app in NSWorkspace.shared.runningApplications { app.pid.map(track) }
         refreshTask?.cancel()
         refreshPending()
     }

@@ -45,9 +45,11 @@ The private functions named below exist on macOS 27.0.1, but their behaviour is 
 | Feature | Status | How |
 |---|---|---|
 | Persistent bar at the bottom of the screen | ✅ | Borderless, non-activating `NSPanel` shown on all Spaces; absent from full-screen Spaces |
-| Hide the macOS Dock while running | ✅ | On launch, save the user's Dock settings, then set auto-hide with a very long delay; restore them on quit. The Dock cannot be quit outright: macOS restarts it, and it also drives Mission Control |
+| Hide the macOS Dock while running | ✅ | On launch, save the user's Dock settings, then set auto-hide with a very long delay and the smallest size; restore them on quit. Mission Control shows the Dock regardless, so the bar sits one level above it and covers it. The Dock cannot be quit outright: macOS restarts it, and it also drives Mission Control |
 | Keep app windows from sitting under the bar | 🧪 | macOS has no public way to reserve screen space, so resize windows that overlap the bar |
 | Pinned apps: show, pin, unpin, launch | ✅ | `NSWorkspace`; pins stored locally |
+| Rearrange buttons by dragging | ✅ | Handled in the bar's own view. The other buttons slide aside, without motion when Reduce Motion is on. The order of the pins is saved |
+| Three sizes | ✅ | Right-click on empty taskbar space. Maximised and snapped windows are moved to the new height through Accessibility and keep the size they restore to |
 | Running apps and active indicator | ✅ | `NSWorkspace` notifications plus Accessibility focus events |
 | Click to activate, minimise or restore | ✅ | Accessibility: raise the window, set `AXMinimized` |
 | Apps with several windows | 🟡 | Accessibility lists windows on the current Space; those on other Spaces need private calls |
@@ -121,7 +123,7 @@ Denied access, disconnected drives, read-only locations and failed operations sh
 |---|---|---|
 | One app, one disk image | ✅ | `scripts/package.sh` builds `build/Mac Desktop <version>.dmg`. Explorer is inside the main app. The version comes from `Resources/Shell-Info.plist` |
 | Install and update | ✅ | Opened from the disk image, the app offers to copy itself to Applications. It quits an older copy first and replaces it; settings and pins stay |
-| First launch | ✅ | Starts at login, takes over "Show in Finder" and pins Explorer. Done once, so later changes by the user stay |
+| First launch | ✅ | Starts at login, takes over "Show in Finder" and pins Apps and Explorer at the far left, before any other pins. Done once, so later changes by the user stay |
 | Permission prompts | ✅ | The setup window lists Accessibility, folder access and Screen Recording, opens the right System Settings page and shows when each is allowed. macOS does not let an installer grant them. The window returns when Accessibility is missing |
 | Uninstall | ✅ | In the menu bar menu. Restores the file manager and the Dock, ends start at login and moves the app to the Trash. Settings are kept |
 | Start at login | ✅ | `SMAppService`; no privileged helper |
@@ -131,6 +133,8 @@ Denied access, disconnected drives, read-only locations and failed operations sh
 
 - **Start menu:** none.
 - **Taskbar buttons:** one per app, icon only. Hovering shows window previews; clicking an app with several windows opens the same previews as a picker.
+- **Taskbar order:** one row without gaps. Any button, pinned or not, can be dragged to another place. A newly opened app joins the far right and keeps its place until it closes. Pinning or unpinning an open app leaves it in place; an app pinned from Explorer that is not open joins the far right. After a restart of the taskbar, pins come first in their saved order, then other open apps.
+- **Taskbar size:** Small (30-point icons in a 48-point bar), Medium (40 in 60, the default) or Large (48 in 70).
 - **Browser profiles:** each profile gets its own button and can be pinned separately, as if it were a separate app.
 - **Spaces:** the taskbar is identical on every Space. It shows all pinned apps and all apps with open windows, whichever Space they are on. Clicking a window on another Space switches to it.
 - **macOS Dock:** hidden while the taskbar runs, and restored when it quits.

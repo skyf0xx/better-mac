@@ -1,0 +1,50 @@
+{
+  "id": "taskbar-row",
+  "goal": "A taskbar with larger icons in three sizes, and one row of buttons the user can rearrange by dragging.",
+  "outcome": "the user picks a taskbar size and puts every button where they want it",
+  "priority": 100,
+  "requirements": [
+    {
+      "id": "TASKBAR-ROW-RULE-1",
+      "kind": "rule",
+      "statement": "One row without gaps. Pinned and open apps share one order."
+    },
+    {
+      "id": "TASKBAR-ROW-RULE-2",
+      "kind": "rule",
+      "statement": "Rearranging is animated, and still when Reduce Motion is on."
+    },
+    {
+      "id": "TASKBAR-ROW-ACCEPTANCE-1",
+      "kind": "acceptance",
+      "statement": "When no size was chosen, the taskbar is Medium. Right-clicking empty taskbar space offers Small, Medium and Large; a choice applies at once and is kept."
+    },
+    {
+      "id": "TASKBAR-ROW-ACCEPTANCE-2",
+      "kind": "acceptance",
+      "statement": "When the size changes, maximised and snapped windows follow the new height and keep their restore size; snapping and previews use the new height."
+    },
+    {
+      "id": "TASKBAR-ROW-ACCEPTANCE-3",
+      "kind": "acceptance",
+      "statement": "When the user drags any button, pinned or not, it moves to where it is dropped, and the order of pins survives a restart."
+    },
+    {
+      "id": "TASKBAR-ROW-ACCEPTANCE-4",
+      "kind": "acceptance",
+      "statement": "When an unpinned app opens, its button joins the far right and keeps its place until the app closes; then the gap closes."
+    },
+    {
+      "id": "TASKBAR-ROW-ACCEPTANCE-5",
+      "kind": "acceptance",
+      "statement": "When the user pins or unpins an open app, its button stays in place. An app pinned from Explorer that is not open joins the far right."
+    },
+    {
+      "id": "TASKBAR-ROW-ACCEPTANCE-6",
+      "kind": "acceptance",
+      "statement": "On a first install, Apps and then Explorer are pinned at the far left. An update keeps existing pins and their order."
+    }
+  ],
+  "depends_on": [],
+  "extends": "taskbar"
+}

@@ -15,7 +15,7 @@ public struct FileDialog {
 
     /// The dialog that has the keyboard, if any.
     public static func inFront() -> FileDialog? {
-        guard let pid = NSWorkspace.shared.frontmostApplication?.processIdentifier else { return nil }
+        guard let pid = NSWorkspace.shared.frontmostApplication?.pid else { return nil }
         let app = AccessibilityElement.app(pid)
         guard let window = app.element(kAXFocusedWindowAttribute), let name: String = window.value(kAXIdentifierAttribute) else { return nil }
         guard dialogs.contains(name) || name == pathBox else { return nil }

@@ -1,0 +1,20 @@
+{
+  "id": "taskbar-gaps",
+  "goal": "The taskbar shows every open app, and the macOS Dock stays hidden while it runs.",
+  "outcome": "no open app is missing and the Dock is never seen while the taskbar runs",
+  "priority": 100,
+  "requirements": [
+    {
+      "id": "TASKBAR-GAPS-ACCEPTANCE-1",
+      "kind": "acceptance",
+      "statement": "When macOS reports no process identifier for an app, as for Discord, the app still has a button, an active indicator and previews."
+    },
+    {
+      "id": "TASKBAR-GAPS-ACCEPTANCE-2",
+      "kind": "acceptance",
+      "statement": "In Mission Control, which always brings the Dock out, the taskbar covers it. Quitting restores the size the user gave the Dock."
+    }
+  ],
+  "depends_on": [],
+  "extends": "taskbar"
+}
