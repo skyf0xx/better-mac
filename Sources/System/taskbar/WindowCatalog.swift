@@ -1,0 +1,177 @@
+import AppKit
+import DeskCore
+
+/// Keeps an up-to-date list of every normal app's windows on every Space.
+@MainActor
+public final class WindowCatalog {
+    private struct Entry {
+        let window: AppWindow
+        var title: String
+        var isMinimised: Bool
+    }
+
+    private struct TrackedApp {
+        let bundleID: String
+        let observer: AppObserver?
+        var entries: [Entry] = []
+        /// Closed windows the app keeps in memory, which the window server still lists.
+        var closed: Set<WindowID> = []
+        /// Windows on other Spaces that could not be reached, so they are not searched for on every change.
+        var unreachable: Set<WindowID> = []
+    }
+
+    /// Groups bursts of notifications into one refresh.
+    private static let debounce = Duration.milliseconds(80)
+    /// Smaller windows on other Spaces are helpers that apps never show.
+    private static let smallestWindow = CGSize(width: 120, height: 80)
+
+    private var apps: [pid_t: TrackedApp] = [:]
+    private var pending: Set<pid_t> = []
+    private var refreshTask: Task<Void, Never>?
+    private var tokens: [any NSObjectProtocol] = []
+
+    /// Called after any change to the windows or the active window.
+    public var onChange: () -> Void = {}
+
+    public init() {}
+
+    public private(set) var activeWindow: WindowID?
+
+    public var windows: [TaskbarWindow] {
+        apps.sorted { $0.key < $1.key }.flatMap { _, app in
+            app.entries.map { entry in
+                let title = BrowserTitle(entry.title, bundleID: app.bundleID)
+                return TaskbarWindow(
+                    id: entry.window.id, item: TaskbarItemID(bundleID: app.bundleID, profile: title.profile),
+                    title: title.page, isMinimised: entry.isMinimised
+                )
+            }
+        }
+    }
+
+    public func window(_ id: WindowID) -> AppWindow? {
+        for app in apps.values {
+            if let entry = app.entries.first(where: { $0.window.id == id }) { return entry.window }
+        }
+        return nil
+    }
+
+    public func start() {
+        let center = NSWorkspace.shared.notificationCenter
+        func observe(_ name: Notification.Name, _ handler: @escaping @MainActor (pid_t?) -> Void) {
+            tokens.append(center.addObserver(forName: name, object: nil, queue: .main) { note in
+                let pid = (note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication)?.processIdentifier
+                MainActor.assumeIsolated { handler(pid) }
+            })
+        }
+        observe(NSWorkspace.didLaunchApplicationNotification) { [weak self] in $0.map { self?.track($0) } }
+        observe(NSWorkspace.didTerminateApplicationNotification) { [weak self] pid in
+            guard let self, let pid else { return }
+            apps[pid] = nil
+            updateActiveWindow()
+            onChange()
+        }
+        observe(NSWorkspace.didActivateApplicationNotification) { [weak self] in $0.map { self?.track($0) } }
+        observe(NSWorkspace.activeSpaceDidChangeNotification) { [weak self] _ in self?.scheduleAll() }
+        for app in NSWorkspace.shared.runningApplications { track(app.processIdentifier) }
+        refreshTask?.cancel()
+        refreshPending()
+    }
+
+    public func stop() {
+        refreshTask?.cancel()
+        refreshTask = nil
+        tokens.forEach(NSWorkspace.shared.notificationCenter.removeObserver)
+        tokens.removeAll()
+        apps.removeAll()
+        pending.removeAll()
+    }
+
+    private func track(_ pid: pid_t) {
+        if apps[pid] == nil {
+            // An app can become a normal one after launch, so activation tries again.
+            guard let app = NSRunningApplication(processIdentifier: pid), app.activationPolicy == .regular,
+                  let bundleID = app.bundleIdentifier else { return }
+            apps[pid] = TrackedApp(bundleID: bundleID, observer: AppObserver(pid: pid) { [weak self] in self?.schedule(pid) })
+        }
+        schedule(pid)
+    }
+
+    private func scheduleAll() {
+        apps.keys.forEach(schedule)
+    }
+
+    private func schedule(_ pid: pid_t) {
+        pending.insert(pid)
+        guard refreshTask == nil else { return }
+        refreshTask = Task { [weak self] in
+            try? await Task.sleep(for: Self.debounce)
+            guard !Task.isCancelled else { return }
+            self?.refreshPending()
+        }
+    }
+
+    private func refreshPending() {
+        refreshTask = nil
+        let due = pending
+        pending.removeAll()
+        due.forEach(refresh)
+        updateActiveWindow()
+        onChange()
+    }
+
+    private func refresh(_ pid: pid_t) {
+        // A busy app may not answer. Its last known windows stay.
+        guard var app = apps[pid],
+              let listed: [AXUIElement] = AccessibilityElement.app(pid).value(kAXWindowsAttribute) else { return }
+        let here = listed.compactMap { AppWindow(AccessibilityElement($0)) }.filter(Self.isUserWindow)
+        let server = Self.serverWindows(of: pid)
+        let hereIDs = Set(here.map(\.id))
+        app.closed.formUnion(server.current.subtracting(hereIDs))
+        app.closed.subtract(hereIDs)
+        app.closed.formIntersection(server.current.union(server.elsewhere))
+
+        let distantIDs = server.elsewhere.subtracting(hereIDs).subtracting(app.closed)
+        var distant = app.entries.map(\.window).filter { distantIDs.contains($0.id) }
+        let missing = distantIDs.subtracting(distant.map(\.id)).subtracting(app.unreachable)
+        let found = DistantWindows.find(missing, of: pid).filter(Self.isUserWindow)
+        distant += found
+        app.unreachable = distantIDs.subtracting(distant.map(\.id))
+
+        app.entries = (here + distant).map { window in
+            Entry(
+                window: window, title: window.element.value(kAXTitleAttribute) ?? "",
+                isMinimised: window.element.value(kAXMinimizedAttribute) ?? false
+            )
+        }
+        apps[pid] = app
+    }
+
+    private func updateActiveWindow() {
+        let focused = AppWindow.focused()?.id
+        activeWindow = focused.flatMap { window($0) == nil ? nil : $0 }
+    }
+
+    private static func isUserWindow(_ window: AppWindow) -> Bool {
+        window.element.subrole == kAXStandardWindowSubrole || window.element.element(kAXMinimizeButtonAttribute) != nil
+    }
+
+    private static func serverWindows(of pid: pid_t) -> (current: Set<WindowID>, elsewhere: Set<WindowID>) {
+        let list = CGWindowListCopyWindowInfo([.optionAll, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
+        var current: Set<WindowID> = [], elsewhere: Set<WindowID> = []
+        for info in list {
+            guard info[kCGWindowOwnerPID as String] as? pid_t == pid, info[kCGWindowLayer as String] as? Int == 0,
+                  info[kCGWindowAlpha as String] as? Double ?? 0 > 0,
+                  let number = info[kCGWindowNumber as String] as? CGWindowID,
+                  let bounds = info[kCGWindowBounds as String] as? NSDictionary,
+                  let frame = CGRect(dictionaryRepresentation: bounds),
+                  frame.width >= smallestWindow.width, frame.height >= smallestWindow.height else { continue }
+            if WindowServer.isAssigned(number, to: WindowServer.currentSpaces) {
+                current.insert(WindowID(number))
+            } else if WindowServer.isAssigned(number, to: WindowServer.everySpace) {
+                elsewhere.insert(WindowID(number))
+            }
+        }
+        return (current, elsewhere)
+    }
+}
