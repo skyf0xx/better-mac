@@ -58,7 +58,7 @@ public enum FileChanges {
                 if let trashed { undo.append(.trashed(from: item, to: trashed as URL)) }
                 return nil
             } catch let error as CocoaError where error.code == .featureUnsupported {
-                return OperationFailure(name: item.lastPathComponent, reason: "This drive has no Trash.")
+                return OperationFailure(name: item.lastPathComponent, reason: "This drive has no Recycle Bin.")
             } catch {
                 return failure(item, error)
             }
