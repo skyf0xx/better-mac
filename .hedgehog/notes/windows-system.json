@@ -5,6 +5,11 @@
       "kind": "debt",
       "note": "A closed window that an app keeps in memory on another Space still counts as open, so that app may not quit.",
       "logged_at": "2026-12-31T05:17:22.264Z"
+    },
+    {
+      "kind": "debt",
+      "note": "Window pictures use the private CGSHWCaptureWindowList. If a macOS update removes it, the app will not launch, because the symbol is linked directly.",
+      "logged_at": "2026-12-31T05:38:53.563Z"
     }
   ]
 }
