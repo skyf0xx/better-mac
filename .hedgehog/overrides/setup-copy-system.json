@@ -1,0 +1,8 @@
+{
+  "task": "SETUP-COPY-SYSTEM",
+  "scope_add": [
+    "Sources/System/operations/**",
+    "Tests/SystemTests/operations/**"
+  ],
+  "reason": "file errors name the Recycle Bin"
+}

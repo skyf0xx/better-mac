@@ -104,7 +104,7 @@ struct TaskbarClickTests {
 }
 
 struct TaskbarRowTests {
-    private let row = TaskbarRow(size: .medium, count: 3)
+    private let row = TaskbarRow(size: .medium, count: 3, width: 1800)
 
     @Test func aDraggedButtonTakesTheNearestPlace() {
         let second = row.left(of: 1)
@@ -118,11 +118,34 @@ struct TaskbarRowTests {
         #expect(row.clamped(3000) == row.left(of: 2) && row.index(nearest: 3000) == 2)
     }
 
-    @Test func largerSizesHaveRoomForTheirIcons() {
-        #expect(TaskbarSize.standard == .medium)
-        for size in TaskbarSize.allCases {
+    @Test func crowdedButtonsShrinkToFit() {
+        let largest = TaskbarSize(iconSize: 80)
+        let crowded = TaskbarRow(size: largest, count: 30, width: 1800)
+        #expect(crowded.left(of: 29) + crowded.buttonWidth <= 1800)
+        #expect(crowded.iconSize < crowded.buttonWidth)
+        #expect(TaskbarRow(size: largest, count: 5, width: 1800).iconSize == 80)
+    }
+}
+
+struct TaskbarSizeTests {
+    @Test func theBarFollowsTheIcons() {
+        #expect([TaskbarSize.small, .medium, .large].map(\.barHeight) == [48, 60, 70])
+        for icon in stride(from: TaskbarSize.iconSizes.lowerBound, through: TaskbarSize.iconSizes.upperBound, by: 1) {
+            let size = TaskbarSize(iconSize: icon)
             #expect(size.iconSize < size.buttonSize.height && size.buttonSize.height < size.barHeight)
         }
+    }
+
+    @Test func staysWithinTheAllowedSizes() {
+        #expect(TaskbarSize(iconSize: 5).iconSize == 30 && TaskbarSize(iconSize: 900).iconSize == 80)
+        #expect(TaskbarSize(iconSize: 55.4) == TaskbarSize(iconSize: 55))
+    }
+
+    @Test func readsNamesFromEarlierVersions() throws {
+        #expect(try JSONDecoder().decode(TaskbarSize.self, from: Data("\"large\"".utf8)) == .large)
+        let custom = TaskbarSize(iconSize: 63)
+        #expect(try JSONDecoder().decode(TaskbarSize.self, from: JSONEncoder().encode(custom)) == custom)
+        #expect(throws: DecodingError.self) { try JSONDecoder().decode(TaskbarSize.self, from: Data("\"huge\"".utf8)) }
     }
 }
 

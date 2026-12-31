@@ -1,0 +1,7 @@
+{
+  "task": "TASKBAR-RESIZE-CORE",
+  "scope_add": [
+    "Sources/Features/taskbar/**"
+  ],
+  "reason": "the size becomes a free value and the row needs the display width; the taskbar view is their only caller"
+}

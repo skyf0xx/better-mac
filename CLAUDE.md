@@ -1,4 +1,4 @@
-# Mac Desktop
+# Better Mac
 
 A personal macOS tool that adds Windows-style behaviour to the Mac: a taskbar, window controls and snapping, file cut and paste, a window switcher and a file explorer. It is built for its owner's own use on macOS 27 and Apple Silicon, and replaces Hammerspoon, Sidebar, Command X and Bloom one stage at a time. Product decisions live in `project.md`.
 

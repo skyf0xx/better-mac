@@ -1,5 +1,6 @@
 import AppKit
 import DeskCore
+import DeskSystem
 import UniformTypeIdentifiers
 
 /// Yellow folders and coloured icons for the standard places, drawn in code.
@@ -40,6 +41,7 @@ enum ExplorerIcons {
     }
 
     private static func icon(forFolder folder: URL, side: CGFloat) -> NSImage {
+        if RecycleBin.isBin(folder) { return symbol("trash.fill", .systemGray, side) }
         if let place = standard[folder.path] { return symbol(place.symbol, place.colour, side) }
         let parent = folder.deletingLastPathComponent().path
         return folder.path == "/" || parent == "/Volumes" ? drive(side: side) : yellowFolder(side)

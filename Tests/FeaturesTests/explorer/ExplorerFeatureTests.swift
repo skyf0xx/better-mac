@@ -73,3 +73,11 @@ struct DefaultManagerSwitchTests {
         #expect(mac.setting.viewer == (isInstalled ? "other.manager" : nil))
     }
 }
+
+@MainActor
+struct RecycleBinLocationTests {
+    @Test func theTrashIsCalledRecycleBin() {
+        #expect(LocationNames.name(of: .at(RecycleBin.folder)) == "Recycle Bin")
+        #expect(TypedAddress("recycle bin") == .location(.at(RecycleBin.folder)))
+    }
+}

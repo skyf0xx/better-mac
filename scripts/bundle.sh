@@ -1,12 +1,12 @@
 #!/bin/bash
-# Builds and signs "build/Mac Desktop.app", which holds Explorer.app.
-# To run it without installing: open "build/Mac Desktop.app" --args -runInPlace YES
+# Builds and signs "build/Better Mac.app", which holds Explorer.app.
+# To run it without installing: open "build/Better Mac.app" --args -runInPlace YES
 set -euo pipefail
 source "$(dirname "$0")/env.sh"
 scripts/generate-features.sh
 swift build -c release
 bin=$(swift build -c release --show-bin-path)
-main="build/Mac Desktop.app"
+main="build/Better Mac.app"
 explorer="$main/Contents/Applications/Explorer.app"
 rm -rf "$main"
 
@@ -20,6 +20,6 @@ assemble Shell "$main"
 assemble Explorer "$explorer"
 # Inner app first: the outer signature covers it.
 for app in "$explorer" "$main"; do
-  codesign --force --options runtime --sign "Apple Development" "$app"
+  codesign --force --options runtime --entitlements Resources/App.entitlements --sign "Apple Development" "$app"
 done
 codesign --verify --strict --deep "$main"

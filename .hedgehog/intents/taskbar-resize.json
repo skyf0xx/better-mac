@@ -1,0 +1,30 @@
+{
+  "id": "taskbar-resize",
+  "goal": "The user sets the taskbar to any size, larger than before if they like.",
+  "outcome": "the taskbar icons are exactly as large as the user wants",
+  "priority": 100,
+  "requirements": [
+    {
+      "id": "TASKBAR-RESIZE-ACCEPTANCE-1",
+      "kind": "acceptance",
+      "statement": "The right-click menu on empty taskbar space has a slider beside Small, Medium and Large. The bar follows the slider at once, and the size is kept."
+    },
+    {
+      "id": "TASKBAR-RESIZE-ACCEPTANCE-2",
+      "kind": "acceptance",
+      "statement": "Maximised and snapped windows follow when the slider comes to rest, and keep their restore size."
+    },
+    {
+      "id": "TASKBAR-RESIZE-ACCEPTANCE-3",
+      "kind": "acceptance",
+      "statement": "A size chosen in an earlier version is kept."
+    },
+    {
+      "id": "TASKBAR-RESIZE-ACCEPTANCE-4",
+      "kind": "acceptance",
+      "statement": "When the buttons do not fit the display, they shrink so that all stay visible."
+    }
+  ],
+  "depends_on": [],
+  "extends": "taskbar"
+}

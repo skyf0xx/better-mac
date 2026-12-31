@@ -408,3 +408,35 @@ struct AppBundleTests {
         #expect(try FileLink.folder(of: alias(to: URL(filePath: "/System/Applications/Calculator.app"), in: bench)) == nil)
     }
 }
+
+struct RecycleBinTests {
+    @Test func aFolderWithOnlyFinderSettingsIsEmpty() throws {
+        let bench = try Bench()
+        defer { bench.remove() }
+        #expect(RecycleBin.isEmpty(bench.from))
+        try bench.write("", "from/.DS_Store")
+        #expect(RecycleBin.isEmpty(bench.from))
+        try bench.write("", "from/old.txt")
+        #expect(!RecycleBin.isEmpty(bench.from))
+    }
+
+    @Test func onlyItemsInTheBinAreErased() async throws {
+        let bench = try Bench()
+        defer { bench.remove() }
+        let old = try bench.write("", "from/folder/old.txt"), mine = try bench.write("", "to/mine.txt")
+        let sneaky = bench.from.appending(path: "../to/mine.txt")
+        let failures = await FileChanges.erase([old.deletingLastPathComponent(), mine, sneaky, bench.from], in: bench.from)
+        #expect(failures.count == 3)
+        #expect(bench.list("from").isEmpty && bench.list("to") == ["mine.txt"])
+    }
+
+    @Test func knowsWhatIsInTheBin() {
+        #expect(RecycleBin.contains(RecycleBin.folder.appending(path: "a/b.txt")))
+        #expect(!RecycleBin.contains(RecycleBin.folder))
+        #expect(!RecycleBin.contains(RecycleBin.folder.appending(path: "../Documents")))
+    }
+
+    @Test func aRefusalSaysWhereToAllowIt() {
+        #expect(RecycleBin.reason("execution error: Not authorised to send Apple events to Finder. (-1743)").contains("Automation"))
+    }
+}

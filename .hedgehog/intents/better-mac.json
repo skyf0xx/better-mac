@@ -1,0 +1,20 @@
+{
+  "id": "better-mac",
+  "goal": "The product is called Better Mac everywhere the user sees its name.",
+  "outcome": "the app, installer, disk image and texts say Better Mac, and settings, permissions and start at login still work",
+  "priority": 100,
+  "requirements": [
+    {
+      "id": "BETTER-MAC-RULE-1",
+      "kind": "rule",
+      "statement": "The bundle identifiers and the settings folder keep their names, so permissions and settings carry over."
+    },
+    {
+      "id": "BETTER-MAC-ACCEPTANCE-1",
+      "kind": "acceptance",
+      "statement": "Setting up again registers start at login for the place the app is in now."
+    }
+  ],
+  "depends_on": [],
+  "extends": "setup"
+}

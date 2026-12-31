@@ -16,17 +16,27 @@ public final class SetupFeature: Feature {
     }
 
     public func start() throws {
-        let plan = SetupState(settings: settings).plan
+        let state = SetupState(settings: settings), plan = state.plan
         if plan.configures { configure() }
-        if plan.showsWindow { window.show() }
+        window.onClose = { state.isUnfinished = false }
+        if plan.showsWindow || state.isUnfinished { show() }
     }
 
-    public func stop() { window.close() }
+    /// Quitting leaves the setup unfinished: macOS reopens the app after some permissions, and the window then returns.
+    public func stop() {
+        window.onClose = {}
+        window.close()
+    }
+
+    private func show() {
+        SetupState(settings: settings).isUnfinished = true
+        window.show()
+    }
 
     public func menuItems() -> [NSMenuItem] {
         let isOn = LoginItem.isOn
         return [
-            ActionMenuItem("Set Up…") { [weak self] in self?.window.show() },
+            ActionMenuItem("Set Up…") { [weak self] in self?.show() },
             ActionMenuItem("Start at Login", checked: isOn) { Self.reportingErrors { try LoginItem.setOn(!isOn) } },
             ActionMenuItem("Uninstall…") { [weak self] in self?.uninstall() },
         ]
@@ -41,7 +51,7 @@ public final class SetupFeature: Feature {
     private func uninstall() {
         let alert = NSAlert()
         alert.messageText = "Uninstall \(Product.name)?"
-        alert.informativeText = "Your earlier file manager and the Dock come back, and the app goes to the Trash. Your settings are kept."
+        alert.informativeText = "The Mac Dock and your previous file manager will be restored. Your settings will still remain in case you reinstall."
         alert.addButton(withTitle: "Uninstall")
         alert.addButton(withTitle: "Cancel")
         NSApp.activate()

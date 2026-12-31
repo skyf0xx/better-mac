@@ -1,0 +1,6 @@
+{
+  "task": "TASKBAR-RESIZE-FEATURE",
+  "commit_message": "feat(taskbar-resize): interface and wiring",
+  "verified_at": "2026-12-31T11:13:06.858Z",
+  "verify_ran": true
+}

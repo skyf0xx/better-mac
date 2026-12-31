@@ -18,8 +18,8 @@ public enum InstallOffer {
         let alert = NSAlert()
         alert.messageText = isUpdate ? "Update \(Product.name)?" : "Install \(Product.name)?"
         alert.informativeText = isUpdate
-            ? "This replaces the copy in Applications. Your settings and pins stay."
-            : "This copies the app to Applications and opens it there. It then starts when you log in, and Explorer opens when an app shows you a file."
+            ? "This will update \(Product.name). Your settings will carry over to the new version."
+            : "\(Product.name) will be copied to Applications and will start when you log in."
         alert.addButton(withTitle: isUpdate ? "Update" : "Install")
         alert.addButton(withTitle: "Cancel")
         NSApp.activate()

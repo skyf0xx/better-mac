@@ -10,6 +10,7 @@ final class TaskbarController {
     private static let closeChecks = [Duration.milliseconds(300), .milliseconds(700), .seconds(2)]
 
     private static let sizeKey = "taskbar-size"
+    private static let resizePause = Duration.milliseconds(250)
 
     private let settings: SettingsStore
     private let pins: TaskbarPins
@@ -23,6 +24,9 @@ final class TaskbarController {
     private var previews: PreviewPanel?
     private var quitter: LastWindowQuitter?
     private var screenObserver: (any NSObjectProtocol)?
+    /// Set while the size is changing.
+    private var areaBeforeResize: CGRect?
+    private var resizeEnd: Task<Void, Never>?
 
     init(settings: SettingsStore) throws {
         self.settings = settings
@@ -51,6 +55,7 @@ final class TaskbarController {
         screenObserver = NotificationCenter.default.addObserver(
             forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main
         ) { [weak self] _ in MainActor.assumeIsolated { self?.panel?.fitToScreen() } }
+        model.bin.start()
         pins.observe { [weak self] in self?.reloadPins() }
         subscription = catalog.subscribe { [weak self] in self?.refresh() }
     }
@@ -59,6 +64,8 @@ final class TaskbarController {
         subscription.map(catalog.unsubscribe)
         subscription = nil
         pins.stopObserving()
+        model.bin.stop()
+        resizeEnd?.cancel()
         if let screenObserver { NotificationCenter.default.removeObserver(screenObserver) }
         previews?.hide()
         panel?.orderOut(nil)
@@ -73,6 +80,7 @@ final class TaskbarController {
         let windows = catalog.windows
         list.update(windows: windows, activeWindow: catalog.activeWindow)
         publish()
+        model.bin.refresh()
         pictures.keepOnly(Set(windows.map(\.id)))
         remember(windows.first { $0.id == catalog.activeWindow })
         if !isFullScreen { trimTallWindows(windows) }
@@ -103,10 +111,8 @@ final class TaskbarController {
 
     private func trimTallWindows(_ windows: [TaskbarWindow]) {
         // Resizing under the user's pointer would fight the drag. The drag's end reports another change.
-        guard NSEvent.pressedMouseButtons == 0 else { return }
-        let layout = Displays.layout()
-        guard let main = layout.displays.first(where: \.isMain) else { return }
-        let area = layout.usableArea(of: main)
+        // Windows also wait for the end of a resize, so that maximised ones are still recognised then.
+        guard NSEvent.pressedMouseButtons == 0, areaBeforeResize == nil, let area = mainArea() else { return }
         for info in windows where !info.isMinimised {
             guard let window = catalog.window(info.id), let frame = window.frame,
                   let trimmed = TaskbarFit.trimmed(frame, area: area), !window.isFullScreen, window.isResizable else { continue }
@@ -118,30 +124,38 @@ final class TaskbarController {
 
     private func sizeMenu() -> NSMenu {
         previews?.hide()
-        let menu = NSMenu()
-        menu.addItem(.sectionHeader(title: "Taskbar Size"))
-        for size in TaskbarSize.allCases {
-            menu.addItem(ActionMenuItem(size.rawValue.capitalized, checked: size == model.size) { [weak self] in self?.setSize(size) })
-        }
-        return menu
+        return TaskbarSizeMenu(size: model.size) { [weak self] in self?.setSize($0) }
     }
 
+    /// The bar follows at once. Saving, and moving other apps' windows, waits until the slider rests.
     private func setSize(_ size: TaskbarSize) {
         guard size != model.size else { return }
-        do { try settings.save(size, for: Self.sizeKey) } catch {
-            NSAlert(error: error).runModal()
-            return
-        }
-        let old = Displays.layout()
+        let old = areaBeforeResize ?? mainArea()
+        areaBeforeResize = old
         model.size = size
         applySize()
-        let new = Displays.layout()
-        guard let main = new.displays.first(where: \.isMain) else { return }
+        resizeEnd?.cancel()
+        resizeEnd = Task { [weak self] in
+            try? await Task.sleep(for: Self.resizePause)
+            guard !Task.isCancelled else { return }
+            self?.finishResize()
+        }
+    }
+
+    private func finishResize() {
+        let old = areaBeforeResize
+        areaBeforeResize = nil
+        do { try settings.save(model.size, for: Self.sizeKey) } catch { NSAlert(error: error).runModal() }
+        guard let old, let new = mainArea() else { return }
         let windows = catalog.windows
-        WindowPointerController.active?.refit(
-            windows.compactMap { catalog.window($0.id) }, from: old.usableArea(of: main), to: new.usableArea(of: main)
-        )
+        WindowPointerController.active?.refit(windows.compactMap { catalog.window($0.id) }, from: old, to: new)
         trimTallWindows(windows)
+    }
+
+    /// The part of the main display that windows can use.
+    private func mainArea() -> CGRect? {
+        let layout = Displays.layout()
+        return layout.displays.first(where: \.isMain).map(layout.usableArea)
     }
 
     private func applySize() {

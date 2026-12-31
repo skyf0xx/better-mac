@@ -6,10 +6,15 @@ import SwiftUI
 @MainActor
 @Observable
 final class SetupModel {
-    private(set) var granted: Set<Permission> = []
+    var granted: Set<Permission> = []
     var wasConfigured = false
     var problems: [String] = []
     var askedForFolders = false
+
+    /// Comes after the others, because macOS reopens the app for it.
+    var offersScreenRecording: Bool {
+        granted.contains(.screenRecording) || (granted.contains(.accessibility) && (askedForFolders || !wasConfigured))
+    }
 
     func refresh() { granted = Set(Permission.allCases.filter(\.isGranted)) }
 }
@@ -18,6 +23,7 @@ final class SetupModel {
 final class SetupWindow: NSObject, NSWindowDelegate {
     private let window: NSWindow
     private let model: SetupModel
+    var onClose: () -> Void = {}
     private var timer: Timer?
 
     init(model: SetupModel) {
@@ -50,6 +56,7 @@ final class SetupWindow: NSObject, NSWindowDelegate {
     func windowWillClose(_ notification: Notification) {
         timer?.invalidate()
         timer = nil
+        onClose()
     }
 }
 
@@ -61,26 +68,32 @@ private struct SetupView: View {
         VStack(alignment: .leading, spacing: 18) {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Set up \(Product.name)").font(.title2.bold())
-                Text("macOS needs your permission for some parts. Each one starts working as soon as you allow it.")
+                Text("\(Product.name) needs a few permissions from macOS. You can change them later in System Settings.")
                     .foregroundStyle(.secondary)
             }
             if model.wasConfigured { configured }
             Divider()
             SetupRow(
                 title: "Accessibility", isDone: model.granted.contains(.accessibility), button: "Allow…",
-                detail: "Taskbar, window snapping, ⌘X and ⌘V for files, ⌘Tab and the three-finger tap. In System Settings, turn on \(Product.name)."
+                detail: "Needed for the taskbar, window snapping, ⌘Tab, and cutting and pasting files."
             ) { ask(.accessibility) }
             SetupRow(
                 title: "Your folders", isDone: model.askedForFolders, button: "Open Explorer",
-                detail: "macOS asks about Desktop, Documents and Downloads. Choose Allow for each."
+                detail: "Lets Explorer show your Desktop, Documents and Downloads."
             ) {
                 model.askedForFolders = true
                 SetupActions.openExplorer()
             }
             SetupRow(
-                title: "Screen Recording", isDone: model.granted.contains(.screenRecording), button: "Allow…",
-                detail: "Window previews on the taskbar and in ⌘Tab. Do this last: macOS then asks to reopen the app."
-            ) { ask(.screenRecording) }
+                title: "Full Disk Access (optional)", isDone: model.granted.contains(.fullDiskAccess), button: "Allow…",
+                detail: "Lets Explorer open the Recycle Bin and other protected folders."
+            ) { ask(.fullDiskAccess) }
+            if model.offersScreenRecording {
+                SetupRow(
+                    title: "Screen Recording", isDone: model.granted.contains(.screenRecording), button: "Allow…",
+                    detail: "Shows window previews on the taskbar and in ⌘Tab."
+                ) { ask(.screenRecording) }
+            }
             HStack {
                 Spacer()
                 Button("Done", action: done).keyboardShortcut(.defaultAction)
@@ -93,7 +106,7 @@ private struct SetupView: View {
 
     @ViewBuilder private var configured: some View {
         if model.problems.isEmpty {
-            Label("Starts when you log in. Apps and Explorer are on the taskbar, and Explorer opens for “Show in Finder”.", systemImage: "checkmark.circle.fill")
+            Label("\(Product.name) is installed and will start when you next log in.", systemImage: "checkmark.circle.fill")
                 .symbolRenderingMode(.multicolor)
         } else {
             ForEach(model.problems, id: \.self) { problem in
