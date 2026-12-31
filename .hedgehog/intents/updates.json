@@ -1,0 +1,8 @@
+{
+  "id": "updates",
+  "goal": "Better Mac checks GitHub for a newer release and tells the user.",
+  "outcome": "a user learns of a new version without visiting the web page",
+  "priority": 100,
+  "requirements": [],
+  "depends_on": []
+}
