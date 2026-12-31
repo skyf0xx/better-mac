@@ -1,0 +1,8 @@
+{
+  "task": "TASKBAR-ROW-CORE",
+  "scope_add": [
+    "Sources/Core/windows/SnapZone.swift",
+    "Tests/CoreTests/windows/**"
+  ],
+  "reason": "a new taskbar height moves snapped windows, and the snap zones know their frames"
+}
