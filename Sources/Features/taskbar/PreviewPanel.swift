@@ -146,6 +146,7 @@ private struct PreviewCard: View {
     let choose: () -> Void
     let close: () -> Void
     @State private var isHovered = false
+    @State private var isCloseHovered = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -153,10 +154,20 @@ private struct PreviewCard: View {
                 Text(card.window.title.isEmpty ? name : card.window.title)
                     .font(.system(size: 12, weight: .medium)).lineLimit(1).truncationMode(.tail)
                 Spacer(minLength: 0)
-                Button(action: close) { Image(systemName: "xmark").font(.system(size: 10, weight: .bold)).frame(width: 18, height: 18) }
-                    .buttonStyle(.plain).opacity(isHovered ? 1 : 0).accessibilityLabel("Close window")
+                Image(systemName: "xmark")
+                    .font(.system(size: 10, weight: .bold))
+                    .frame(width: 24, height: 24)
+                    .background(RoundedRectangle(cornerRadius: 5).fill(.red.opacity(isCloseHovered ? 0.85 : 0)))
+                    .foregroundStyle(isCloseHovered ? .white : .primary)
+                    .overlay { ClickCatcher(click: close) }
+                    .onHoverAlways { isCloseHovered = $0 }
+                    .opacity(isHovered ? 1 : 0)
+                    .accessibilityElement()
+                    .accessibilityLabel("Close window")
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityAction(.default, close)
             }
-            .frame(height: 18)
+            .frame(height: 24)
             if let picture = card.picture {
                 Image(decorative: picture, scale: 2).resizable().scaledToFit()
                     .frame(width: 188, height: 118).clipShape(RoundedRectangle(cornerRadius: 4))

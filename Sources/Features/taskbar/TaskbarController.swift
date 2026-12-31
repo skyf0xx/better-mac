@@ -7,6 +7,8 @@ import DeskSystem
 @MainActor
 final class TaskbarController {
     private static let pinsKey = "taskbar-pins"
+    /// Apps take different times to close a window.
+    private static let closeChecks = [Duration.milliseconds(300), .milliseconds(700), .seconds(2)]
 
     private let settings: SettingsStore
     private let catalog = WindowCatalog()
@@ -16,6 +18,7 @@ final class TaskbarController {
     private var list: TaskbarList
     private var panel: TaskbarPanel?
     private var previews: PreviewPanel?
+    private var quitter: LastWindowQuitter?
     private var screenObserver: (any NSObjectProtocol)?
 
     init(settings: SettingsStore) throws {
@@ -24,7 +27,7 @@ final class TaskbarController {
     }
 
     func start() {
-        Displays.taskbarHeight = TaskbarPanel.height
+        Displays.taskbarHeight = TaskbarPanel.height - TaskbarPanel.windowOverlap
         let previews = PreviewPanel(
             picture: { [pictures] in await pictures.picture(of: $0.id, isMinimised: $0.isMinimised) },
             choose: { [weak self] in self?.focus($0) },
@@ -130,8 +133,17 @@ final class TaskbarController {
     }
 
     private func close(_ id: WindowID) {
-        guard let button = catalog.window(id)?.element.element(kAXCloseButtonAttribute) else { return }
+        guard let window = catalog.window(id), let button = window.element.element(kAXCloseButtonAttribute) else { return }
+        // Follows the red button: closing the last window quits the app.
+        if quitter == nil { quitter = QuitExceptions.active.map(LastWindowQuitter.init) }
+        quitter?.closeClicked(window)
         AXUIElementPerformAction(button.raw, kAXPressAction as CFString)
+        Task {
+            for delay in Self.closeChecks {
+                try? await Task.sleep(for: delay)
+                catalog.recheck(id)
+            }
+        }
     }
 
     private func launch(_ id: TaskbarItemID) {
@@ -164,6 +176,14 @@ final class TaskbarController {
             let keeps = exceptions.rule.keepsRunning(id.bundleID)
             menu.addItem(ActionMenuItem("Keep Running When Closed", checked: keeps) {
                 do { try exceptions.setKeepsRunning(!keeps, for: id.bundleID) } catch { NSAlert(error: error).runModal() }
+            })
+        }
+        let running = NSRunningApplication.runningApplications(withBundleIdentifier: id.bundleID)
+        if id.bundleID != QuitRule.finder, !running.isEmpty {
+            menu.addItem(.separator())
+            // Profiles of one browser share a process, so quitting one quits all of them.
+            menu.addItem(ActionMenuItem("Quit \(icons.name(of: TaskbarItemID(bundleID: id.bundleID)))") {
+                running.forEach { $0.terminate() }
             })
         }
         return menu
