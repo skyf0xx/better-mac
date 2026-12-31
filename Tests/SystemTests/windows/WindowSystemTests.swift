@@ -13,6 +13,31 @@ struct DisplaysTests {
     }
 }
 
+@MainActor
+struct RunningAppTests {
+    @Test func aProcessIsFoundByItsProgram() throws {
+        let sleeper = Process()
+        sleeper.arguments = ["30"]
+        let program = FileManager.default.temporaryDirectory.resolvingSymlinksInPath().appending(path: "sleep-\(UUID().uuidString)")
+        try FileManager.default.copyItem(at: URL(filePath: "/bin/sleep"), to: program)
+        defer { try? FileManager.default.removeItem(at: program) }
+        sleeper.executableURL = program
+        try sleeper.run()
+        let path = try #require(ProcessList.path(of: sleeper.processIdentifier))
+        #expect(ProcessList.pid(running: path) == sleeper.processIdentifier)
+        sleeper.terminate()
+        sleeper.waitUntilExit()
+        #expect(ProcessList.pid(running: path) == nil)
+        #expect(!ProcessList.isRunning(sleeper.processIdentifier))
+    }
+
+    @Test func everyRegularAppHasAProcess() {
+        for app in NSWorkspace.shared.runningApplications where app.activationPolicy == .regular {
+            #expect(app.pid != nil, "\(app.bundleIdentifier ?? "")")
+        }
+    }
+}
+
 /// Needs Accessibility for the program that runs the tests.
 @MainActor
 @Suite(.serialized, .enabled(if: AXIsProcessTrusted()))
