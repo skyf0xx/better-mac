@@ -1,5 +1,6 @@
 #!/bin/bash
 # Builds and signs "build/Better Mac.app", which holds Explorer.app.
+# Signs with SIGN_IDENTITY from SIGN_KEYCHAIN when they are set, or else with the Apple Development certificate.
 # To run it without installing: open "build/Better Mac.app" --args -runInPlace YES
 set -euo pipefail
 source "$(dirname "$0")/env.sh"
@@ -18,8 +19,10 @@ assemble() { # <executable> <app>
 }
 assemble Shell "$main"
 assemble Explorer "$explorer"
+signing=(--sign "${SIGN_IDENTITY:-Apple Development}")
+[ -n "${SIGN_KEYCHAIN:-}" ] && signing+=(--keychain "$SIGN_KEYCHAIN")
 # Inner app first: the outer signature covers it.
 for app in "$explorer" "$main"; do
-  codesign --force --options runtime --entitlements Resources/App.entitlements --sign "Apple Development" "$app"
+  codesign --force --options runtime --entitlements Resources/App.entitlements "${signing[@]}" "$app"
 done
 codesign --verify --strict --deep "$main"

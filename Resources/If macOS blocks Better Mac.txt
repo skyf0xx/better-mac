@@ -1,0 +1,10 @@
+If macOS blocks Better Mac
+
+macOS shows a warning the first time, because Better Mac is not registered with Apple.
+
+1. Open Better Mac. When macOS says it was not opened, click Done.
+2. Open System Settings, then Privacy & Security.
+3. Scroll down to the message about Better Mac and click Open Anyway.
+4. Confirm with your password or Touch ID, then click Install.
+
+You only need to do this once.
