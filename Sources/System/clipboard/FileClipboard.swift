@@ -39,4 +39,27 @@ public final class FileClipboard {
     public func endCut() {
         record.clearContents()
     }
+
+    public var files: [URL] {
+        clipboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []
+    }
+
+    public func write(_ files: [URL], isCut: Bool) {
+        clipboard.clearContents()
+        clipboard.writeObjects(files as [NSURL])
+        if isCut { markCut() } else { endCut() }
+    }
+
+    public func write(_ text: String) {
+        clipboard.clearContents()
+        clipboard.setString(text, forType: .string)
+        endCut()
+    }
+
+    /// Empties the clipboard after its cut files moved away, unless something else was copied since.
+    public func finishCut(changeCount: Int) {
+        guard clipboard.changeCount == changeCount else { return }
+        clipboard.clearContents()
+        endCut()
+    }
 }
