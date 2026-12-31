@@ -7,12 +7,15 @@ final class TaskbarPanel: NSPanel {
     /// not appear along the boundary.
     static let windowOverlap: CGFloat = 6
 
+    /// Above the Dock, which Mission Control brings out even while it is hidden.
+    static let stackLevel = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.dockWindow)) + 1)
+
     private let model: TaskbarModel
 
     init(model: TaskbarModel) {
         self.model = model
         super.init(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
-        level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.dockWindow)))
+        level = Self.stackLevel
         collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
         isOpaque = false
         backgroundColor = .clear

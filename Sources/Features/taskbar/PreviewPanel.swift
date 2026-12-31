@@ -41,7 +41,7 @@ final class PreviewPanel {
         self.picture = picture
         panel = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
         host = NSHostingView(rootView: PreviewView(model: model, choose: choose, close: close))
-        panel.level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.dockWindow)) + 1)
+        panel.level = NSWindow.Level(rawValue: TaskbarPanel.stackLevel.rawValue + 1)
         panel.collectionBehavior = [.canJoinAllSpaces, .transient, .ignoresCycle]
         panel.isOpaque = false
         panel.backgroundColor = .clear
