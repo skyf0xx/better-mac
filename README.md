@@ -42,8 +42,6 @@ An enhanced Dock, Explorer and window controls for your Mac.
 - Hover over an app to preview its windows
 - Click an app’s icon to toggle its window
 
-For settings, right-click an empty part of the taskbar.
-
 ## Build it yourself
 
 ```bash
