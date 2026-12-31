@@ -1,0 +1,6 @@
+{
+  "task": "SETUP-COPY-PROBE",
+  "commit_message": "test(setup-copy): probe macOS behaviour",
+  "verified_at": "2026-12-31T11:34:52.215Z",
+  "verify_ran": false
+}
