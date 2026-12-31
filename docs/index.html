@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Better Mac</title>
+<meta name="description" content="An enhanced Dock, Explorer and window controls for your Mac. Free and open source.">
+<meta property="og:title" content="Better Mac">
+<meta property="og:description" content="An enhanced Dock, Explorer and window controls for your Mac.">
+<meta property="og:image" content="https://skyf0xx.github.io/better-mac/icon.png">
+<link rel="icon" href="icon.png">
+<style>
+:root {
+  color-scheme: light dark;
+  --page: #ffffff; --ink: #0c1d3d; --soft: #52627f; --key: #e8edf6; --blue: #1a62d6; --window: #ffffff; --bar: rgb(255 255 255 / .42);
+}
+@media (prefers-color-scheme: dark) {
+  :root { --page: #0d1730; --ink: #eef3fc; --soft: #a6b4ce; --key: #24324f; --blue: #2f7bf0; --window: #18233d; --bar: rgb(13 23 48 / .5); }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 17px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; }
+main, footer { width: min(1040px, 100% - 40px); margin-inline: auto; }
+h1 { margin: 0; font-size: clamp(3.2rem, 11vw, 7rem); font-weight: 700; letter-spacing: -.05em; line-height: .95; }
+h2 { margin: 0 0 14px; font-size: 1.5rem; letter-spacing: -.02em; line-height: 1.2; }
+p { margin: 0; }
+a { color: var(--blue); }
+@media (prefers-color-scheme: dark) { a { color: #86b4ff; } }
+:focus-visible { outline: 3px solid #7fb2ff; outline-offset: 3px; }
+
+.intro { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 28px 48px; padding: clamp(48px, 9vw, 96px) 0 40px; }
+.lead { margin-top: 20px; font-size: 1.3rem; line-height: 1.4; max-width: 26ch; }
+.download { display: inline-block; padding: 13px 26px; border-radius: 999px; background: var(--blue); color: #fff; font-weight: 600; font-size: 1.1rem; text-decoration: none; }
+.download:hover { background: #124fb4; }
+.needs { margin-top: 10px; color: var(--soft); font-size: .92rem; }
+
+.screen { position: relative; height: clamp(380px, 54vw, 560px); overflow: clip; border-radius: 18px; background: linear-gradient(#2a8cf5, #1450c0); user-select: none; -webkit-user-select: none; }
+.menubar { position: absolute; inset: 0 0 auto; height: 28px; padding: 0 16px; color: #fff; font-size: .82rem; font-weight: 600; line-height: 28px; }
+.dock { position: absolute; inset: auto 0 0; height: 60px; padding: 0 8px; background: var(--bar); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); display: flex; align-items: center; }
+.app { position: relative; width: 54px; height: 54px; padding: 5px; border: 0; border-radius: 11px; background: none; cursor: pointer; }
+.app:hover { background: rgb(255 255 255 / .14); }
+.app img { display: block; width: 44px; height: 44px; }
+.app::after { content: ""; position: absolute; left: 50%; bottom: 0; width: 20px; height: 3px; border-radius: 3px; background: #fff; transform: translateX(-50%); }
+.closed .app::after { display: none; }
+.window { position: absolute; display: flex; flex-direction: column; border-radius: 12px; background: var(--window); box-shadow: 0 18px 50px rgb(5 20 60 / .38); overflow: hidden; }
+.settle { transition: left .2s, top .2s, width .2s, height .2s; }
+.closed .window, .ghost { display: none; }
+.titlebar { display: flex; align-items: center; gap: 1px; height: 40px; padding: 0 8px; cursor: grab; touch-action: none; font-size: .88rem; font-weight: 600; }
+.titlebar:active { cursor: grabbing; }
+.light { width: 24px; height: 24px; padding: 5px; border: 0; background: none; cursor: pointer; }
+.light::before { content: ""; display: block; width: 14px; height: 14px; border-radius: 50%; background: var(--c); }
+.light:hover::before { box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 35%, transparent); }
+.red { --c: #f0483e; } .green { --c: #35b84b; }
+.titlebar span { margin-left: 8px; }
+.tips { flex: 1; display: grid; place-content: center; gap: 4px; padding: 0 24px 28px; text-align: center; font-size: 1.15rem; line-height: 1.4; }
+.ghost { position: absolute; border-radius: 12px; background: rgb(255 255 255 / .25); border: 2px solid rgb(255 255 255 / .7); }
+.ghost.on { display: block; }
+
+.features { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 44px 56px; padding: 72px 0; }
+.features ul { margin: 0; padding: 0; list-style: none; }
+.features li { display: grid; grid-template-columns: 92px 1fr; align-items: center; min-height: 40px; padding: 5px 0; line-height: 1.35; }
+.dot { width: 16px; height: 16px; border-radius: 50%; }
+kbd { display: inline-block; min-width: 28px; padding: 3px 8px; border-radius: 7px; background: var(--key); font: inherit; font-size: .88rem; font-weight: 500; text-align: center; }
+svg { width: 24px; height: 24px; fill: none; stroke: var(--soft); stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; }
+
+.blocked { padding: 0 0 72px; max-width: 62ch; }
+.blocked ol { margin: 14px 0; padding-left: 1.4em; }
+.blocked li { padding: 4px 0 4px 6px; }
+footer { padding: 24px 0 48px; color: var(--soft); font-size: .92rem; }
+@media (max-width: 560px) { .features li { grid-template-columns: 80px 1fr; } .tips { font-size: 1rem; padding-inline: 12px; } }
+@media (prefers-reduced-motion: reduce) { .settle { transition: none; } }
+</style>
+</head>
+<body>
+<main>
+  <header class="intro">
+    <div>
+      <h1>Better Mac</h1>
+      <p class="lead">An enhanced Dock, Explorer and window controls for your Mac.</p>
+    </div>
+    <div>
+      <a class="download" href="https://github.com/skyf0xx/better-mac/releases/latest/download/Better-Mac.dmg">Download Better Mac</a>
+      <p class="needs">Free. Needs macOS 27 and Apple Silicon.<br><a href="#blocked">What to do if macOS blocks it</a></p>
+    </div>
+  </header>
+
+  <div class="screen" id="screen">
+    <div class="menubar" id="menubar">Better Mac</div>
+    <div class="ghost" id="ghost"></div>
+    <div class="window" id="window">
+      <div class="titlebar" id="titlebar">
+        <button class="light red" id="red" aria-label="Close the window and quit"></button>
+        <button class="light green" id="green" aria-label="Maximise or restore the window"></button>
+        <span>Try it</span>
+      </div>
+      <div class="tips"><p>Drag this window to an edge or corner.</p><p>Or press the green button.</p></div>
+    </div>
+    <div class="dock"><button class="app" id="app" aria-label="Open the window"><img src="icon.png" alt=""></button></div>
+  </div>
+
+  <div class="features">
+    <section>
+      <h2>Windows</h2>
+      <ul>
+        <li><span class="dot" style="background:#35b84b" role="img" aria-label="Green button"></span>Maximises a window instead of going full screen</li>
+        <li><span class="dot" style="background:#f0483e" role="img" aria-label="Red button"></span>Quits an app when you close its last window</li>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M12 5v14"/><path d="M5.5 7.5h4v9h-4z" fill="var(--soft)"/></svg>Drag a window to an edge or corner to snap it into place</li>
+        <li><span><kbd>⌘</kbd> <kbd>Tab</kbd></span>Improved window switching</li>
+      </ul>
+    </section>
+    <section>
+      <h2>Shortcuts</h2>
+      <ul>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 10l10 4-4.300 1.700L14 20z"/><path d="M6.200 13.800a5.500 5.500 0 1 1 7.600-7.600"/></svg>Double tap the title bar or menu bar to maximise a window</li>
+        <li><span><kbd>⌘</kbd> <kbd>X</kbd></span>Cut a file</li>
+        <li><span><kbd>⌘</kbd> <kbd>V</kbd></span>Paste it somewhere else</li>
+      </ul>
+    </section>
+    <section>
+      <h2>Files</h2>
+      <ul><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.500a2 2 0 0 1 2-2h4l2 2.500h8a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>An enhanced Mac Explorer to manage your files</li></ul>
+    </section>
+    <section>
+      <h2>Dock</h2>
+      <ul><li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.500"/><path d="M7 15.500h10" stroke-width="2.600"/></svg>An enhanced Mac Dock to manage your apps</li></ul>
+    </section>
+  </div>
+
+  <section class="blocked" id="blocked">
+    <h2>If macOS blocks it</h2>
+    <p>macOS shows a warning the first time, because Better Mac is not registered with Apple.</p>
+    <ol>
+      <li>Open Better Mac. When macOS says it was not opened, click <b>Done</b>.</li>
+      <li>Open <b>System Settings</b>, then <b>Privacy &amp; Security</b>.</li>
+      <li>Scroll down to the message about Better Mac and click <b>Open Anyway</b>.</li>
+      <li>Confirm with your password or Touch ID, then click <b>Install</b>.</li>
+    </ol>
+    <p>You only need to do this once.</p>
+  </section>
+</main>
+<footer><a href="https://github.com/skyf0xx/better-mac">Source code on GitHub</a>, under the MIT licence.</footer>
+
+<script>
+const $ = id => document.getElementById(id);
+const screen_ = $("screen"), win = $("window"), ghost = $("ghost"), bar = $("titlebar");
+const TOP = 28, BOTTOM = 60, EDGE = 26;
+let zone = null, free = null, drag = null;
+
+const area = () => ({ w: screen_.clientWidth, h: screen_.clientHeight - TOP - BOTTOM });
+const place = (el, r) => Object.assign(el.style, { left: r.x + "px", top: r.y + "px", width: r.w + "px", height: r.h + "px" });
+function start() {
+  const { w, h } = area(), width = Math.min(440, w * .8), height = Math.min(250, h * .7);
+  return { x: (w - width) / 2, y: TOP + (h - height) / 2, w: width, h: height };
+}
+function zoneRect(z) {
+  const { w, h } = area(), half = z.includes("left") || z.includes("right"), quarter = z.includes("-");
+  return { x: z.includes("right") ? w / 2 : 0, y: TOP + (z.startsWith("bottom") ? h / 2 : 0), w: half ? w / 2 : w, h: quarter ? h / 2 : h };
+}
+function zoneAt(x, y) {
+  const w = screen_.clientWidth, h = screen_.clientHeight;
+  const side = x < EDGE ? "left" : x > w - EDGE ? "right" : "";
+  if (side) return y < TOP + 60 ? "top-" + side : y > h - BOTTOM - 60 ? "bottom-" + side : side;
+  return y < TOP + 6 ? "full" : null;
+}
+function show(settle = true) { win.classList.toggle("settle", settle); place(win, zone ? zoneRect(zone) : free); }
+function maximise() { zone = zone === "full" ? null : "full"; show(); }
+
+bar.addEventListener("pointerdown", e => {
+  if (e.target.closest("button")) return;
+  drag = { x: e.clientX, y: e.clientY, moved: false };
+  bar.setPointerCapture(e.pointerId);
+});
+bar.addEventListener("pointermove", e => {
+  if (!drag) return;
+  const box = screen_.getBoundingClientRect(), x = e.clientX - box.left, y = e.clientY - box.top;
+  if (!drag.moved) {
+    if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 4) return;
+    drag.moved = true;
+    drag.from = free;
+    free = { ...free };
+    // A snapped window gets its own size back under the pointer.
+    if (zone) { free = { ...free, x: x - free.w / 2, y: y - 20 }; zone = null; }
+    drag.dx = x - free.x; drag.dy = y - free.y;
+  }
+  free.x = x - drag.dx;
+  free.y = Math.max(TOP, Math.min(y - drag.dy, screen_.clientHeight - BOTTOM - 40));
+  show(false);
+  drag.zone = zoneAt(x, y);
+  ghost.classList.toggle("on", !!drag.zone);
+  if (drag.zone) place(ghost, zoneRect(drag.zone));
+});
+function drop() {
+  if (drag?.moved) {
+    const w = screen_.clientWidth;
+    if (drag.zone) { zone = drag.zone; free = drag.from; }
+    free.x = Math.max(0, Math.min(free.x, w - free.w));
+    show();
+  }
+  ghost.classList.remove("on");
+  drag = null;
+}
+bar.addEventListener("pointerup", drop);
+bar.addEventListener("pointercancel", drop);
+bar.addEventListener("dblclick", e => { if (!e.target.closest("button")) maximise(); });
+$("menubar").addEventListener("dblclick", maximise);
+$("green").addEventListener("click", maximise);
+$("red").addEventListener("click", () => { screen_.classList.add("closed"); $("app").focus({ focusVisible: false }); });
+$("app").addEventListener("click", () => {
+  if (!screen_.classList.contains("closed")) return;
+  screen_.classList.remove("closed"); zone = null; free = start(); show(false);
+});
+addEventListener("resize", () => { if (!zone) free = start(); show(false); });
+free = start(); show(false);
+</script>
+</body>
+</html>

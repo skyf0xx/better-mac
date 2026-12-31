@@ -6,7 +6,7 @@ macOS has gaps that people fill with several separate apps: Command X for cut an
 
 ## Principles
 
-- **Personal tool.** Built for one user on their own Mac, not for public release.
+- **Public, but opinionated.** Free and open source under the MIT licence. It is made for how its owner works, and others are welcome to use it.
 - **Decide for the user.** Ship one good UX and few settings. For example, taskbar icons sit on the left, with no centring option.
 - **Self-contained.** No dependency on Hammerspoon, BetterTouchTool or any other utility.
 - **Latest only.** macOS 27 on Apple Silicon, built with the current Xcode. No backward compatibility.
@@ -22,7 +22,8 @@ macOS has gaps that people fill with several separate apps: Command X for cut an
 | **Shell** app | Background app: taskbar, window management, switcher, global cut/paste, gestures |
 | **Explorer** app | Normal app: the file manager. Runs without Shell or its permissions |
 | Libraries | System frameworks first; a third-party package where it clearly saves work. No dependency on another app |
-| Distribution | Built locally and signed with the existing Apple Development certificate, so macOS permissions persist across rebuilds |
+| Distribution | `scripts/release.sh` makes a GitHub release for every deploy. Public builds are signed with a certificate of their own, made by `scripts/release-identity.sh`, which names no person and keeps macOS permissions across updates. Local builds use the Apple Development certificate |
+| macOS warning | Without a paid Apple Developer account the app cannot be notarised, so macOS blocks the first launch. The web page, the README, each release and a text file in the disk image explain "Open Anyway". The installer clears the download mark from the installed copy, so this happens once |
 
 Permissions, each requested when a feature first needs it:
 

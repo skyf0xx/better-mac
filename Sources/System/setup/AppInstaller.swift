@@ -23,6 +23,7 @@ public enum AppInstaller {
         let part = folder.appending(path: ".\(UUID().uuidString).app", directoryHint: .isDirectory)
         do {
             try files.copyItem(at: app, to: part)
+            clearDownloadMark(part)
             if files.fileExists(atPath: target.path) {
                 _ = try files.replaceItemAt(target, withItemAt: part)
             } else {
@@ -33,6 +34,12 @@ public enum AppInstaller {
             throw error
         }
         return target
+    }
+
+    /// The user has already allowed this app to run. With the mark, macOS could block the same app again after installing.
+    nonisolated private static func clearDownloadMark(_ app: URL) {
+        let inside = FileManager.default.enumerator(at: app, includingPropertiesForKeys: nil)?.compactMap { $0 as? URL } ?? []
+        for file in [app] + inside { removexattr(file.path, "com.apple.quarantine", XATTR_NOFOLLOW) }
     }
 
     /// Asks every other running copy to quit, so that each puts back what it changed, and waits until they have.
