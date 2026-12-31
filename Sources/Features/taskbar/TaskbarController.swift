@@ -9,6 +9,9 @@ final class TaskbarController {
     /// Apps take different times to close a window.
     private static let closeChecks = [Duration.milliseconds(300), .milliseconds(700), .seconds(2)]
 
+    private static let openChecks = 30
+    private static let openPause = Duration.milliseconds(100)
+
     private static let sizeKey = "taskbar-size"
     private static let resizePause = Duration.milliseconds(250)
 
@@ -20,7 +23,7 @@ final class TaskbarController {
     private var subscription: CatalogSubscription?
     private let model = TaskbarModel()
     private let icons = AppIcons()
-    private let desktopPins = DesktopPins()
+    private let desktopPins: DesktopPins
     private var list: TaskbarList
     private var panel: TaskbarPanel?
     private var previews: PreviewPanel?
@@ -34,6 +37,7 @@ final class TaskbarController {
         self.settings = settings
         self.appMenu = appMenu
         pins = TaskbarPins(settings: settings)
+        desktopPins = DesktopPins(settings: settings)
         list = TaskbarList(pins: try pins.load())
         // An unreadable size is no reason to go without a taskbar.
         model.size = (try? settings.load(TaskbarSize.self, for: Self.sizeKey)) ?? .standard
@@ -252,7 +256,19 @@ final class TaskbarController {
     private func launch(_ id: TaskbarItemID) {
         previews?.hide()
         Task {
-            do { try await AppLauncher.open(id) } catch { show(error, for: id) }
+            do {
+                guard let desktop = desktopPins.profileDesktop(of: id) else { return try await AppLauncher.open(id) }
+                try await AppLauncher.open(id, onDesktop: desktop)
+                await focusFirstWindow(of: id)
+            } catch { show(error, for: id) }
+        }
+    }
+
+    /// Waits for the window, because activating the browser earlier could show another desktop.
+    private func focusFirstWindow(of id: TaskbarItemID) async {
+        for _ in 0..<Self.openChecks {
+            if let window = catalog.windows.first(where: { $0.item == id }) { return focus(window.id) }
+            try? await Task.sleep(for: Self.openPause)
         }
     }
 
@@ -275,7 +291,7 @@ final class TaskbarController {
         menu.addItem(ActionMenuItem(isPinned ? "Unpin from Taskbar" : "Pin to Taskbar") { [weak self] in
             self?.change { if isPinned { $0.unpin(id) } else { $0.pin(id) } }
         })
-        let desktopItems = desktopPins.menuItems(for: id.bundleID)
+        let desktopItems = desktopPins.menuItems(for: id)
         if !desktopItems.isEmpty {
             menu.addItem(.separator())
             desktopItems.forEach(menu.addItem)

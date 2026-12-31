@@ -1,5 +1,6 @@
 import DeskCore
 import DeskRuntime
+import DeskSystem
 import Foundation
 import Testing
 @testable import DeskFeatures
@@ -75,5 +76,28 @@ struct TaskbarPinsTests {
         try pins.save([ids[2], ids[1], ids[0]])
         try pins.pinFirst([ids[0], ids[1]])
         #expect(try pins.load() == [ids[2], ids[1], ids[0]])
+    }
+}
+
+@MainActor
+struct DesktopPinsTests {
+    /// The browser is made up, so the user's own assignments stay as they are.
+    @Test func eachProfileKeepsItsOwnDesktop() throws {
+        let desktops = Desktops.list().ids
+        guard let first = desktops.first, let last = desktops.last else { return }
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let pins = DesktopPins(settings: SettingsStore(directory: folder))
+        let work = TaskbarItemID(bundleID: "local.macdesktop.tests.browser", profile: "Work")
+        let home = TaskbarItemID(bundleID: "local.macdesktop.tests.browser", profile: "Home")
+        try pins.set(.only(first), for: work)
+        try pins.set(.only(last), for: home)
+        #expect(pins.profileDesktop(of: work) == first)
+        #expect(pins.profileDesktop(of: home) == last)
+        try pins.set(.none, for: work)
+        #expect(pins.profileDesktop(of: work) == nil)
+        #expect(pins.profileDesktop(of: home) == last)
+        try pins.set(.only("removed"), for: work)
+        #expect(pins.profileDesktop(of: work) == nil)
     }
 }
