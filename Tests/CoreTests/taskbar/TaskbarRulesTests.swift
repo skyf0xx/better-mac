@@ -160,6 +160,12 @@ struct DockSettingsTests {
         #expect(DockSettings.original(current: .hidden, backup: nil) != .hidden)
     }
 
+    @Test func aBackupWithoutASizeKeepsTheUsersSize() {
+        let current = DockSettings(autohide: true, autohideDelay: 100_000, tileSize: 48)
+        #expect(DockSettings.original(current: current, backup: mine).tileSize == 48)
+        #expect(DockSettings.original(current: .hidden, backup: current).tileSize == 48)
+    }
+
     @Test func survivesSaving() throws {
         let data = try JSONEncoder().encode(mine)
         #expect(try JSONDecoder().decode(DockSettings.self, from: data) == mine)
