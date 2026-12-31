@@ -13,10 +13,14 @@ public enum Desktops {
     private typealias Connection = @convention(c) () -> Int32
     private typealias AssignToSpace = @convention(c) (Int32, pid_t, UInt64) -> Int32
     private typealias AssignToAll = @convention(c) (Int32, pid_t) -> Int32
+    private typealias MoveWindows = @convention(c) (Int32, CFArray, UInt64) -> Void
 
     private static let connection = PrivateSymbol.find("CGSMainConnectionID", as: Connection.self)
     private static let assignToSpace = PrivateSymbol.find("CGSProcessAssignToSpace", as: AssignToSpace.self)
     private static let assignToAll = PrivateSymbol.find("CGSProcessAssignToAllSpaces", as: AssignToAll.self)
+    private static let moveWindows = PrivateSymbol.find("CGSMoveWindowsToManagedSpace", as: MoveWindows.self)
+    private static let switchLimit = Duration.seconds(2)
+    private static let switchPoll = Duration.milliseconds(20)
     private static let desktopType = 0
     private static let noSpace: UInt64 = 0
 
@@ -61,6 +65,30 @@ public enum Desktops {
             guard let space = spaces(FullScreenSpace.displays()).first(where: { $0.id == id }) else { return }
             _ = assignToSpace(connection(), process, space.number)
         }
+    }
+
+    /// Switches the main display to a desktop. False when it did not get there.
+    ///
+    /// macOS follows an app to the desktop of its window, so an invisible window is placed there and activated.
+    public static func show(_ id: String) async -> Bool {
+        if list().current == id { return true }
+        guard let connection, let moveWindows,
+              let space = spaces(FullScreenSpace.displays()).first(where: { $0.id == id }) else { return false }
+        let guide = NSPanel(contentRect: CGRect(x: 0, y: 0, width: 1, height: 1), styleMask: .titled, backing: .buffered, defer: false)
+        guide.isReleasedWhenClosed = false
+        guide.alphaValue = 0
+        guide.orderFrontRegardless()
+        defer { guide.close() }
+        moveWindows(connection(), [guide.windowNumber] as CFArray, space.number)
+        NSApp.activate(ignoringOtherApps: true)
+        guide.makeKeyAndOrderFront(nil)
+        let clock = ContinuousClock()
+        let deadline = clock.now + switchLimit
+        while clock.now < deadline {
+            if list().current == id { return true }
+            try? await Task.sleep(for: switchPoll)
+        }
+        return false
     }
 
     private static func spaces(_ displays: [[String: Any]]) -> [(id: String, number: UInt64)] {
