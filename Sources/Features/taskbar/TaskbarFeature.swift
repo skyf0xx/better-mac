@@ -22,7 +22,6 @@ public final class TaskbarFeature: Feature {
         self.controller = controller
         controller.start()
         try dock.hide()
-        if !Permission.screenRecording.isGranted { Permission.screenRecording.request() }
     }
 
     public func stop() {

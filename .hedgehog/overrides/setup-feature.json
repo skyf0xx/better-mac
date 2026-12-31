@@ -1,0 +1,15 @@
+{
+  "task": "SETUP-FEATURE",
+  "scope_add": [
+    "scripts/**",
+    "Resources/**",
+    "Sources/ShellApp/**",
+    "Sources/Features/explorer/**",
+    "Tests/FeaturesTests/explorer/**",
+    "Sources/Features/taskbar/TaskbarFeature.swift",
+    "Sources/System/explorer/Places.swift",
+    "Sources/System/explorer/**",
+    "Tests/SystemTests/explorer/**"
+  ],
+  "reason": "One app bundle holds Explorer, and setup takes over the permission prompts and login item of the app shell"
+}

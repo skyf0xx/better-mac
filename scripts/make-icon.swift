@@ -1,7 +1,8 @@
-// Usage: swift scripts/make-icon.swift <output.icns>. Draws Explorer's icon.
+// Usage: swift scripts/make-icon.swift <explorer|shell> <output.icns>. Draws an app icon.
 import AppKit
 
-let output = CommandLine.arguments[1]
+let isExplorer = CommandLine.arguments[1] == "explorer"
+let output = CommandLine.arguments[2]
 let set = FileManager.default.temporaryDirectory.appending(path: "Explorer-\(ProcessInfo.processInfo.processIdentifier).iconset")
 try FileManager.default.createDirectory(at: set, withIntermediateDirectories: true)
 defer { try? FileManager.default.removeItem(at: set) }
@@ -16,8 +17,8 @@ func draw(_ pixels: Int) -> Data {
     let shape = NSBezierPath(roundedRect: tile, xRadius: side * 0.18, yRadius: side * 0.18)
     NSGradient(starting: NSColor(red: 0.16, green: 0.55, blue: 0.96, alpha: 1), ending: NSColor(red: 0.08, green: 0.33, blue: 0.78, alpha: 1))!
         .draw(in: shape, angle: -90)
-    let style = NSImage.SymbolConfiguration(pointSize: side * 0.4, weight: .medium).applying(.init(paletteColors: [NSColor(red: 1, green: 0.84, blue: 0.36, alpha: 1)]))
-    let folder = NSImage(systemSymbolName: "folder.fill", accessibilityDescription: nil)!.withSymbolConfiguration(style)!
+    let style = NSImage.SymbolConfiguration(pointSize: side * 0.4, weight: .medium).applying(.init(paletteColors: [isExplorer ? NSColor(red: 1, green: 0.84, blue: 0.36, alpha: 1) : .white]))
+    let folder = NSImage(systemSymbolName: isExplorer ? "folder.fill" : "menubar.dock.rectangle", accessibilityDescription: nil)!.withSymbolConfiguration(style)!
     folder.draw(in: NSRect(x: (side - folder.size.width) / 2, y: (side - folder.size.height) / 2, width: folder.size.width, height: folder.size.height))
     return bitmap.representation(using: .png, properties: [:])!
 }

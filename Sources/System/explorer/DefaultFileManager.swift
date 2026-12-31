@@ -1,17 +1,16 @@
 import AppKit
-import UniformTypeIdentifiers
 
-/// Which app opens folders and answers "Show in Finder" for the rest of the Mac.
+/// Which app answers "Show in Finder" for the rest of the Mac.
+///
+/// macOS always opens a plain folder in Finder and refuses another app for it.
 @MainActor
 public enum DefaultFileManager {
     public struct Setting: Codable, Equatable, Sendable {
         /// Nil means Finder.
         public var viewer: String?
-        public var folderApp: URL?
 
-        public init(viewer: String?, folderApp: URL?) {
+        public init(viewer: String?) {
             self.viewer = viewer
-            self.folderApp = folderApp
         }
     }
 
@@ -19,13 +18,14 @@ public enum DefaultFileManager {
 
     public static func current() -> Setting {
         let viewer = CFPreferencesCopyValue(viewerKey, kCFPreferencesAnyApplication, kCFPreferencesCurrentUser, kCFPreferencesAnyHost)
-        return Setting(viewer: viewer as? String, folderApp: NSWorkspace.shared.urlForApplication(toOpen: .folder))
+        return Setting(viewer: viewer as? String)
     }
 
     /// Apps that are already running notice after they restart.
-    public static func apply(_ setting: Setting) async throws {
-        if let app = setting.folderApp { try await NSWorkspace.shared.setDefaultApplication(at: app, toOpen: .folder) }
+    public static func apply(_ setting: Setting) {
         CFPreferencesSetValue(viewerKey, setting.viewer as CFString?, kCFPreferencesAnyApplication, kCFPreferencesCurrentUser, kCFPreferencesAnyHost)
         CFPreferencesSynchronize(kCFPreferencesAnyApplication, kCFPreferencesCurrentUser, kCFPreferencesAnyHost)
     }
+
+    public static func isInstalled(_ bundleID: String) -> Bool { NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) != nil }
 }

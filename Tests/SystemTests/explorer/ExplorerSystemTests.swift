@@ -86,7 +86,8 @@ struct ExplorerSystemTests {
     }
 
     /// The real setting is only read. Changing it would change which app every other app opens folders with.
-    @Test func readsTheDefaultFileManager() {
-        #expect(DefaultFileManager.current().folderApp != nil)
+    @Test func knowsWhichAppsAreInstalled() {
+        #expect(DefaultFileManager.isInstalled("com.apple.finder"))
+        #expect(!DefaultFileManager.isInstalled("local.macdesktop.missing"))
     }
 }

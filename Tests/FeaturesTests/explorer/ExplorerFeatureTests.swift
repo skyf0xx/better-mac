@@ -54,23 +54,22 @@ struct TypedAddressTests {
 @MainActor
 struct DefaultManagerSwitchTests {
     private final class Mac {
-        var setting = DefaultFileManager.Setting(viewer: "other.manager", folderApp: URL(filePath: "/Other.app"))
+        var setting = DefaultFileManager.Setting(viewer: "other.manager")
     }
 
-    @Test func turningItOffPutsTheEarlierChoiceBack() async throws {
+    @Test(arguments: [true, false]) func turningItOffPutsTheEarlierChoiceBackOrFinder(isInstalled: Bool) throws {
         let directory = FileManager.default.temporaryDirectory.appending(path: "switch-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: directory) }
-        let mac = Mac(), before = mac.setting
+        let mac = Mac()
         func make() -> DefaultManagerSwitch {
             DefaultManagerSwitch(
-                settings: SettingsStore(directory: directory), bundleID: "me", app: URL(filePath: "/Me.app"),
-                read: { mac.setting }, apply: { mac.setting = $0 }
+                settings: SettingsStore(directory: directory), bundleID: "me",
+                read: { mac.setting }, apply: { mac.setting = $0 }, isInstalled: { _ in isInstalled }
             )
         }
-        try await make().setOn(true)
-        #expect(mac.setting == DefaultFileManager.Setting(viewer: "me", folderApp: URL(filePath: "/Me.app")))
-        #expect(make().isOn)
-        try await make().setOn(false)
-        #expect(mac.setting == before)
+        try make().setOn(true)
+        #expect(mac.setting.viewer == "me" && make().isOn)
+        try make().setOn(false)
+        #expect(mac.setting.viewer == (isInstalled ? "other.manager" : nil))
     }
 }

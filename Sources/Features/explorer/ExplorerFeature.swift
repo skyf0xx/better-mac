@@ -1,5 +1,6 @@
 import AppKit
 import DeskRuntime
+import DeskSystem
 
 /// The file manager, modelled on Windows Explorer.
 @MainActor
@@ -24,6 +25,7 @@ public final class ExplorerFeature: NSObject, Feature, NSMenuDelegate {
         if !context.openRequests.hasWaiting { windows.openWindow(store.startLocation) }
         context.openRequests.handler = { [windows] in windows.open($0) }
         NSApp.activate()
+        Places.askForAccess()
     }
 
     public func stop() {
@@ -37,7 +39,7 @@ public final class ExplorerFeature: NSObject, Feature, NSMenuDelegate {
 
     private func addSettingsMenu() {
         guard let bundleID = Bundle.main.bundleIdentifier, let appMenu = NSApp.mainMenu?.items.first?.submenu else { return }
-        defaultManager = DefaultManagerSwitch(settings: context.settings, bundleID: bundleID, app: Bundle.main.bundleURL)
+        defaultManager = DefaultManagerSwitch(settings: context.settings, bundleID: bundleID)
         settingsMenu.delegate = self
         let item = NSMenuItem(title: "Settings", action: nil, keyEquivalent: "")
         item.submenu = settingsMenu
