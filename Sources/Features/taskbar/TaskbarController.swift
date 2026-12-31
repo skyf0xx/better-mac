@@ -140,8 +140,10 @@ final class TaskbarController {
 
     private func settingsMenu() -> NSMenu {
         previews?.hide()
-        let menu = TaskbarSizeMenu(size: model.size) { [weak self] in self?.setSize($0) }
-        menu.addItem(.separator())
+        let menu = NSMenu()
+        let size = NSMenuItem(title: "Taskbar Size", action: nil, keyEquivalent: "")
+        size.submenu = TaskbarSizeMenu(size: model.size) { [weak self] in self?.setSize($0) }
+        menu.addItem(size)
         appMenu().forEach(menu.addItem)
         return menu
     }
@@ -312,7 +314,7 @@ final class TaskbarController {
         }
         if id.bundleID != QuitRule.finder, let exceptions = QuitExceptions.active {
             let keeps = exceptions.rule.keepsRunning(id.bundleID)
-            menu.addItem(ActionMenuItem("Keep Running When Closed", checked: keeps) {
+            menu.addItem(ActionMenuItem("Don’t Quit with Red Button", checked: keeps) {
                 do { try exceptions.setKeepsRunning(!keeps, for: id.bundleID) } catch { NSAlert(error: error).runModal() }
             })
         }

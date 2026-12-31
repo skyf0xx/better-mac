@@ -14,7 +14,6 @@ final class TaskbarSizeMenu: NSMenu {
     init(size: TaskbarSize, choose: @escaping (TaskbarSize) -> Void) {
         self.choose = choose
         super.init(title: "")
-        addItem(.sectionHeader(title: "Taskbar Size"))
         presetItems = Self.presets.map { preset in ActionMenuItem(preset.name) { choose(preset.size) } }
         presetItems.forEach(addItem)
         addItem(.separator())

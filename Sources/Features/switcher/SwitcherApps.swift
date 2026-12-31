@@ -22,7 +22,7 @@ final class SwitcherApps {
     }
 
     func menuItem() -> NSMenuItem {
-        AppChecklist.menuItem("Leave Out of ⌘Tab", ticked: exclusions.bundleIDs) { [weak self] in
+        AppChecklist.menuItem("Hide from ⌘Tab", ticked: exclusions.bundleIDs) { [weak self] in
             try self?.setExcluded($1, $0)
         }
     }

@@ -46,10 +46,17 @@ public final class SetupFeature: Feature {
         let isOn = LoginItem.isOn
         return [
             ActionMenuItem("Start at Login", checked: isOn) { Self.reportingErrors { try LoginItem.setOn(!isOn) } },
-            ActionMenuItem("Features…") { [weak self] in self?.features.show() },
             ActionMenuItem("Permissions…") { [weak self] in self?.show() },
-            ActionMenuItem("Uninstall \(Product.name)…") { [weak self] in self?.uninstall() },
         ]
+    }
+
+    public func menuItems(in group: MenuGroup) -> [NSMenuItem] {
+        switch group {
+        case .setup: menuItems()
+        case .about: [ActionMenuItem("Features…") { [weak self] in self?.features.show() }]
+        case .removal: [ActionMenuItem("Uninstall \(Product.name)…") { [weak self] in self?.uninstall() }]
+        case .behaviour: []
+        }
     }
 
     private func configure() {

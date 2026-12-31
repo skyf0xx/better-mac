@@ -26,7 +26,7 @@ public final class QuitExceptions {
 
     func menuItem() -> NSMenuItem {
         AppChecklist.menuItem(
-            "Keep Running When Closed", ticked: rule.exceptions, leavingOut: [QuitRule.finder]
+            "Don’t Quit with Red Button", ticked: rule.exceptions, leavingOut: [QuitRule.finder]
         ) { [weak self] in try self?.setKeepsRunning($1, for: $0) }
     }
 }
