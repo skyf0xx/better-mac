@@ -103,9 +103,11 @@ The existing Hammerspoon script (`~/.hammerspoon/init.lua`) is the behavioural r
 | Create, rename, move, copy, delete | ✅ | `copyfile` for progress and cancel, and renames that refuse to overwrite. A copy is written under a hidden name and renamed when complete. A move to another drive removes the original only after that. Deleted and replaced files go to the Trash |
 | Drag-and-drop, context menus | ✅ | AppKit dragging and `NSMenu` |
 | Live updates when files change | ✅ | FSEvents |
-| Search and filter | ✅ | Filter the current folder instantly; Spotlight (`NSMetadataQuery`) for deeper searches |
-| Previews | ✅ | Quick Look |
-| Archive browsing and extraction | 🟡 | The built-in `bsdtar` lists and extracts zip, tar and 7z. Browsing is read-only; password-protected archives are out of v1 |
+| Search and filter | ✅ | One search box. The current folder narrows while typing, and matching names from its subfolders follow from a direct walk of the disk, which also finds what Spotlight leaves out. `*` and `?` work as wildcards |
+| Previews | ✅ | Quick Look, with Space or the right-click menu |
+| Archive browsing and extraction | ✅ | The built-in `bsdtar` lists and extracts zip, tar and 7z. Archives open like read-only folders. "Extract all" makes a new folder beside the archive and passes on the mark macOS puts on downloads. Password-protected archives are not supported |
+| Undo | ✅ | Takes back moves, copies, renames, deletions, new items and extractions since Explorer started. Never overwrites; an undone copy goes to the Trash |
+| Eject drives | ✅ | A button beside each external drive, disk image and network drive |
 | Act as the default file manager | ✅ | Settings > "Open Folders from Other Apps" sets Explorer as the folder app and as `NSFileViewer`, which "Show in Finder" follows. Turning it off restores the earlier choice. Finder still owns the desktop and the open/save dialogs |
 
 Denied access, disconnected drives, read-only locations and failed operations show a clear error and never lose data.
