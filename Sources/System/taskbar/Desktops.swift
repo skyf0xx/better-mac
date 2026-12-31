@@ -67,13 +67,13 @@ public enum Desktops {
         }
     }
 
-    /// Switches the main display to a desktop. False when it did not get there.
+    /// Shows a desktop on the main display while the work runs.
     ///
-    /// macOS follows an app to the desktop of its window, so an invisible window is placed there and activated.
-    public static func show(_ id: String) async -> Bool {
-        if list().current == id { return true }
+    /// macOS follows an app to the desktop of its window, so an invisible window is placed there and activated. It stays
+    /// until the work ends. Without it, an app that loses focus while starting would send macOS to another desktop.
+    public static func show(_ id: String, while work: () async throws -> Void) async rethrows {
         guard let connection, let moveWindows,
-              let space = spaces(FullScreenSpace.displays()).first(where: { $0.id == id }) else { return false }
+              let space = spaces(FullScreenSpace.displays()).first(where: { $0.id == id }) else { return try await work() }
         let guide = NSPanel(contentRect: CGRect(x: 0, y: 0, width: 1, height: 1), styleMask: .titled, backing: .buffered, defer: false)
         guide.isReleasedWhenClosed = false
         guide.alphaValue = 0
@@ -85,10 +85,10 @@ public enum Desktops {
         let clock = ContinuousClock()
         let deadline = clock.now + switchLimit
         while clock.now < deadline {
-            if list().current == id { return true }
+            if list().current == id { break }
             try? await Task.sleep(for: switchPoll)
         }
-        return false
+        try await work()
     }
 
     private static func spaces(_ displays: [[String: Any]]) -> [(id: String, number: UInt64)] {
