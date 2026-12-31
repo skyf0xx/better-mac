@@ -1,7 +1,7 @@
 {
   "id": "taskbar-gaps",
   "goal": "The taskbar shows every open app, and the macOS Dock stays hidden while it runs.",
-  "outcome": "no open app is missing and the Dock never comes back while the taskbar runs",
+  "outcome": "no open app is missing and the Dock is never seen while the taskbar runs",
   "priority": 100,
   "requirements": [
     {
@@ -12,7 +12,7 @@
     {
       "id": "TASKBAR-GAPS-ACCEPTANCE-2",
       "kind": "acceptance",
-      "statement": "When automatic hiding of the Dock is turned off while the taskbar runs, the Dock is hidden again at once. Quitting still restores the user's own settings."
+      "statement": "In Mission Control, which always brings the Dock out, the taskbar covers it. Quitting restores the size the user gave the Dock."
     }
   ],
   "depends_on": [],

@@ -1,0 +1,6 @@
+{
+  "task": "TASKBAR-GAPS-PROBE",
+  "commit_message": "test(taskbar-gaps): probe macOS behaviour",
+  "verified_at": "2026-12-31T11:06:08.594Z",
+  "verify_ran": false
+}
