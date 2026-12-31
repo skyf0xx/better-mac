@@ -1,0 +1,42 @@
+import AppKit
+
+/// The system clipboard, with a record of whether its files were cut.
+///
+/// The record is a second pasteboard holding the clipboard's change count, so every app in this product sees the same
+/// cut and any later copy, from any app, ends it.
+@MainActor
+public final class FileClipboard {
+    private static let countType = NSPasteboard.PasteboardType("com.macdesktop.cut-change-count")
+
+    private let clipboard: NSPasteboard
+    private let record: NSPasteboard
+
+    public convenience init() {
+        self.init(clipboard: .general, record: NSPasteboard(name: NSPasteboard.Name("com.macdesktop.cut")))
+    }
+
+    init(clipboard: NSPasteboard, record: NSPasteboard) {
+        self.clipboard = clipboard
+        self.record = record
+    }
+
+    public var changeCount: Int { clipboard.changeCount }
+
+    public var holdsFiles: Bool { clipboard.types?.contains(.fileURL) == true }
+
+    /// True while the clipboard still holds the files that were cut.
+    public var isCut: Bool {
+        guard let count = record.string(forType: Self.countType).flatMap(Int.init) else { return false }
+        return count == clipboard.changeCount
+    }
+
+    /// Records the clipboard's present files as cut.
+    public func markCut() {
+        record.clearContents()
+        record.setString(String(clipboard.changeCount), forType: Self.countType)
+    }
+
+    public func endCut() {
+        record.clearContents()
+    }
+}
