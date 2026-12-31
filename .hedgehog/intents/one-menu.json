@@ -1,0 +1,25 @@
+{
+  "id": "one-menu",
+  "goal": "All settings are in one menu, opened by right-clicking an empty part of the taskbar. The menu bar icon goes away.",
+  "outcome": "the user finds every setting in one place and has one icon less in the menu bar",
+  "priority": 100,
+  "requirements": [
+    {
+      "id": "ONE-MENU-ACCEPTANCE-1",
+      "kind": "acceptance",
+      "statement": "Right-clicking empty taskbar space offers the size, the app lists for closing and for ⌘Tab, Start at Login, Permissions, Uninstall and Quit."
+    },
+    {
+      "id": "ONE-MENU-ACCEPTANCE-2",
+      "kind": "acceptance",
+      "statement": "The menu bar icon appears only while the taskbar cannot show, such as before Accessibility is allowed."
+    },
+    {
+      "id": "ONE-MENU-ACCEPTANCE-3",
+      "kind": "acceptance",
+      "statement": "Opening the app again while it runs shows the setup window, which says where the settings are."
+    }
+  ],
+  "depends_on": [],
+  "extends": "taskbar"
+}

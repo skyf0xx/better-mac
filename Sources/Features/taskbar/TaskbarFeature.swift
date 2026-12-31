@@ -1,4 +1,3 @@
-import AppKit
 import DeskRuntime
 
 /// A bottom bar that replaces the macOS Dock while it runs.
@@ -17,25 +16,19 @@ public final class TaskbarFeature: Feature {
 
     public func start() throws {
         let dock = DockTakeover(settings: context.settings)
-        let controller = try TaskbarController(settings: context.settings)
+        let controller = try TaskbarController(settings: context.settings, appMenu: { [context] in context.appMenu() })
         self.dock = dock
         self.controller = controller
         controller.start()
         try dock.hide()
+        context.isAppMenuOffered = true
     }
 
     public func stop() {
+        context.isAppMenuOffered = false
         controller?.stop()
         controller = nil
         dock?.restore()
         dock = nil
-    }
-
-    public func menuItems() -> [NSMenuItem] {
-        guard !Permission.screenRecording.isGranted else { return [] }
-        return [ActionMenuItem("Allow Screen Recording for Window Previews…") {
-            Permission.screenRecording.request()
-            Permission.screenRecording.openSettings()
-        }]
     }
 }

@@ -1,0 +1,11 @@
+{
+  "task": "ONE-MENU-FEATURE",
+  "scope_add": [
+    "Sources/Runtime/**",
+    "Tests/RuntimeTests/**",
+    "Sources/ShellApp/**",
+    "Sources/Features/setup/**",
+    "Resources/**"
+  ],
+  "reason": "the menu moves from the app shell to the taskbar, and setup owns half of its items"
+}

@@ -13,6 +13,7 @@ final class TaskbarController {
     private static let resizePause = Duration.milliseconds(250)
 
     private let settings: SettingsStore
+    private let appMenu: () -> [NSMenuItem]
     private let pins: TaskbarPins
     private let catalog = WindowCatalog.shared
     private let pictures = WindowPictures.shared
@@ -28,8 +29,9 @@ final class TaskbarController {
     private var areaBeforeResize: CGRect?
     private var resizeEnd: Task<Void, Never>?
 
-    init(settings: SettingsStore) throws {
+    init(settings: SettingsStore, appMenu: @escaping () -> [NSMenuItem]) throws {
         self.settings = settings
+        self.appMenu = appMenu
         pins = TaskbarPins(settings: settings)
         list = TaskbarList(pins: try pins.load())
         // An unreadable size is no reason to go without a taskbar.
@@ -47,7 +49,7 @@ final class TaskbarController {
         model.hover = { [weak self] in self?.hovered($0) }
         model.dragged = { [weak self] in self?.dragged($0, $1) }
         model.menu = { [weak self] in self?.menu(for: $0) ?? NSMenu() }
-        model.emptySpaceMenu = { [weak self] in self?.sizeMenu() ?? NSMenu() }
+        model.emptySpaceMenu = { [weak self] in self?.settingsMenu() ?? NSMenu() }
         let panel = TaskbarPanel(model: model)
         panel.orderFrontRegardless()
         self.panel = panel
@@ -122,9 +124,12 @@ final class TaskbarController {
 
     // MARK: Size
 
-    private func sizeMenu() -> NSMenu {
+    private func settingsMenu() -> NSMenu {
         previews?.hide()
-        return TaskbarSizeMenu(size: model.size) { [weak self] in self?.setSize($0) }
+        let menu = TaskbarSizeMenu(size: model.size) { [weak self] in self?.setSize($0) }
+        menu.addItem(.separator())
+        appMenu().forEach(menu.addItem)
+        return menu
     }
 
     /// The bar follows at once. Saving, and moving other apps' windows, waits until the slider rests.
