@@ -1,0 +1,56 @@
+{
+  "id": "paths",
+  "goal": "Paste an Explorer path into any open or save dialog.",
+  "outcome": "a path copied in Explorer can be used in any open or save dialog",
+  "priority": 8,
+  "requirements": [
+    {
+      "id": "PATHS-RULE-1",
+      "kind": "rule",
+      "statement": "macOS 27 on Apple Silicon only."
+    },
+    {
+      "id": "PATHS-RULE-2",
+      "kind": "rule",
+      "statement": "File names, contents, window titles and screenshots never leave the Mac."
+    },
+    {
+      "id": "PATHS-RULE-3",
+      "kind": "rule",
+      "statement": "Shortcuts are fixed."
+    },
+    {
+      "id": "PATHS-RULE-4",
+      "kind": "rule",
+      "statement": "Third-party packages are allowed where they clearly save work. No dependency on another app being installed."
+    },
+    {
+      "id": "PATHS-ACCEPTANCE-1",
+      "kind": "acceptance",
+      "statement": "When the user taps with three fingers in an open or save dialog, the path box opens with the last path copied in Explorer filled in."
+    },
+    {
+      "id": "PATHS-ACCEPTANCE-2",
+      "kind": "acceptance",
+      "statement": "When the user presses Return, the dialog goes to that path."
+    },
+    {
+      "id": "PATHS-ACCEPTANCE-3",
+      "kind": "acceptance",
+      "statement": "When no dialog is in front, the tap does nothing."
+    },
+    {
+      "id": "PATHS-ACCEPTANCE-4",
+      "kind": "acceptance",
+      "statement": "When three fingers move, as in three-finger drag, it is not treated as a tap."
+    },
+    {
+      "id": "PATHS-ACCEPTANCE-5",
+      "kind": "acceptance",
+      "statement": "If no path has been copied, then the path box opens empty."
+    }
+  ],
+  "depends_on": [
+    "operations"
+  ]
+}

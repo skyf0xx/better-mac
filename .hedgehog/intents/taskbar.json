@@ -1,0 +1,131 @@
+{
+  "id": "taskbar",
+  "goal": "A bottom bar for launching and switching apps, so Sidebar can be retired.",
+  "outcome": "the user launches and switches apps from one bar that is the same on every Space",
+  "priority": 2,
+  "requirements": [
+    {
+      "id": "TASKBAR-RULE-1",
+      "kind": "rule",
+      "statement": "icons sit on the left; no Start menu, clock or status icons."
+    },
+    {
+      "id": "TASKBAR-RULE-2",
+      "kind": "rule",
+      "statement": "macOS 27 on Apple Silicon only."
+    },
+    {
+      "id": "TASKBAR-RULE-3",
+      "kind": "rule",
+      "statement": "File names, contents, window titles and screenshots never leave the Mac."
+    },
+    {
+      "id": "TASKBAR-RULE-4",
+      "kind": "rule",
+      "statement": "Shortcuts are fixed."
+    },
+    {
+      "id": "TASKBAR-RULE-5",
+      "kind": "rule",
+      "statement": "Third-party packages are allowed where they clearly save work. No dependency on another app being installed."
+    },
+    {
+      "id": "TASKBAR-ACCEPTANCE-1",
+      "kind": "acceptance",
+      "statement": "When the taskbar launches, the macOS Dock is hidden; when it quits, the Dock returns with the user's previous settings."
+    },
+    {
+      "id": "TASKBAR-ACCEPTANCE-2",
+      "kind": "acceptance",
+      "statement": "If the taskbar crashes, then the next launch still knows the user's original Dock settings and restores them on quit."
+    },
+    {
+      "id": "TASKBAR-ACCEPTANCE-3",
+      "kind": "acceptance",
+      "statement": "When the taskbar is running, it shows on the main display on every Space and is absent from full-screen Spaces."
+    },
+    {
+      "id": "TASKBAR-ACCEPTANCE-4",
+      "kind": "acceptance",
+      "statement": "When a window is maximised, no part of it sits under the taskbar."
+    },
+    {
+      "id": "TASKBAR-ACCEPTANCE-5",
+      "kind": "acceptance",
+      "statement": "When the user clicks a pinned app that is not running, it launches."
+    },
+    {
+      "id": "TASKBAR-ACCEPTANCE-6",
+      "kind": "acceptance",
+      "statement": "When the user clicks an app with one window, the window activates, or minimises if already active, or restores if minimised."
+    },
+    {
+      "id": "TASKBAR-ACCEPTANCE-7",
+      "kind": "acceptance",
+      "statement": "When the user clicks an app with several windows, a preview picker opens."
+    },
+    {
+      "id": "TASKBAR-ACCEPTANCE-8",
+      "kind": "acceptance",
+      "statement": "When the user hovers over a button, previews of its windows appear; a minimised window shows its last captured image."
+    },
+    {
+      "id": "TASKBAR-ACCEPTANCE-9",
+      "kind": "acceptance",
+      "statement": "When the user right-clicks a button, they can pin or unpin the app, and add or remove it as a red-button exception."
+    },
+    {
+      "id": "TASKBAR-ACCEPTANCE-10",
+      "kind": "acceptance",
+      "statement": "When the user changes Space, the taskbar stays the same: it shows every pinned app and every running app with windows, whichever Space they are on."
+    },
+    {
+      "id": "TASKBAR-ACCEPTANCE-11",
+      "kind": "acceptance",
+      "statement": "When the user clicks an app whose window is on another Space, macOS switches to that Space and the window activates."
+    },
+    {
+      "id": "TASKBAR-ACCEPTANCE-12",
+      "kind": "acceptance",
+      "statement": "When the user restarts the Mac, pins return in the same order."
+    },
+    {
+      "id": "TASKBAR-ACCEPTANCE-13",
+      "kind": "acceptance",
+      "statement": "If an app has no windows and is not pinned, then it has no button."
+    },
+    {
+      "id": "TASKBAR-ACCEPTANCE-14",
+      "kind": "acceptance",
+      "statement": "When Finder is not pinned and has no open window, no Finder button is shown."
+    },
+    {
+      "id": "TASKBAR-ACCEPTANCE-15",
+      "kind": "acceptance",
+      "statement": "When Finder is pinned and has no open window, clicking it opens a Finder window."
+    },
+    {
+      "id": "TASKBAR-ACCEPTANCE-16",
+      "kind": "acceptance",
+      "statement": "When two profiles of one browser have windows open, each profile has its own button, which can be pinned separately."
+    },
+    {
+      "id": "TASKBAR-ACCEPTANCE-17",
+      "kind": "acceptance",
+      "statement": "When the user clicks a pinned profile with no open window, the browser opens in that profile."
+    },
+    {
+      "id": "TASKBAR-ACCEPTANCE-18",
+      "kind": "acceptance",
+      "statement": "If a browser's profile cannot be identified, then its windows share one button."
+    },
+    {
+      "id": "TASKBAR-ACCEPTANCE-19",
+      "kind": "acceptance",
+      "statement": "If Screen Recording permission is missing, then hovering shows window titles without images."
+    }
+  ],
+  "depends_on": [
+    "windows"
+  ]
+}

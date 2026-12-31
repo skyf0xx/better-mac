@@ -1,0 +1,82 @@
+{
+  "id": "operations",
+  "goal": "File operations inside Explorer.",
+  "outcome": "the user manages files in Explorer without losing data",
+  "priority": 6,
+  "requirements": [
+    {
+      "id": "OPERATIONS-RULE-1",
+      "kind": "rule",
+      "statement": "a move removes the source only after the destination is complete."
+    },
+    {
+      "id": "OPERATIONS-RULE-2",
+      "kind": "rule",
+      "statement": "macOS 27 on Apple Silicon only."
+    },
+    {
+      "id": "OPERATIONS-RULE-3",
+      "kind": "rule",
+      "statement": "File names, contents, window titles and screenshots never leave the Mac."
+    },
+    {
+      "id": "OPERATIONS-RULE-4",
+      "kind": "rule",
+      "statement": "Shortcuts are fixed."
+    },
+    {
+      "id": "OPERATIONS-RULE-5",
+      "kind": "rule",
+      "statement": "Third-party packages are allowed where they clearly save work. No dependency on another app being installed."
+    },
+    {
+      "id": "OPERATIONS-ACCEPTANCE-1",
+      "kind": "acceptance",
+      "statement": "When the user creates, renames with F2, copies, moves or deletes an item, the change happens on disk."
+    },
+    {
+      "id": "OPERATIONS-ACCEPTANCE-2",
+      "kind": "acceptance",
+      "statement": "When the user deletes an item, it goes to the Trash."
+    },
+    {
+      "id": "OPERATIONS-ACCEPTANCE-3",
+      "kind": "acceptance",
+      "statement": "When the user cuts in Explorer and pastes in Finder, or the reverse, the files move."
+    },
+    {
+      "id": "OPERATIONS-ACCEPTANCE-4",
+      "kind": "acceptance",
+      "statement": "When the user drags items between panes, folders or apps, they move or copy as Finder would."
+    },
+    {
+      "id": "OPERATIONS-ACCEPTANCE-5",
+      "kind": "acceptance",
+      "statement": "When the user right-clicks, a menu offers the operations that apply, including Copy path and Open with."
+    },
+    {
+      "id": "OPERATIONS-ACCEPTANCE-6",
+      "kind": "acceptance",
+      "statement": "When a copy or move takes noticeable time, progress is shown and it can be cancelled."
+    },
+    {
+      "id": "OPERATIONS-ACCEPTANCE-7",
+      "kind": "acceptance",
+      "statement": "If the destination has an item with the same name, then the user chooses replace, keep both or skip."
+    },
+    {
+      "id": "OPERATIONS-ACCEPTANCE-8",
+      "kind": "acceptance",
+      "statement": "If an operation fails part-way, then the source files are intact and the message names what failed."
+    },
+    {
+      "id": "OPERATIONS-ACCEPTANCE-9",
+      "kind": "acceptance",
+      "statement": "If a location is read-only, then operations that would change it are unavailable."
+    }
+  ],
+  "depends_on": [
+    "explorer",
+    "clipboard"
+  ]
+}

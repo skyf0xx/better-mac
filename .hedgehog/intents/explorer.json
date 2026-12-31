@@ -1,0 +1,84 @@
+{
+  "id": "explorer",
+  "goal": "A file manager window for browsing folders.",
+  "outcome": "the user browses the whole disk in tabs, windows and split panes",
+  "priority": 5,
+  "requirements": [
+    {
+      "id": "EXPLORER-RULE-1",
+      "kind": "rule",
+      "statement": "Explorer works without Accessibility or Screen Recording permission."
+    },
+    {
+      "id": "EXPLORER-RULE-2",
+      "kind": "rule",
+      "statement": "macOS 27 on Apple Silicon only."
+    },
+    {
+      "id": "EXPLORER-RULE-3",
+      "kind": "rule",
+      "statement": "File names, contents, window titles and screenshots never leave the Mac."
+    },
+    {
+      "id": "EXPLORER-RULE-4",
+      "kind": "rule",
+      "statement": "Shortcuts are fixed."
+    },
+    {
+      "id": "EXPLORER-RULE-5",
+      "kind": "rule",
+      "statement": "Third-party packages are allowed where they clearly save work. No dependency on another app being installed."
+    },
+    {
+      "id": "EXPLORER-ACCEPTANCE-1",
+      "kind": "acceptance",
+      "statement": "When Explorer opens, it shows the last folder and view used."
+    },
+    {
+      "id": "EXPLORER-ACCEPTANCE-2",
+      "kind": "acceptance",
+      "statement": "When the user selects a folder in the tree, favourites, common folders or drives, the pane shows it."
+    },
+    {
+      "id": "EXPLORER-ACCEPTANCE-3",
+      "kind": "acceptance",
+      "statement": "When the user switches between list and icon view or sorts by name, date, size or type, the pane updates."
+    },
+    {
+      "id": "EXPLORER-ACCEPTANCE-4",
+      "kind": "acceptance",
+      "statement": "When the user uses breadcrumbs, back, forward or up, the pane navigates and each tab keeps its own history."
+    },
+    {
+      "id": "EXPLORER-ACCEPTANCE-5",
+      "kind": "acceptance",
+      "statement": "When the user opens tabs, windows or a split pane, each browses independently."
+    },
+    {
+      "id": "EXPLORER-ACCEPTANCE-6",
+      "kind": "acceptance",
+      "statement": "When the user presses Return or double-clicks, a folder opens in place and a file opens in its default app."
+    },
+    {
+      "id": "EXPLORER-ACCEPTANCE-7",
+      "kind": "acceptance",
+      "statement": "When files change on disk, the pane updates without a manual refresh."
+    },
+    {
+      "id": "EXPLORER-ACCEPTANCE-8",
+      "kind": "acceptance",
+      "statement": "When the user opens a folder from another app, it opens in Explorer where macOS allows it."
+    },
+    {
+      "id": "EXPLORER-ACCEPTANCE-9",
+      "kind": "acceptance",
+      "statement": "If a folder cannot be read, then the pane says why and stays usable."
+    },
+    {
+      "id": "EXPLORER-ACCEPTANCE-10",
+      "kind": "acceptance",
+      "statement": "If a drive is disconnected while shown, then the pane moves to the home folder and says so."
+    }
+  ],
+  "depends_on": []
+}

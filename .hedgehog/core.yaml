@@ -1,0 +1,32 @@
+id: mac-desktop
+pattern: vertical-slice
+layers:
+  - id: runtime
+    once: true
+    scope: ["Sources/Runtime/**", "Sources/ShellApp/**", "Sources/ExplorerApp/**", "Tests/RuntimeTests/**"]
+    verify_radius: ["Sources/**", "Tests/**"]
+    verify: "scripts/test.sh runtime && scripts/bundle.sh"
+    commit: "feat(runtime): shared runtime and app shells"
+  - id: probe
+    depends_on: runtime
+    scope: ["Probes/{module}/**"]
+    verify: "scripts/probe.sh {module}"
+    commit: "test({module}): probe macOS behaviour"
+  - id: core
+    depends_on: probe
+    scope: ["Sources/Core/{module}/**", "Tests/CoreTests/{module}/**"]
+    verify_radius: ["Sources/**", "Tests/**"]
+    verify: "scripts/test.sh core {module}"
+    commit: "feat({module}): core rules"
+  - id: system
+    depends_on: core
+    scope: ["Sources/System/{module}/**", "Tests/SystemTests/{module}/**"]
+    verify_radius: ["Sources/**", "Tests/**"]
+    verify: "scripts/test.sh system {module}"
+    commit: "feat({module}): macOS adapters"
+  - id: feature
+    depends_on: system
+    scope: ["Sources/Features/{module}/**", "Tests/FeaturesTests/{module}/**"]
+    verify_radius: ["Sources/**", "Tests/**"]
+    verify: "scripts/test.sh features {module} && scripts/bundle.sh"
+    commit: "feat({module}): interface and wiring"

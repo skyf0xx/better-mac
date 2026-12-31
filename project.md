@@ -1,0 +1,148 @@
+# Windows-style desktop for macOS
+
+## Purpose
+
+macOS has gaps that people fill with several separate apps: Command X for cut and paste, Bloom for file management, Sidebar for the Dock, and Hammerspoon or BetterTouchTool for maximise and restore. This project replaces them with one product: a Windows-style taskbar, a file explorer, and the window and clipboard behaviour that goes with them.
+
+## Principles
+
+- **Personal tool.** Built for one user on their own Mac, not for public release.
+- **Decide for the user.** Ship one good UX and few settings. For example, taskbar icons sit on the left, with no centring option.
+- **Self-contained.** No dependency on Hammerspoon, BetterTouchTool or any other utility.
+- **Latest only.** macOS 27 on Apple Silicon, built with the current Xcode. No backward compatibility.
+- **Common path first.** Unusual apps and setups are not a v1 concern, except where work could be lost.
+- **Private.** File names, contents, window titles and screenshots never leave the Mac.
+
+## Technical approach
+
+| Area | Decision |
+|---|---|
+| Language | Swift. SwiftUI for simple views; AppKit for panels, file lists and drag-and-drop |
+| Structure | One Swift package with two apps, assembled and signed by a build script |
+| **Shell** app | Background app: taskbar, window management, switcher, global cut/paste, gestures |
+| **Explorer** app | Normal app: the file manager. Runs without Shell or its permissions |
+| Libraries | System frameworks first; a third-party package where it clearly saves work. No dependency on another app |
+| Distribution | Built locally and signed with the existing Apple Development certificate, so macOS permissions persist across rebuilds |
+
+Permissions, each requested when a feature first needs it:
+
+| Permission | Needed for |
+|---|---|
+| Accessibility | Controlling other apps' windows, intercepting clicks and shortcuts |
+| Screen Recording | Window previews and thumbnails. macOS periodically asks the user to reconfirm it |
+| Full Disk Access | Explorer access to protected folders |
+
+## Features and feasibility
+
+- ✅ **Doable**: supported APIs, well-understood approach
+- 🟡 **Doable with limits**: works for most apps, or has a known gap
+- 🧪 **Prototype first**: relies on a private API or an unproven technique
+
+The private functions named below exist on macOS 27.0.1, but their behaviour is untested. Apple can change them in any update.
+
+### 1. Taskbar
+
+| Feature | Status | How |
+|---|---|---|
+| Persistent bar at the bottom of the screen | ✅ | Borderless, non-activating `NSPanel` shown on all Spaces; absent from full-screen Spaces |
+| Hide the macOS Dock while running | ✅ | On launch, save the user's Dock settings, then set auto-hide with a very long delay; restore them on quit. The Dock cannot be quit outright: macOS restarts it, and it also drives Mission Control |
+| Keep app windows from sitting under the bar | 🧪 | macOS has no public way to reserve screen space, so resize windows that overlap the bar |
+| Pinned apps: show, pin, unpin, launch | ✅ | `NSWorkspace`; pins stored locally |
+| Running apps and active indicator | ✅ | `NSWorkspace` notifications plus Accessibility focus events |
+| Click to activate, minimise or restore | ✅ | Accessibility: raise the window, set `AXMinimized` |
+| Apps with several windows | 🟡 | Accessibility lists windows on the current Space; those on other Spaces need private calls |
+| Separate button per browser profile | 🧪 | All of a browser's profiles run as one app, and visible window titles do not name the profile. Look for it through Accessibility; launch a profile with the browser's `--profile-directory` option. Fallback: one button per browser |
+| Finder button only while pinned or a Finder window is open | ✅ | Show Finder based on its pin and window count, ignoring the desktop, rather than on whether it is running |
+| Hover previews | 🟡 | ScreenCaptureKit (`SCScreenshotManager`). Minimised windows show their last captured image |
+
+### 2. Window management
+
+| Feature | Status | How |
+|---|---|---|
+| Green button maximises instead of full screen | 🟡 | A `CGEventTap` intercepts the click, Accessibility identifies the button. Apps that draw their own buttons may not respond, and the system's hover menu on the button still appears |
+| Yellow button minimises | ✅ | Native behaviour; restore from the taskbar |
+| Red button closes the window, then quits the app | ✅ | Let the native close happen, then send a normal `terminate()` if no windows remain. Unsaved-work prompts still appear. Never force-quit. Finder and user-added exceptions keep running |
+| Maximise and restore | ✅ | Save the frame, then set size and position through Accessibility. Detect "maximised" by comparing the full frame |
+| Snap to halves and quarters | ✅ | Same mechanism, triggered by dragging to an edge or corner, with a preview overlay. Apps with a large minimum size may not fit a quarter |
+| Double-click title bar to maximise or restore | 🟡 | Event tap plus a check of what is under the pointer. Tabs and custom title bars, as in browsers, are the weak spot |
+| Double-click menu bar to maximise or restore | ✅ | Same, limited to the empty part of the menu bar |
+
+The existing Hammerspoon script (`~/.hammerspoon/init.lua`) is the behavioural reference. It checks only a window's top-left corner, so a small or left-snapped window there counts as maximised, and it forgets saved sizes on reload. The full-frame check and stored frames address both.
+
+### 3. Application switcher
+
+| Feature | Status | How |
+|---|---|---|
+| Take over ⌘Tab | 🧪 | Disable the system shortcut with the private `CGSSetSymbolicHotKeyEnabled`, then register our own. Restore it on quit and check it at launch in case of a crash. Fallback: ⌥Tab |
+| Overlay of individual windows, keyboard navigation, activate on release | ✅ | `NSPanel` overlay plus an event tap that detects ⌘ being released |
+| Most-recently-used order | ✅ | Track Accessibility focus changes from launch |
+| Thumbnails | 🟡 | Shared with the taskbar previews |
+| Hidden and minimised windows | ✅ | Unhide or un-minimise on selection |
+| Windows on other Spaces | 🧪 | Private window-server calls to list them; switching may be unreliable. If so, limit v1 to the current Space |
+| Exclude chosen apps | ✅ | Stored list; the switcher always excludes itself |
+
+### 4. Cut and paste, and path paste
+
+| Feature | Status | How |
+|---|---|---|
+| ⌘X / ⌘V for files in Finder and on the desktop | ✅ | Finder can already move with ⌘C then ⌥⌘V. The event tap translates ⌘X and ⌘V into those, except while text is being edited. A cancelled or replaced cut moves nothing |
+| ⌘X / ⌘V in Explorer, and between Explorer and Finder | ✅ | Shared pasteboard file URLs with a "cut" marker |
+| Copy path in Explorer | ✅ | Pasteboard |
+| Three-finger tap opens the path box in a file dialog | 🧪 | macOS has no public global tap gesture, so this reads the trackpad through the private `MultitouchSupport` framework, then sends ⇧⌘G. It acts only in open/save dialogs, since ⇧⌘G means other things elsewhere, and must ignore movement so it coexists with three-finger drag. Fallback: a keyboard shortcut |
+
+### 5. File explorer
+
+| Feature | Status | How |
+|---|---|---|
+| Folder tree, favourites, common folders, drives | ✅ | `NSOutlineView`; volumes from `FileManager` |
+| List and icon views, sorting, metadata columns | ✅ | `NSTableView` and `NSCollectionView`, which stay fast in large folders |
+| Breadcrumbs, back, forward, up | ✅ | Per-tab history |
+| Tabs, multiple windows, split pane | ✅ | Every pane is the same self-contained browser component |
+| Open in default app, "Open with" | ✅ | `NSWorkspace` |
+| Create, rename, move, copy, delete | ✅ | `FileManager`; `copyfile` for progress and cancel. Delete goes to the Trash |
+| Drag-and-drop, context menus | ✅ | AppKit dragging and `NSMenu` |
+| Live updates when files change | ✅ | FSEvents |
+| Search and filter | ✅ | Filter the current folder instantly; Spotlight (`NSMetadataQuery`) for deeper searches |
+| Previews | ✅ | Quick Look |
+| Archive browsing and extraction | 🟡 | The built-in `bsdtar` lists and extracts zip, tar and 7z. Browsing is read-only; password-protected archives are out of v1 |
+| Act as the default file manager | 🧪 | Folder opens can be redirected to Explorer, but Finder still owns the desktop and the open/save dialogs |
+
+Denied access, disconnected drives, read-only locations and failed operations show a clear error and never lose data.
+
+### 6. App-wide
+
+| Feature | Status | How |
+|---|---|---|
+| Permission prompts | ✅ | Detect missing permissions and open the right System Settings page |
+| Start at login | ✅ | `SMAppService`; no privileged helper |
+| Restore macOS on quit | ✅ | Put back the Dock settings and ⌘Tab |
+
+## UX decisions
+
+- **Start menu:** none.
+- **Taskbar buttons:** one per app, icon only. Hovering shows window previews; clicking an app with several windows opens the same previews as a picker.
+- **Browser profiles:** each profile gets its own button and can be pinned separately, as if it were a separate app.
+- **Spaces:** the taskbar is identical on every Space. It shows all pinned apps and all apps with open windows, whichever Space they are on. Clicking a window on another Space switches to it.
+- **macOS Dock:** hidden while the taskbar runs, and restored when it quits.
+- **Finder:** can be pinned like any app. When it is not pinned, it has a button only while a Finder window is open.
+- **Red button:** quits any app when its last window closes. Finder only closes the window. Other exceptions are added by the user from the app's right-click menu in the taskbar, or from the menu bar icon.
+- **Shortcuts:** fixed, not configurable.
+- **Taskbar extras:** no clock or status icons; the macOS menu bar has them.
+- **Displays:** the taskbar appears on the main display only.
+- **Snapping:** drag a window to a screen edge for a half, or a corner for a quarter. There are no snapping shortcuts.
+- **Explorer keys:** Return opens the item; F2 renames it.
+- **Explorer start:** reopens at the last folder and view.
+- **Three-finger tap:** in a file dialog, opens the path box with the last copied path filled in; the user presses Return.
+- **Name:** undecided.
+
+## Build order
+
+Each stage is usable on its own and retires an existing tool. Its 🧪 items are prototyped at the start of the stage.
+
+| Stage | Delivers | Retires | Prototype first |
+|---|---|---|---|
+| 1 | Window management, and the window tracking that later stages use | Hammerspoon script, BetterTouchTool gesture | None |
+| 2 | Taskbar with previews | Sidebar | Reserving taskbar space; telling browser profiles apart; finding and activating windows on other Spaces |
+| 3 | File cut and paste in Finder | Command X | None |
+| 4 | ⌘Tab window switcher | Built-in app switcher | Taking over ⌘Tab |
+| 5 | Explorer and path paste | Bloom | Three-finger tap; acting as the default file manager |

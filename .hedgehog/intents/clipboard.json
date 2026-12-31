@@ -1,0 +1,59 @@
+{
+  "id": "clipboard",
+  "goal": "Cut and paste for files in Finder, so Command X can be retired.",
+  "outcome": "files move with Cmd+X and Cmd+V in Finder and on the desktop",
+  "priority": 3,
+  "requirements": [
+    {
+      "id": "CLIPBOARD-RULE-1",
+      "kind": "rule",
+      "statement": "files stay in place until the paste."
+    },
+    {
+      "id": "CLIPBOARD-RULE-2",
+      "kind": "rule",
+      "statement": "macOS 27 on Apple Silicon only."
+    },
+    {
+      "id": "CLIPBOARD-RULE-3",
+      "kind": "rule",
+      "statement": "File names, contents, window titles and screenshots never leave the Mac."
+    },
+    {
+      "id": "CLIPBOARD-RULE-4",
+      "kind": "rule",
+      "statement": "Shortcuts are fixed."
+    },
+    {
+      "id": "CLIPBOARD-RULE-5",
+      "kind": "rule",
+      "statement": "Third-party packages are allowed where they clearly save work. No dependency on another app being installed."
+    },
+    {
+      "id": "CLIPBOARD-ACCEPTANCE-1",
+      "kind": "acceptance",
+      "statement": "When the user presses Cmd+X on files in Finder or on the desktop and then Cmd+V in a folder, the files move there."
+    },
+    {
+      "id": "CLIPBOARD-ACCEPTANCE-2",
+      "kind": "acceptance",
+      "statement": "When text is being edited, Cmd+X and Cmd+V behave as normal."
+    },
+    {
+      "id": "CLIPBOARD-ACCEPTANCE-3",
+      "kind": "acceptance",
+      "statement": "When something else is copied after a cut, the cut is cancelled and the files stay where they are."
+    },
+    {
+      "id": "CLIPBOARD-ACCEPTANCE-4",
+      "kind": "acceptance",
+      "statement": "When a cut has been pasted, pasting again does not move the files again."
+    },
+    {
+      "id": "CLIPBOARD-ACCEPTANCE-5",
+      "kind": "acceptance",
+      "statement": "If the destination has an item with the same name, then Finder's own conflict prompt decides."
+    }
+  ],
+  "depends_on": []
+}

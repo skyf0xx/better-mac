@@ -1,0 +1,66 @@
+{
+  "id": "tools",
+  "goal": "Search, previews and archives inside Explorer.",
+  "outcome": "the user finds, previews and unpacks files without leaving Explorer",
+  "priority": 7,
+  "requirements": [
+    {
+      "id": "TOOLS-RULE-1",
+      "kind": "rule",
+      "statement": "extraction never writes outside its target folder."
+    },
+    {
+      "id": "TOOLS-RULE-2",
+      "kind": "rule",
+      "statement": "macOS 27 on Apple Silicon only."
+    },
+    {
+      "id": "TOOLS-RULE-3",
+      "kind": "rule",
+      "statement": "File names, contents, window titles and screenshots never leave the Mac."
+    },
+    {
+      "id": "TOOLS-RULE-4",
+      "kind": "rule",
+      "statement": "Shortcuts are fixed."
+    },
+    {
+      "id": "TOOLS-RULE-5",
+      "kind": "rule",
+      "statement": "Third-party packages are allowed where they clearly save work. No dependency on another app being installed."
+    },
+    {
+      "id": "TOOLS-ACCEPTANCE-1",
+      "kind": "acceptance",
+      "statement": "When the user types in the filter box, the current folder narrows as they type."
+    },
+    {
+      "id": "TOOLS-ACCEPTANCE-2",
+      "kind": "acceptance",
+      "statement": "When the user searches, matches from the folder and its subfolders are listed."
+    },
+    {
+      "id": "TOOLS-ACCEPTANCE-3",
+      "kind": "acceptance",
+      "statement": "When the user presses Space on a file, a Quick Look preview opens."
+    },
+    {
+      "id": "TOOLS-ACCEPTANCE-4",
+      "kind": "acceptance",
+      "statement": "When the user opens a zip, tar or 7z archive, its contents are listed read-only."
+    },
+    {
+      "id": "TOOLS-ACCEPTANCE-5",
+      "kind": "acceptance",
+      "statement": "When the user extracts an archive, its contents go to a new folder beside it."
+    },
+    {
+      "id": "TOOLS-ACCEPTANCE-6",
+      "kind": "acceptance",
+      "statement": "If an archive is damaged or password-protected, then a message says so and nothing partial is left behind."
+    }
+  ],
+  "depends_on": [
+    "explorer"
+  ]
+}

@@ -1,0 +1,71 @@
+{
+  "id": "switcher",
+  "goal": "A Cmd+Tab switcher for individual windows.",
+  "outcome": "Cmd+Tab moves between individual windows in most-recently-used order",
+  "priority": 4,
+  "requirements": [
+    {
+      "id": "SWITCHER-RULE-1",
+      "kind": "rule",
+      "statement": "macOS 27 on Apple Silicon only."
+    },
+    {
+      "id": "SWITCHER-RULE-2",
+      "kind": "rule",
+      "statement": "File names, contents, window titles and screenshots never leave the Mac."
+    },
+    {
+      "id": "SWITCHER-RULE-3",
+      "kind": "rule",
+      "statement": "Shortcuts are fixed."
+    },
+    {
+      "id": "SWITCHER-RULE-4",
+      "kind": "rule",
+      "statement": "Third-party packages are allowed where they clearly save work. No dependency on another app being installed."
+    },
+    {
+      "id": "SWITCHER-ACCEPTANCE-1",
+      "kind": "acceptance",
+      "statement": "When the user holds Cmd and presses Tab, an overlay lists windows by most recent use, with thumbnails where available."
+    },
+    {
+      "id": "SWITCHER-ACCEPTANCE-2",
+      "kind": "acceptance",
+      "statement": "When the user keeps pressing Tab, Shift+Tab or the arrow keys, the selection moves."
+    },
+    {
+      "id": "SWITCHER-ACCEPTANCE-3",
+      "kind": "acceptance",
+      "statement": "When the user releases Cmd, the selected window activates; Escape cancels."
+    },
+    {
+      "id": "SWITCHER-ACCEPTANCE-4",
+      "kind": "acceptance",
+      "statement": "When the selected window is minimised or its app is hidden, it is restored and activated."
+    },
+    {
+      "id": "SWITCHER-ACCEPTANCE-5",
+      "kind": "acceptance",
+      "statement": "When the switcher is open, it does not list itself."
+    },
+    {
+      "id": "SWITCHER-ACCEPTANCE-6",
+      "kind": "acceptance",
+      "statement": "When an app is excluded from the menu bar icon, its windows are not listed."
+    },
+    {
+      "id": "SWITCHER-ACCEPTANCE-7",
+      "kind": "acceptance",
+      "statement": "When the app quits, the system Cmd+Tab switcher works again; after a crash, the next launch repairs it."
+    },
+    {
+      "id": "SWITCHER-ACCEPTANCE-8",
+      "kind": "acceptance",
+      "statement": "If windows on other Spaces cannot be listed reliably, then only the current Space is covered."
+    }
+  ],
+  "depends_on": [
+    "taskbar"
+  ]
+}

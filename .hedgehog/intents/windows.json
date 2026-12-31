@@ -1,0 +1,94 @@
+{
+  "id": "windows",
+  "goal": "Maximise, restore, snap and close windows the way Windows does, so Hammerspoon and the BetterTouchTool gesture can be retired.",
+  "outcome": "every open app window follows Windows-style maximise, restore, snap and close behaviour",
+  "priority": 1,
+  "requirements": [
+    {
+      "id": "WINDOWS-RULE-1",
+      "kind": "rule",
+      "statement": "never force-quit an app."
+    },
+    {
+      "id": "WINDOWS-RULE-2",
+      "kind": "rule",
+      "statement": "macOS 27 on Apple Silicon only."
+    },
+    {
+      "id": "WINDOWS-RULE-3",
+      "kind": "rule",
+      "statement": "File names, contents, window titles and screenshots never leave the Mac."
+    },
+    {
+      "id": "WINDOWS-RULE-4",
+      "kind": "rule",
+      "statement": "Shortcuts are fixed."
+    },
+    {
+      "id": "WINDOWS-RULE-5",
+      "kind": "rule",
+      "statement": "Third-party packages are allowed where they clearly save work. No dependency on another app being installed."
+    },
+    {
+      "id": "WINDOWS-ACCEPTANCE-1",
+      "kind": "acceptance",
+      "statement": "When the user clicks the green button, the window fills the usable area without entering full screen."
+    },
+    {
+      "id": "WINDOWS-ACCEPTANCE-2",
+      "kind": "acceptance",
+      "statement": "When the user maximises an already maximised window, it returns to its saved frame."
+    },
+    {
+      "id": "WINDOWS-ACCEPTANCE-3",
+      "kind": "acceptance",
+      "statement": "When a small window sits in the top-left corner, it is not treated as maximised."
+    },
+    {
+      "id": "WINDOWS-ACCEPTANCE-4",
+      "kind": "acceptance",
+      "statement": "When the user double-clicks a title bar or the empty part of the menu bar, the active window maximises or restores."
+    },
+    {
+      "id": "WINDOWS-ACCEPTANCE-5",
+      "kind": "acceptance",
+      "statement": "When the user drags a window to a left or right edge, an overlay previews the half and releasing snaps to it."
+    },
+    {
+      "id": "WINDOWS-ACCEPTANCE-6",
+      "kind": "acceptance",
+      "statement": "When the user drags a window to a corner, an overlay previews the quarter and releasing snaps to it."
+    },
+    {
+      "id": "WINDOWS-ACCEPTANCE-7",
+      "kind": "acceptance",
+      "statement": "When the red button closes an app's last window, the app is asked to quit normally."
+    },
+    {
+      "id": "WINDOWS-ACCEPTANCE-8",
+      "kind": "acceptance",
+      "statement": "When windows remain open, minimised or on another Space, the red button does not quit the app."
+    },
+    {
+      "id": "WINDOWS-ACCEPTANCE-9",
+      "kind": "acceptance",
+      "statement": "When the app is Finder or an exception, the red button only closes the window."
+    },
+    {
+      "id": "WINDOWS-ACCEPTANCE-10",
+      "kind": "acceptance",
+      "statement": "When the user adds or removes an exception from the menu bar icon, it takes effect at once and survives a restart."
+    },
+    {
+      "id": "WINDOWS-ACCEPTANCE-11",
+      "kind": "acceptance",
+      "statement": "If the app has unsaved work, then its own save prompt appears and cancelling keeps it running."
+    },
+    {
+      "id": "WINDOWS-ACCEPTANCE-12",
+      "kind": "acceptance",
+      "statement": "If a window refuses the requested size, then it keeps the nearest size it accepts and stays on screen."
+    }
+  ],
+  "depends_on": []
+}
