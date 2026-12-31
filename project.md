@@ -53,6 +53,7 @@ The private functions named below exist on macOS 27.0.1, but their behaviour is 
 | Rearrange buttons by dragging | ✅ | Handled in the bar's own view. The other buttons slide aside, without motion when Reduce Motion is on. The order of the pins is saved |
 | Adjustable size | ✅ | Right-click on empty taskbar space for three sizes and a slider. When the buttons do not fit the display, they shrink. Maximised and snapped windows are moved to the new height through Accessibility and keep the size they restore to |
 | Recycle Bin | ✅ | The macOS Trash, at the right end. Its folder's link count says whether it is empty, which needs no permission. Finder empties it, on every drive, after macOS asks once to allow that |
+| Downloads | ✅ | A button left of the Recycle Bin. It lists the five items that arrived last, leaving out unfinished ones, with a link that opens the folder in Explorer. Rows open, drag out, and have a right-click menu |
 | Running apps and active indicator | ✅ | `NSWorkspace` notifications plus Accessibility focus events |
 | Click to activate, minimise or restore | ✅ | Accessibility: raise the window, set `AXMinimized` |
 | Apps with several windows | 🟡 | Accessibility lists windows on the current Space; those on other Spaces need private calls |
