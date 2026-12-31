@@ -1,0 +1,7 @@
+{
+  "task": "TASKBAR-SYSTEM",
+  "scope_add": [
+    "Sources/Features/taskbar/TaskbarController.swift"
+  ],
+  "reason": "sharing the window catalog changes its interface, and the controller is its only caller"
+}

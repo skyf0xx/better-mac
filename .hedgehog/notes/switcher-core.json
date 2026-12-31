@@ -1,0 +1,10 @@
+{
+  "task": "SWITCHER-CORE",
+  "notes": [
+    {
+      "kind": "decision",
+      "note": "Cmd+Tab is taken by consuming it in the shared event tap, which the probe proved the system switcher never sees. No system shortcut is disabled, so quitting or crashing needs no repair, and the system switcher still works during secure input.",
+      "logged_at": "2026-12-31T06:57:28.128Z"
+    }
+  ]
+}
