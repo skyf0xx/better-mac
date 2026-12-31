@@ -150,7 +150,7 @@ Denied access, disconnected drives, read-only locations and failed operations sh
 - **Browser profiles on desktops:** macOS can only pin a whole browser, so Better Mac remembers a desktop for each profile. When the taskbar opens a pinned profile, it switches to that desktop first and opens the window there. A browser that was not running starts without its usual window, so only the clicked profile opens. Windows that are already open, or that the browser opens itself, stay where they are. Pinning a profile removes the macOS pin of the whole browser.
 - **macOS Dock:** hidden while the taskbar runs, and restored when it quits.
 - **Finder:** can be pinned like any app. When it is not pinned, it has a button only while a Finder window is open.
-- **Red button:** quits any app when its last window closes. Finder only closes the window. Other exceptions are added by the user from the app's right-click menu in the taskbar, or from the settings menu.
+- **Red button:** quits any app when its last window closes. Finder only closes the window. Other exceptions are added by the user from the settings menu.
 - **Shortcuts:** fixed, not configurable.
 - **Quitting from the taskbar:** the right-click menu has Quit. For Finder, which macOS always keeps running, Quit closes all its windows. The close button on a preview works like the red button, so closing the last window quits the app.
 - **Bottom edge:** maximised and snapped windows reach 6 points under the taskbar, which stops the resize pointer appearing along the boundary.

@@ -312,12 +312,6 @@ final class TaskbarController {
             desktopItems.forEach(menu.addItem)
             menu.addItem(.separator())
         }
-        if id.bundleID != QuitRule.finder, let exceptions = QuitExceptions.active {
-            let keeps = exceptions.rule.keepsRunning(id.bundleID)
-            menu.addItem(ActionMenuItem("Don’t Quit with Red Button", checked: keeps) {
-                do { try exceptions.setKeepsRunning(!keeps, for: id.bundleID) } catch { NSAlert(error: error).runModal() }
-            })
-        }
         if let quit = quitAction(for: id.bundleID) {
             menu.addItem(.separator())
             // Profiles of one browser share a process, so quitting one quits all of them.
