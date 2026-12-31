@@ -26,6 +26,21 @@ struct AppInstallerTests {
         }
     }
 
+    @Test func theInstalledCopyIsNotMarkedAsDownloaded() async throws {
+        defer { try? files.removeItem(at: root) }
+        let source = try app(in: "image", version: "1"), mark = "0083;00000000;Safari;"
+        for file in [source, source.appending(path: "version")] {
+            #expect(setxattr(file.path, "com.apple.quarantine", mark, mark.utf8.count, 0, 0) == 0)
+        }
+        let folder = root.appending(path: "Applications", directoryHint: .isDirectory)
+        try files.createDirectory(at: folder, withIntermediateDirectories: true)
+        let made = try await AppInstaller.copy(source, into: folder)
+        for file in [made, made.appending(path: "version")] {
+            #expect(getxattr(file.path, "com.apple.quarantine", nil, 0, 0, 0) == -1)
+        }
+        #expect(getxattr(source.path, "com.apple.quarantine", nil, 0, 0, 0) > 0)
+    }
+
     @Test func aFailedCopyLeavesTheOldAppAlone() async throws {
         defer { try? files.removeItem(at: root) }
         let old = try app(in: "Applications", version: "1")
