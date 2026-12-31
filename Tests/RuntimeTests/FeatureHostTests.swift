@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 import Testing
 @testable import DeskRuntime
 
@@ -26,6 +26,23 @@ private final class BrokenFeature: Feature {
     init(context: AppContext) {}
     func start() throws { throw StartFailure() }
     func stop() { log.append("broken stop") }
+}
+
+private final class AppItemFeature: Feature {
+    static let host = AppHost.shell
+    static let menuGroup = MenuGroup.app
+    init(context: AppContext) {}
+    func start() {}
+    func stop() {}
+    func menuItems() -> [NSMenuItem] { [NSMenuItem(title: "app", action: nil, keyEquivalent: "")] }
+}
+
+private final class BehaviourItemFeature: Feature {
+    static let host = AppHost.shell
+    init(context: AppContext) {}
+    func start() {}
+    func stop() {}
+    func menuItems() -> [NSMenuItem] { [NSMenuItem(title: "behaviour", action: nil, keyEquivalent: "")] }
 }
 
 private final class OtherAppFeature: Feature {
@@ -69,5 +86,13 @@ struct FeatureHostTests {
     @Test func ignoresFeaturesOfTheOtherApp() {
         _ = FeatureHost(features: [OtherAppFeature.self], context: context) { _ in true }
         #expect(log.isEmpty)
+    }
+
+    @Test func theAppsOwnItemsComeLast() {
+        let host = FeatureHost(features: [AppItemFeature.self, BehaviourItemFeature.self], context: context)
+        #expect(host.menuItems.isEmpty)
+        host.startReady()
+        #expect(host.menuItems.map(\.title) == ["behaviour", "", "app"])
+        #expect(host.menuItems[1].isSeparatorItem)
     }
 }

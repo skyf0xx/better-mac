@@ -6,24 +6,28 @@ import DeskSystem
 @MainActor
 public final class SetupFeature: Feature {
     public static let host = AppHost.shell
+    public static let menuGroup = MenuGroup.app
 
-    private let settings: SettingsStore
+    private let context: AppContext
+    private var settings: SettingsStore { context.settings }
     private let model = SetupModel()
     private lazy var window = SetupWindow(model: model)
 
     public init(context: AppContext) {
-        settings = context.settings
+        self.context = context
     }
 
     public func start() throws {
         let state = SetupState(settings: settings), plan = state.plan
         if plan.configures { configure() }
+        context.onReopen = { [weak self] in self?.show() }
         window.onClose = { state.isUnfinished = false }
         if plan.showsWindow || state.isUnfinished { show() }
     }
 
     /// Quitting leaves the setup unfinished: macOS reopens the app after some permissions, and the window then returns.
     public func stop() {
+        context.onReopen = {}
         window.onClose = {}
         window.close()
     }
@@ -36,9 +40,9 @@ public final class SetupFeature: Feature {
     public func menuItems() -> [NSMenuItem] {
         let isOn = LoginItem.isOn
         return [
-            ActionMenuItem("Set Up…") { [weak self] in self?.show() },
             ActionMenuItem("Start at Login", checked: isOn) { Self.reportingErrors { try LoginItem.setOn(!isOn) } },
-            ActionMenuItem("Uninstall…") { [weak self] in self?.uninstall() },
+            ActionMenuItem("Permissions…") { [weak self] in self?.show() },
+            ActionMenuItem("Uninstall \(Product.name)…") { [weak self] in self?.uninstall() },
         ]
     }
 

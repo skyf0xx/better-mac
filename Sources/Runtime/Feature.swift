@@ -5,11 +5,20 @@ public enum AppHost: Sendable {
     case explorer
 }
 
+/// The parts of the app's menu, from top to bottom.
+public enum MenuGroup: CaseIterable, Sendable {
+    /// How the app acts on windows and apps.
+    case behaviour
+    /// The app itself, such as its permissions.
+    case app
+}
+
 /// One module's entry point. An app creates every feature whose `host` matches it.
 @MainActor
 public protocol Feature: AnyObject {
     static var host: AppHost { get }
     static var requiredPermissions: [Permission] { get }
+    static var menuGroup: MenuGroup { get }
 
     init(context: AppContext)
 
@@ -17,12 +26,13 @@ public protocol Feature: AnyObject {
     func start() throws
     /// Undoes every system-wide change. Called before the app quits.
     func stop()
-    /// Items shown in the menu bar menu while the feature runs.
+    /// Items shown in the app's menu while the feature runs.
     func menuItems() -> [NSMenuItem]
 }
 
 extension Feature {
     public static var requiredPermissions: [Permission] { [] }
+    public static var menuGroup: MenuGroup { .behaviour }
     public func menuItems() -> [NSMenuItem] { [] }
 }
 
@@ -33,6 +43,12 @@ public final class AppContext {
     public let events: EventTap
     public let settings: SettingsStore
     public let openRequests = OpenRequests()
+    /// The items of the app's menu, for the feature that shows it.
+    public var appMenu: () -> [NSMenuItem] = { [] }
+    /// A feature offers the app's menu now, so it needs no icon in the menu bar.
+    public var isAppMenuOffered = false
+    /// The user opened the app while it was already running.
+    public var onReopen: () -> Void = {}
 
     public init(host: AppHost, events: EventTap, settings: SettingsStore) {
         self.host = host
