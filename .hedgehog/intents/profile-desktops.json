@@ -1,0 +1,25 @@
+{
+  "id": "profile-desktops",
+  "goal": "Each browser profile has its own desktop, remembered by Better Mac, because macOS can only pin the whole browser.",
+  "outcome": "Edge Personal and Edge Work open on different desktops from the taskbar",
+  "priority": 100,
+  "requirements": [
+    {
+      "id": "PROFILE-DESKTOPS-ACCEPTANCE-1",
+      "kind": "acceptance",
+      "statement": "A profile's menu pins only that profile, and offers all desktops only to turn off an older macOS setting."
+    },
+    {
+      "id": "PROFILE-DESKTOPS-ACCEPTANCE-2",
+      "kind": "acceptance",
+      "statement": "Opening a pinned profile from the taskbar shows its desktop first and opens the window there."
+    },
+    {
+      "id": "PROFILE-DESKTOPS-ACCEPTANCE-3",
+      "kind": "acceptance",
+      "statement": "Pinning a profile removes the macOS pin of the whole browser."
+    }
+  ],
+  "depends_on": [],
+  "extends": "taskbar"
+}

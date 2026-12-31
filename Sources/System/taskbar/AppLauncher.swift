@@ -22,6 +22,18 @@ public enum AppLauncher {
         try await openProfile(profile, pid: app.processIdentifier)
     }
 
+    /// Opens a browser profile on a desktop. macOS cannot move the window later, so the desktop is shown first.
+    public static func open(_ item: TaskbarItemID, onDesktop desktop: String) async throws {
+        _ = await Desktops.show(desktop)
+        guard let profile = item.profile,
+              let app = NSRunningApplication.runningApplications(withBundleIdentifier: item.bundleID).first else {
+            return try await open(item)
+        }
+        // Activating the browser itself would show the desktop of a window it already has.
+        NSApp.yieldActivation(to: app)
+        try await openProfile(profile, pid: app.processIdentifier)
+    }
+
     private static func openProfile(_ profile: String, pid: pid_t) async throws {
         let clock = ContinuousClock()
         let deadline = clock.now + menuWait
