@@ -64,7 +64,7 @@ final class ShellDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             return item
         }
         let quit = ActionMenuItem("Quit Better Mac") { NSApp.terminate(nil) }
-        return Array([failures, features.menuItems, [quit]].filter { !$0.isEmpty }.joined(separator: [.separator()]))
+        return NSMenuItem.separated([failures, features.menuItems, [quit]])
     }
 
     /// macOS sends no notification when a permission is granted.

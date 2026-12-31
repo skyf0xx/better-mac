@@ -41,7 +41,7 @@ public final class FeatureHost {
         let groups = MenuGroup.allCases.map { group in
             running.flatMap { $0.feature.menuItems(in: group) }
         }
-        return Array(groups.filter { !$0.isEmpty }.joined(separator: [.separator()]))
+        return NSMenuItem.separated(groups)
     }
 
     /// Safe to call repeatedly. A feature that fails to start is recorded and not retried.
@@ -62,5 +62,12 @@ public final class FeatureHost {
     public func stopAll() {
         for entry in running.reversed() { entry.feature.stop() }
         running.removeAll()
+    }
+}
+
+extension NSMenuItem {
+    /// The groups that have items, with a line between them. Every line is its own item, because a menu refuses one twice.
+    public static func separated(_ groups: [[NSMenuItem]]) -> [NSMenuItem] {
+        groups.filter { !$0.isEmpty }.enumerated().flatMap { index, group in index == 0 ? group : [.separator()] + group }
     }
 }

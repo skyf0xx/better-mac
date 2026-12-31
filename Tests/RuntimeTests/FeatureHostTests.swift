@@ -96,3 +96,13 @@ struct FeatureHostTests {
         #expect(host.menuItems[1].isSeparatorItem)
     }
 }
+
+@MainActor
+struct SeparatedMenuTests {
+    @Test func aMenuTakesSeveralSeparatedGroups() {
+        let groups = ["one", "two", "three"].map { [NSMenuItem(title: $0, action: nil, keyEquivalent: "")] }
+        let menu = NSMenu()
+        NSMenuItem.separated(groups + [[]]).forEach(menu.addItem)
+        #expect(menu.items.map(\.isSeparatorItem) == [false, true, false, true, false])
+    }
+}
