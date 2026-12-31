@@ -3,10 +3,10 @@ import Testing
 
 struct SetupPlanTests {
     @Test(arguments: [
-        ("/Applications/Mac Desktop.app", InstallPlace.applications), ("/Users/me/Applications/Mac Desktop.app", .applications),
-        ("/Volumes/Mac Desktop/Mac Desktop.app", .diskImage),
-        ("/private/var/folders/x/T/AppTranslocation/1/d/Mac Desktop.app", .diskImage),
-        ("/Users/me/Downloads/Mac Desktop.app", .elsewhere), ("/Applications Old/Mac Desktop.app", .elsewhere),
+        ("/Applications/Better Mac.app", InstallPlace.applications), ("/Users/me/Applications/Better Mac.app", .applications),
+        ("/Volumes/Better Mac/Better Mac.app", .diskImage),
+        ("/private/var/folders/x/T/AppTranslocation/1/d/Better Mac.app", .diskImage),
+        ("/Users/me/Downloads/Better Mac.app", .elsewhere), ("/Applications Old/Better Mac.app", .elsewhere),
     ])
     func knowsWhereItRuns(path: String, place: InstallPlace) {
         #expect(InstallPlace(appPath: path, home: "/Users/me") == place)

@@ -17,7 +17,7 @@ final class ShellDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         self.features = features
 
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        item.button?.image = NSImage(systemSymbolName: "macwindow", accessibilityDescription: "Mac Desktop")
+        item.button?.image = NSImage(systemSymbolName: "macwindow", accessibilityDescription: "Better Mac")
         let menu = NSMenu()
         menu.delegate = self
         item.menu = menu

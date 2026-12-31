@@ -3,7 +3,7 @@ import Foundation
 /// The two apps of this product. Explorer is inside the main one.
 @MainActor
 enum Product {
-    static let name = "Mac Desktop"
+    static let name = "Better Mac"
     static let mainID = "local.macdesktop.shell"
     static let explorerID = "local.macdesktop.explorer"
     /// The macOS app that shows all apps.

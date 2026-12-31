@@ -7,7 +7,7 @@ import Foundation
 struct SetupState {
     private static let key = "setup-done"
     private static let unfinishedKey = "setup-unfinished"
-    /// `open "build/Mac Desktop.app" --args -runInPlace YES`
+    /// `open "build/Better Mac.app" --args -runInPlace YES`
     private static let inPlaceArgument = "runInPlace"
 
     let settings: SettingsStore

@@ -29,13 +29,13 @@
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>1.5</string>
+	<string>1.6</string>
 	<key>CFBundleVersion</key>
-	<string>6</string>
+	<string>7</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>27.0</string>
 	<key>NSAppleEventsUsageDescription</key>
-	<string>Mac Desktop uses Finder to empty the Recycle Bin.</string>
+	<string>Better Mac uses Finder to empty the Recycle Bin.</string>
 	<key>NSDesktopFolderUsageDescription</key>
 	<string>Explorer needs this to show the files in this folder.</string>
 	<key>NSDocumentsFolderUsageDescription</key>
