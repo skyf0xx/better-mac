@@ -30,7 +30,7 @@ private final class BrokenFeature: Feature {
 
 private final class AppItemFeature: Feature {
     static let host = AppHost.shell
-    static let menuGroup = MenuGroup.app
+    static let menuGroup = MenuGroup.about
     init(context: AppContext) {}
     func start() {}
     func stop() {}

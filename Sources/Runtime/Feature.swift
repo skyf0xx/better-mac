@@ -9,8 +9,12 @@ public enum AppHost: Sendable {
 public enum MenuGroup: CaseIterable, Sendable {
     /// How the app acts on windows and apps.
     case behaviour
-    /// The app itself, such as its permissions.
-    case app
+    /// Starting the app and what it is allowed to do.
+    case setup
+    /// What the app is and which version.
+    case about
+    /// Taking the app off the Mac.
+    case removal
 }
 
 /// One module's entry point. An app creates every feature whose `host` matches it.
@@ -28,12 +32,15 @@ public protocol Feature: AnyObject {
     func stop()
     /// Items shown in the app's menu while the feature runs.
     func menuItems() -> [NSMenuItem]
+    /// The items for one part of the menu. A feature with items in several parts says which go where.
+    func menuItems(in group: MenuGroup) -> [NSMenuItem]
 }
 
 extension Feature {
     public static var requiredPermissions: [Permission] { [] }
     public static var menuGroup: MenuGroup { .behaviour }
     public func menuItems() -> [NSMenuItem] { [] }
+    public func menuItems(in group: MenuGroup) -> [NSMenuItem] { group == Self.menuGroup ? menuItems() : [] }
 }
 
 /// Services shared by every feature in one app.

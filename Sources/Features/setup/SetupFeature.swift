@@ -6,7 +6,7 @@ import DeskSystem
 @MainActor
 public final class SetupFeature: Feature {
     public static let host = AppHost.shell
-    public static let menuGroup = MenuGroup.app
+    public static let menuGroup = MenuGroup.setup
 
     private let context: AppContext
     private var settings: SettingsStore { context.settings }

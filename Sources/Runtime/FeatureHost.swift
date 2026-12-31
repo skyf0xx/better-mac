@@ -39,7 +39,7 @@ public final class FeatureHost {
     /// The items of all running features, with a line between the groups.
     public var menuItems: [NSMenuItem] {
         let groups = MenuGroup.allCases.map { group in
-            running.filter { type(of: $0.feature).menuGroup == group }.flatMap { $0.feature.menuItems() }
+            running.flatMap { $0.feature.menuItems(in: group) }
         }
         return Array(groups.filter { !$0.isEmpty }.joined(separator: [.separator()]))
     }

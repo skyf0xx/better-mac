@@ -7,7 +7,7 @@ import DeskSystem
 @MainActor
 public final class UpdatesFeature: Feature {
     public static let host = AppHost.shell
-    public static let menuGroup = MenuGroup.app
+    public static let menuGroup = MenuGroup.about
 
     private static let announcedKey = "announced-update"
     private static let pause = Duration.seconds(24 * 60 * 60)
