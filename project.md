@@ -126,7 +126,7 @@ Denied access, disconnected drives, read-only locations and failed operations sh
 | One app, one disk image | ✅ | `scripts/package.sh` builds `build/Mac Desktop <version>.dmg`. Explorer is inside the main app. The version comes from `Resources/Shell-Info.plist` |
 | Install and update | ✅ | Opened from the disk image, the app offers to copy itself to Applications. It quits an older copy first and replaces it; settings and pins stay |
 | First launch | ✅ | Starts at login, takes over "Show in Finder" and pins Apps and Explorer at the far left, before any other pins. Done once, so later changes by the user stay |
-| Permission prompts | ✅ | The setup window lists Accessibility, folder access and Screen Recording, opens the right System Settings page and shows when each is allowed. macOS does not let an installer grant them. The window returns when Accessibility is missing |
+| Permission prompts | ✅ | The setup window lists Accessibility, folder access, Full Disk Access (optional) and Screen Recording, opens the right System Settings page and shows when each is allowed. Screen Recording appears last, because macOS reopens the app for it. macOS does not let an installer grant them. The window returns when Accessibility is missing, or when the app was reopened before the window was closed |
 | Uninstall | ✅ | In the menu bar menu. Restores the file manager and the Dock, ends start at login and moves the app to the Trash. Settings are kept |
 | Start at login | ✅ | `SMAppService`; no privileged helper |
 | Restore macOS on quit | ✅ | Put back the Dock settings. ⌘Tab needs no repair |
