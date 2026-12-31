@@ -1,0 +1,10 @@
+{
+  "task": "EXPLORER-CORE",
+  "scope_add": [
+    "Sources/System/explorer/**",
+    "Tests/SystemTests/explorer/**",
+    "Sources/Features/explorer/**",
+    "Tests/FeaturesTests/explorer/**"
+  ],
+  "reason": "the Windows Explorer redesign replaces what a pane shows (folders become locations) in every layer at once, so no layer compiles alone"
+}
