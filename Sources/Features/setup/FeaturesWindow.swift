@@ -26,7 +26,7 @@ private struct FeaturesView: View {
             FeatureGroup("Windows") {
                 FeatureRow("Maximises a window instead of going full screen") { WindowButton("Green button", color: .green) }
                 FeatureRow("Quits an app when you close its last window") { WindowButton("Red button", color: .red) }
-                FeatureRow("Drag a window to an edge or corner to snap it into place") { Symbol("rectangle.lefthalf.filled") }
+                FeatureRow("Drag windows to screen edges to snap and resize them automatically") { Symbol("rectangle.lefthalf.filled") }
                 FeatureRow("Improved window switching") { KeyCaps("⌘", "Tab") }
             }
             FeatureGroup("Shortcuts") {
@@ -47,7 +47,7 @@ private struct FeaturesView: View {
         }
         .fixedSize(horizontal: false, vertical: true)
         .padding(24)
-        .frame(width: 520)
+        .frame(width: 570)
     }
 }
 
