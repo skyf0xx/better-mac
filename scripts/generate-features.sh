@@ -10,8 +10,6 @@ for dir in Sources/Features/*/; do
   name=$(basename "$dir")
   entries+="    $(tr '[:lower:]' '[:upper:]' <<<"${name:0:1}")${name:1}Feature.self,"$'\n'
 done
-if [ -n "$entries" ]; then
-  printf 'import DeskRuntime\n\n@MainActor public let allFeatures: [any Feature.Type] = [\n%s]\n' "$entries" > "$tmp"
-fi
+printf 'import DeskRuntime\n\n@MainActor public let allFeatures: [any Feature.Type] = [\n%s]\n' "$entries" > "$tmp"
 cmp -s "$tmp" "$out" 2>/dev/null || cp "$tmp" "$out"
 rm -f "$tmp"
