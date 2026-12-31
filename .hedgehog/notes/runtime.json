@@ -1,0 +1,10 @@
+{
+  "task": "RUNTIME",
+  "notes": [
+    {
+      "kind": "decision",
+      "note": "Event handlers run on the main thread and block all input; keep them fast. Accessibility calls time out at 0.25 s.",
+      "logged_at": "2026-12-31T05:10:32.994Z"
+    }
+  ]
+}
