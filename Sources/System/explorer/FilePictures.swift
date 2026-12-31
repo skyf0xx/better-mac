@@ -19,6 +19,8 @@ public final class FilePictures {
         let request = QLThumbnailGenerator.Request(
             fileAt: url, size: CGSize(width: side, height: side), scale: 2, representationTypes: .thumbnail
         )
+        // Adds a page outline, without which a blank document is invisible.
+        request.iconMode = true
         guard let picture = try? await QLThumbnailGenerator.shared.generateBestRepresentation(for: request) else { return nil }
         thumbnails.setObject(picture.nsImage, forKey: key)
         return picture.nsImage

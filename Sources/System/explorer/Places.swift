@@ -21,6 +21,12 @@ public enum Places {
         return folders.filter(FolderReader.exists).map { Place($0) }
     }
 
+    /// The top folder of every mounted volume, including ones macOS leaves out of its own lists.
+    public static func mountedVolumes() -> [URL] {
+        FileManager.default.mountedVolumeURLs(includingResourceValuesForKeys: nil) ?? []
+    }
+
+    /// The drives worth showing to the user.
     public static func drives() -> [Place] {
         let keys: [URLResourceKey] = [.volumeIsBrowsableKey, .volumeLocalizedNameKey]
         let urls = FileManager.default.mountedVolumeURLs(includingResourceValuesForKeys: keys, options: .skipHiddenVolumes) ?? []

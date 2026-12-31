@@ -74,6 +74,7 @@ struct ExplorerSystemTests {
     @Test func listsTheUsersPlaces() {
         #expect(Places.commonFolders().first?.url.path == URL.homeDirectory.path)
         #expect(Places.drives().contains { $0.url.path == "/" })
+        #expect(Set(Places.mountedVolumes().map(\.path)).isSuperset(of: Places.drives().map(\.url.path)))
     }
 
     /// The real setting is only read. Changing it would change which app every other app opens folders with.
