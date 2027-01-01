@@ -23,6 +23,15 @@ public enum ExplorerLocation: Codable, Hashable, Sendable {
         if case .archive(let file, let inside) = self { (file, inside) } else { nil }
     }
 
+    /// Nil for Home and This Mac. A folder inside an archive continues the archive's own path.
+    var path: String? {
+        switch self {
+        case .home, .thisMac: nil
+        case .folder(let url): url.path
+        case .archive(let file, let inside): inside.isEmpty ? file.path : "\(file.path)/\(inside)"
+        }
+    }
+
     /// Home and This Mac, which are pages rather than lists of files.
     public var isPage: Bool { self == .home || self == .thisMac }
 

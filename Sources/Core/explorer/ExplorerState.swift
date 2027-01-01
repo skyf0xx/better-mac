@@ -18,14 +18,44 @@ public struct FolderViewOptions: Codable, Equatable, Sendable {
     }
 }
 
+/// The part of the options that each folder has for itself.
+private struct FolderView: Codable, Equatable {
+    var mode: FolderViewMode
+    var sort: FolderSort
+}
+
 /// What Explorer remembers between launches.
 public struct ExplorerState: Codable, Equatable, Sendable {
     public var location: ExplorerLocation?
+    /// Hidden items for every folder, and the view of folders that were never set.
     public var options: FolderViewOptions?
+    /// The folders whose view was set, by path.
+    private var views: [String: FolderView]?
     /// Nil until the user changes Quick access, which then starts from the standard folders.
     private var pinned: [URL]?
 
     public init() {}
+
+    public func options(for location: ExplorerLocation) -> FolderViewOptions {
+        var found = options ?? FolderViewOptions()
+        if let view = location.path.flatMap({ views?[$0] }) {
+            found.mode = view.mode
+            found.sort = view.sort
+        }
+        return found
+    }
+
+    public mutating func setOptions(_ new: FolderViewOptions, for location: ExplorerLocation) {
+        let old = options(for: location)
+        if new.showsHidden != old.showsHidden {
+            var shared = options ?? FolderViewOptions()
+            shared.showsHidden = new.showsHidden
+            options = shared
+        }
+        if let path = location.path, new.mode != old.mode || new.sort != old.sort {
+            views = (views ?? [:]).merging([path: FolderView(mode: new.mode, sort: new.sort)]) { $1 }
+        }
+    }
 
     public func quickAccess(standard: [URL]) -> [URL] { pinned ?? standard }
 

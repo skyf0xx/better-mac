@@ -138,6 +138,49 @@ struct ExplorerStateTests {
         #expect(options.arranged(items).count == 2)
     }
 
+    @Test func eachFolderKeepsItsOwnView() throws {
+        let zip = url("/a/b.zip")
+        var icons = FolderViewOptions()
+        icons.mode = .icons
+        icons.sort = FolderSort(.size)
+        var state = ExplorerState()
+        state.setOptions(icons, for: .at(url("/a")))
+        state.setOptions(icons, for: .archive(zip, inside: "c"))
+        state.setOptions(icons, for: .home)
+        let saved = try JSONDecoder().decode(ExplorerState.self, from: JSONEncoder().encode(state))
+        #expect(saved.options(for: .at(url("/a/"))) == icons)
+        #expect(saved.options(for: .archive(zip, inside: "c")) == icons)
+        for other in [.at(url("/a/b")), .archive(zip, inside: ""), .home] as [ExplorerLocation] {
+            #expect(saved.options(for: other) == FolderViewOptions())
+        }
+    }
+
+    @Test func hiddenItemsAreOneSettingForEveryFolder() {
+        var state = ExplorerState()
+        var options = FolderViewOptions()
+        options.showsHidden = true
+        state.setOptions(options, for: .at(url("/a")))
+        #expect(state.options(for: .at(url("/b"))).showsHidden)
+        options.showsHidden = false
+        options.mode = .icons
+        state.setOptions(options, for: .at(url("/b")))
+        #expect(!state.options(for: .at(url("/a"))).showsHidden)
+        #expect(state.options(for: .at(url("/a"))).mode == .list)
+    }
+
+    /// Settings written before folders had their own views.
+    @Test func anEarlierSharedViewAppliesToFoldersThatWereNeverSet() throws {
+        let json = #"{"options":{"mode":"list","showsHidden":false,"sort":{"key":"modified","isAscending":false}}}"#
+        var state = try JSONDecoder().decode(ExplorerState.self, from: Data(json.utf8))
+        let newestFirst = FolderSort(.modified, isAscending: false)
+        #expect(state.options(for: .at(url("/a"))).sort == newestFirst)
+        var byName = state.options(for: .at(url("/a")))
+        byName.sort = FolderSort()
+        state.setOptions(byName, for: .at(url("/a")))
+        #expect(state.options(for: .at(url("/a"))).sort == FolderSort())
+        #expect(state.options(for: .at(url("/b"))).sort == newestFirst)
+    }
+
     @Test func quickAccessStartsStandardAndSurvivesSaving() throws {
         let standard = [url("/a"), url("/b")]
         var state = ExplorerState()
