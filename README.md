@@ -9,10 +9,10 @@ An enhanced Dock, Explorer and window controller for your Mac.
 <table>
 <tr>
 <td width="50%" align="center"><img src="docs/readme/dock.gif" alt="Window previews above a Mac taskbar"><br>Preview windows</td>
-<td width="50%" align="center"><img src="docs/readme/snap.gif" alt="A window snapping to the left half of the screen"><br>Snap windows</td>
+<td width="50%" align="center"><img src="docs/readme/snap.gif" alt="A window snapping to the left half of the screen"><br>Better window snapping</td>
 </tr>
 <tr>
-<td width="50%" align="center"><img src="docs/readme/tab.gif" alt="A window switcher showing every window"><br>Switch windows</td>
+<td width="50%" align="center"><img src="docs/readme/tab.gif" alt="A window switcher moving to another window, which then comes to the front"><br>Better <kbd>⌘</kbd> <kbd>Tab</kbd> switching</td>
 <td width="50%" align="center"><img src="docs/readme/cut.gif" alt="A file being cut from one folder and pasted into another"><br>Cut and paste files</td>
 </tr>
 <tr>
