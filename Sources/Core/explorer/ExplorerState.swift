@@ -28,7 +28,7 @@ private struct FolderView: Codable, Equatable {
 public struct ExplorerState: Codable, Equatable, Sendable {
     public var location: ExplorerLocation?
     /// Hidden items for every folder, and the view of folders that were never set.
-    public var options: FolderViewOptions?
+    private var options: FolderViewOptions?
     /// The folders whose view was set, by path.
     private var views: [String: FolderView]?
     /// Nil until the user changes Quick access, which then starts from the standard folders.
@@ -55,6 +55,12 @@ public struct ExplorerState: Codable, Equatable, Sendable {
         if let path = location.path, new.mode != old.mode || new.sort != old.sort {
             views = (views ?? [:]).merging([path: FolderView(mode: new.mode, sort: new.sort)]) { $1 }
         }
+    }
+
+    /// Folders that were set on their own lose their view.
+    public mutating func setOptionsForAllFolders(_ new: FolderViewOptions) {
+        options = new
+        views = nil
     }
 
     public func quickAccess(standard: [URL]) -> [URL] { pinned ?? standard }

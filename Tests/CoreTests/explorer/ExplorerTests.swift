@@ -155,6 +155,21 @@ struct ExplorerStateTests {
         }
     }
 
+    @Test func oneViewCanReplaceThoseOfAllFolders() {
+        var icons = FolderViewOptions()
+        icons.mode = .icons
+        var byDate = FolderViewOptions()
+        byDate.sort = FolderSort(.modified)
+        var state = ExplorerState()
+        state.setOptions(icons, for: .at(url("/a")))
+        state.setOptionsForAllFolders(byDate)
+        #expect(state.options(for: .at(url("/a"))) == byDate)
+        #expect(state.options(for: .at(url("/b"))) == byDate)
+        state.setOptions(icons, for: .at(url("/b")))
+        #expect(state.options(for: .at(url("/b"))) == icons)
+        #expect(state.options(for: .at(url("/a"))) == byDate)
+    }
+
     @Test func hiddenItemsAreOneSettingForEveryFolder() {
         var state = ExplorerState()
         var options = FolderViewOptions()
