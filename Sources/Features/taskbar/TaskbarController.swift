@@ -101,15 +101,12 @@ final class TaskbarController {
     }
 
     private func showPanel(_ visible: Bool) {
-        guard let panel, panel.isVisible != visible else { return }
-        if visible {
-            panel.orderFrontRegardless()
-        } else {
-            previews?.hide()
-            model.downloads.close()
-            endDrag()
-            panel.orderOut(nil)
-        }
+        guard let panel, panel.isConcealed == visible else { return }
+        panel.isConcealed = !visible
+        guard !visible else { return }
+        previews?.hide()
+        model.downloads.close()
+        endDrag()
     }
 
     private func publish() {
@@ -242,7 +239,7 @@ final class TaskbarController {
     }
 
     private func hovered(_ id: TaskbarItemID?) {
-        guard model.drag == nil, !model.downloads.isOpen else { return }
+        guard model.drag == nil, !model.downloads.isOpen, panel?.isConcealed == false else { return }
         guard let item = list.items.first(where: { $0.id == id }), !item.windows.isEmpty else {
             previews?.pointerLeft()
             return

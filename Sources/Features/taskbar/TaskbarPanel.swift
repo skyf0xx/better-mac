@@ -12,6 +12,14 @@ final class TaskbarPanel: NSPanel {
 
     private let model: TaskbarModel
 
+    /// Makes the bar invisible in full screen. Ordering it out there would leave it stuck on one Space afterwards.
+    var isConcealed = false {
+        didSet {
+            alphaValue = isConcealed ? 0 : 1
+            ignoresMouseEvents = isConcealed
+        }
+    }
+
     init(model: TaskbarModel) {
         self.model = model
         super.init(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)

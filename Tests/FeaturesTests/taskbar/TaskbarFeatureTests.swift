@@ -109,3 +109,16 @@ struct PeekPanelTests {
         #expect(PeekPanel.flipped(frame, mainHeight: 1000) == CGRect(x: 100, y: 360, width: 800, height: 600))
     }
 }
+
+@MainActor
+struct TaskbarPanelTests {
+    @Test func aConcealedBarIsInvisibleAndLetsClicksThrough() {
+        let panel = TaskbarPanel(model: TaskbarModel())
+        panel.isConcealed = true
+        #expect(panel.alphaValue == 0)
+        #expect(panel.ignoresMouseEvents)
+        panel.isConcealed = false
+        #expect(panel.alphaValue == 1)
+        #expect(!panel.ignoresMouseEvents)
+    }
+}

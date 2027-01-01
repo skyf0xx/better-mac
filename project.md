@@ -46,7 +46,7 @@ The private functions named below exist on macOS 27.0.1, but their behaviour is 
 
 | Feature | Status | How |
 |---|---|---|
-| Persistent bar at the bottom of the screen | ✅ | Borderless, non-activating `NSPanel` shown on all Spaces; absent from full-screen Spaces |
+| Persistent bar at the bottom of the screen | ✅ | Borderless, non-activating `NSPanel` shown on all Spaces; invisible and click-through on full-screen Spaces, because a panel ordered out there stays on one Space afterwards |
 | Hide the macOS Dock while running | ✅ | On launch, save the user's Dock settings, then set auto-hide with a very long delay and the smallest size; restore them on quit. Mission Control shows the Dock regardless, so the bar sits one level above it and covers it. The Dock cannot be quit outright: macOS restarts it, and it also drives Mission Control |
 | Keep app windows from sitting under the bar | 🧪 | macOS has no public way to reserve screen space, so resize windows that overlap the bar |
 | Pinned apps: show, pin, unpin, launch | ✅ | `NSWorkspace`; pins stored locally |
