@@ -129,6 +129,16 @@ struct FolderFallbackTests {
     }
 }
 
+struct PreviewSubjectTests {
+    @Test func onlyASingleItemOnDiskIsPreviewed() {
+        let folder = ExplorerLocation.at(url("/x"))
+        #expect(PreviewSubject([], in: folder) == .nothing)
+        #expect(PreviewSubject([file("a")], in: folder) == .item(file("a")))
+        #expect(PreviewSubject([file("a"), file("b")], in: folder) == .several(2))
+        #expect(PreviewSubject([file("a")], in: .archive(url("/x.zip"), inside: "")) == .insideArchive)
+    }
+}
+
 struct ExplorerStateTests {
     @Test func hiddenFilesShowOnlyWhenAsked() {
         var options = FolderViewOptions()

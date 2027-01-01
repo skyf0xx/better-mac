@@ -27,6 +27,10 @@ private struct FolderView: Codable, Equatable {
 /// What Explorer remembers between launches.
 public struct ExplorerState: Codable, Equatable, Sendable {
     public var location: ExplorerLocation?
+    /// Nil until the preview pane is turned on or off.
+    public var showsPreview: Bool?
+    /// Nil until the preview pane is resized.
+    public var previewWidth: Double?
     /// Hidden items for every folder, and the view of folders that were never set.
     private var options: FolderViewOptions?
     /// The folders whose view was set, by path.
