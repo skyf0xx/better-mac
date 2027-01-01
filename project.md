@@ -102,7 +102,7 @@ The existing Hammerspoon script (`~/.hammerspoon/init.lua`) is the behavioural r
 |---|---|---|
 | Navigation pane: Home, pinned Quick access in an order set by dragging, This Mac with its drives as a tree | ✅ | `NSOutlineView`; volumes from `FileManager` |
 | Home and This Mac pages | ✅ | Home shows Quick access and recent files, which come from Spotlight and need access to the folders they are in. This Mac shows drives with their free space |
-| Details and Large icons views, sorting, columns | ✅ | `NSTableView` and `NSCollectionView`, which stay fast in large folders |
+| Details and Large icons views, sorting, columns | ✅ | Each folder remembers its layout and sorting. `NSTableView` and `NSCollectionView`, which stay fast in large folders |
 | Address bar, back, forward, up, refresh | ✅ | A click on a folder goes there, its arrow lists the folders inside, and the empty part takes a typed path. Each pane has its own history |
 | Tabs, multiple windows, split pane | ✅ | Every pane is the same self-contained browser component |
 | Open in default app, "Open with" | ✅ | `NSWorkspace` |
@@ -161,7 +161,8 @@ Denied access, disconnected drives, read-only locations and failed operations sh
 - **Name clashes:** folders with the same name are joined. For files, one question covers all of them: replace, skip or keep both.
 - **Dropping files:** moves on the same drive and copies to another drive. Option copies, Command moves.
 - **Explorer keys:** Return opens the item; F2 renames it, as does a slow second click on the name.
-- **Explorer start:** reopens at the last folder and view.
+- **Explorer start:** reopens at the last folder.
+- **Folder views:** each folder keeps the layout and sorting it was last given, by its path. Other folders show Details sorted by name, or the view saved before folders had their own. Hidden items are one setting for every folder.
 - **Three-finger tap:** in a file dialog, opens the path box with the last copied path filled in; the user presses Return. In an Explorer window, turns the address bar into selected text.
 - **Name:** Better Mac. Explorer keeps its own name. Bundle identifiers and the settings folder still say "macdesktop", because permissions and settings follow them.
 
