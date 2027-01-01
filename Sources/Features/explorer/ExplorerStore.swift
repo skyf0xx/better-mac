@@ -24,7 +24,11 @@ final class ExplorerStore {
         ExplorerText.shared.size = (try? settings.load(ExplorerTextSize.self, for: Self.textKey)) ?? .medium
     }
 
-    var options: FolderViewOptions { state.options ?? FolderViewOptions() }
+    func options(for location: ExplorerLocation) -> FolderViewOptions { state.options(for: location) }
+
+    func setOptions(_ options: FolderViewOptions, for location: ExplorerLocation) {
+        change { $0.setOptions(options, for: location) }
+    }
 
     /// The last location, or Home when it is gone.
     var startLocation: ExplorerLocation {
@@ -48,11 +52,8 @@ final class ExplorerStore {
 
     var quickAccess: [URL] { state.quickAccess(standard: standard) }
 
-    func remember(_ location: ExplorerLocation, options: FolderViewOptions) {
-        change {
-            $0.location = location
-            $0.options = options
-        }
+    func remember(_ location: ExplorerLocation) {
+        change { $0.location = location }
     }
 
     func isPinned(_ folder: URL) -> Bool { quickAccess.contains { $0.path == folder.path } }

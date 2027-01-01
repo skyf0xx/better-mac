@@ -26,7 +26,7 @@ final class ExplorerWindowController: NSWindowController, NSWindowDelegate {
         self.pictures = pictures
         self.windows = windows
         let box = PaneEventsBox()
-        let pane = PaneController(location: location, options: store.options, store: store, pictures: pictures, events: box.events)
+        let pane = PaneController(location: location, store: store, pictures: pictures, events: box.events)
         activeTab = ExplorerTab(pane: pane)
         let window = NSWindow(
             contentRect: NSRect(origin: .zero, size: Self.size),
@@ -92,7 +92,7 @@ final class ExplorerWindowController: NSWindowController, NSWindowDelegate {
 
     /// Another app may have changed the clipboard in the meantime.
     func windowDidBecomeKey(_ notification: Notification) {
-        store.remember(activePane.location, options: activePane.options)
+        store.remember(activePane.location)
         clipboardChanged()
     }
 
@@ -120,16 +120,16 @@ final class ExplorerWindowController: NSWindowController, NSWindowDelegate {
         if activeTab.isSplit {
             activeTab.unsplit()
         } else {
-            activeTab.split(with: makePane(activePane.location, options: activePane.options))
+            activeTab.split(with: makePane(activePane.location))
         }
         updateChrome()
         activePane.takeKeyboard()
     }
 
-    private func makePane(_ location: ExplorerLocation, options: FolderViewOptions? = nil) -> PaneController {
+    private func makePane(_ location: ExplorerLocation) -> PaneController {
         let box = PaneEventsBox()
         box.owner = self
-        return PaneController(location: location, options: options ?? store.options, store: store, pictures: pictures, events: box.events)
+        return PaneController(location: location, store: store, pictures: pictures, events: box.events)
     }
 
     fileprivate func paneFocused(_ pane: PaneController) {
@@ -141,7 +141,7 @@ final class ExplorerWindowController: NSWindowController, NSWindowDelegate {
     fileprivate func paneChanged(_ pane: PaneController) {
         guard pane === activePane else { return }
         updateChrome()
-        store.remember(pane.location, options: pane.options)
+        store.remember(pane.location)
     }
 
     fileprivate func menu(for pane: PaneController) -> NSMenu { ExplorerMenu.contextMenu(for: pane, store: store, windows: windows) }

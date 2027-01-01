@@ -1,3 +1,4 @@
+import AppKit
 import DeskCore
 import DeskRuntime
 import DeskSystem
@@ -18,11 +19,13 @@ struct ExplorerStoreTests {
         #expect(try store().startLocation == .home)
         var options = FolderViewOptions()
         options.mode = .icons
-        try store().remember(.at(URL(filePath: "/usr")), options: options)
-        let reloaded = try store()
+        let store = try store()
+        store.remember(.at(URL(filePath: "/usr")))
+        store.setOptions(options, for: .at(URL(filePath: "/usr")))
+        let reloaded = try self.store()
         #expect(reloaded.startLocation == .at(URL(filePath: "/usr")))
-        #expect(reloaded.options.mode == .icons)
-        reloaded.remember(.at(URL(filePath: "/no/such/folder")), options: options)
+        #expect(reloaded.options(for: .at(URL(filePath: "/usr"))).mode == .icons)
+        reloaded.remember(.at(URL(filePath: "/no/such/folder")))
         #expect(reloaded.startLocation == .home)
     }
 
@@ -68,6 +71,31 @@ extension ExplorerStoreTests {
         _ = try self.store()
         #expect(ExplorerText.shared.size == .extraLarge)
         store.setTextSize(.medium)
+    }
+}
+
+extension ExplorerStoreTests {
+    @Test func aPaneShowsEachFolderTheWayItWasSet() throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = try store()
+        let events = PaneController.Events(changed: { _ in }, focused: { _ in }, openInNewTab: { _ in }, menu: { _ in NSMenu() })
+        func pane(_ path: String) -> PaneController {
+            let pane = PaneController(location: .at(URL(filePath: path)), store: store, pictures: FilePictures(), events: events)
+            pane.loadViewIfNeeded()
+            return pane
+        }
+        let first = pane("/usr")
+        first.changeOptions { $0.mode = .icons }
+        #expect(first.content is FolderIconView)
+        first.go(to: .at(URL(filePath: "/usr/lib")))
+        #expect(first.content is FolderListView)
+        first.goBack()
+        #expect(first.content is FolderIconView)
+        first.go(to: .home)
+        first.goBack()
+        #expect(first.content is FolderIconView)
+        #expect(pane("/usr").content is FolderIconView)
+        #expect(pane("/usr/lib").content is FolderListView)
     }
 }
 

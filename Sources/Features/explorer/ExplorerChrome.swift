@@ -249,12 +249,13 @@ private struct CommandBar: View {
                 }
                 .pickerStyle(.inline).labelsHidden()
             }
+            .disabled(model.location.isPage)
             CommandMenu(title: "View", symbol: "square.grid.2x2") {
                 Picker("Layout", selection: mode) {
                     Text("Large icons").tag(FolderViewMode.icons)
                     Text("Details").tag(FolderViewMode.list)
                 }
-                .pickerStyle(.inline).labelsHidden()
+                .pickerStyle(.inline).labelsHidden().disabled(model.location.isPage)
                 Picker("Text size", selection: textSize) {
                     ForEach(ExplorerTextSize.allCases, id: \.self) { size in Text(size.title).tag(size) }
                 }
@@ -339,10 +340,10 @@ struct ExplorerStatusBar: View {
             }
             Spacer()
             HStack(spacing: 2) {
-                ChromeButton(symbol: "list.bullet", title: "Details", side: 22, isOn: model.options.mode == .list) {
+                ChromeButton(symbol: "list.bullet", title: "Details", isEnabled: !model.location.isPage, side: 22, isOn: model.options.mode == .list) {
                     actions.change { $0.mode = .list }
                 }
-                ChromeButton(symbol: "square.grid.2x2", title: "Large icons", side: 22, isOn: model.options.mode == .icons) {
+                ChromeButton(symbol: "square.grid.2x2", title: "Large icons", isEnabled: !model.location.isPage, side: 22, isOn: model.options.mode == .icons) {
                     actions.change { $0.mode = .icons }
                 }
             }

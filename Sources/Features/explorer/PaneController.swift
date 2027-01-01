@@ -44,9 +44,9 @@ final class PaneController: NSViewController {
     private(set) var options: FolderViewOptions
     private(set) var status = PaneStatus()
 
-    init(location: ExplorerLocation, options: FolderViewOptions, store: ExplorerStore, pictures: FilePictures, events: Events) {
+    init(location: ExplorerLocation, store: ExplorerStore, pictures: FilePictures, events: Events) {
         history = BrowserHistory(location)
-        self.options = options
+        options = store.options(for: location)
         self.store = store
         self.pictures = pictures
         self.events = events
@@ -117,6 +117,7 @@ final class PaneController: NSViewController {
         let old = options
         change(&options)
         guard options != old else { return }
+        store.setOptions(options, for: location)
         if !location.isPage {
             let selection = content?.selectedPaths ?? []
             if options.mode != old.mode { showFolderView() }
@@ -128,6 +129,11 @@ final class PaneController: NSViewController {
 
     func takeKeyboard() {
         if let content, !location.isPage { view.window?.makeFirstResponder(content.keyView) }
+    }
+
+    private var hasKeyboard: Bool {
+        guard let content, let holder = view.window?.firstResponder as? NSView else { return false }
+        return holder.isDescendant(of: content.view)
     }
 
     /// Looks again, for example after a drive was removed.
@@ -276,7 +282,7 @@ final class PaneController: NSViewController {
         ])
     }
 
-    private func showFolderView() {
+    private func showFolderView(takesKeyboard: Bool = true) {
         let contentEvents = FolderContentEvents(
             open: { [weak self] in self?.openSelection() },
             selectionChanged: { [weak self] in self?.selectionChanged() },
@@ -303,7 +309,7 @@ final class PaneController: NSViewController {
         content = made
         show(made.view)
         made.showCut(FileOperations.shared.cutPaths)
-        takeKeyboard()
+        if takesKeyboard { takeKeyboard() }
     }
 
     // MARK: Home and This Mac
@@ -365,12 +371,18 @@ final class PaneController: NSViewController {
         needsAnotherLoad = false
         waiting = nil
         drives = Places.mountedVolumes()
+        let shownMode = options.mode
+        options = store.options(for: location)
         guard !location.isPage, let watched = location.folder ?? location.archive?.file.deletingLastPathComponent() else {
             watcher = nil
             showPlaces()
             return
         }
-        if content == nil { showFolderView() }
+        if content == nil {
+            showFolderView()
+        } else if options.mode != shownMode {
+            showFolderView(takesKeyboard: hasKeyboard)
+        }
         watcher = FolderWatcher(watched) { [weak self] in self?.load(selecting: nil) }
         events.changed(self)
         load(selecting: child.map { [$0.path] } ?? [])
