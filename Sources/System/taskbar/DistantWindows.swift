@@ -6,8 +6,8 @@ import DeskCore
 enum DistantWindows {
     private typealias Create = @convention(c) (CFData) -> Unmanaged<AXUIElement>?
     private static let create = PrivateSymbol.find("_AXUIElementCreateWithRemoteToken", as: Create.self)
-    /// Apps number their elements from zero, and windows get low numbers.
-    private static let searchLimit: UInt64 = 1000
+    /// Apps number their elements from zero. The numbers of new windows grow the longer an app runs.
+    private static let searchLimit: UInt64 = 3000
     private static let timeLimit = Duration.milliseconds(100)
 
     static func find(_ wanted: Set<WindowID>, of pid: pid_t) -> [AppWindow] {
