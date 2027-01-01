@@ -114,6 +114,7 @@ The existing Hammerspoon script (`~/.hammerspoon/init.lua`) is the behavioural r
 | Live updates when files change | ✅ | FSEvents |
 | Search and filter | ✅ | One search box. The current folder narrows while typing, and matching names from its subfolders follow from a direct walk of the disk, which also finds what Spotlight leaves out. `*` and `?` work as wildcards |
 | Previews | ✅ | Quick Look, with Space or the right-click menu |
+| Preview pane | ✅ | Quick Look (`QLPreviewView`) on the right of the window, for the selected file. Files that exist only in iCloud are not downloaded for it |
 | Archive browsing and extraction | ✅ | The built-in `bsdtar` lists and extracts zip, tar and 7z. Archives open like read-only folders. "Extract all" makes a new folder beside the archive and passes on the mark macOS puts on downloads. Password-protected archives are not supported |
 | Undo | ✅ | Takes back moves, copies, renames, deletions, new items and extractions since Explorer started. Never overwrites; an undone copy goes to the Trash |
 | Eject drives | ✅ | A button beside each external drive, disk image and network drive |
@@ -161,6 +162,7 @@ Denied access, disconnected drives, read-only locations and failed operations sh
 - **Name clashes:** folders with the same name are joined. For files, one question covers all of them: replace, skip or keep both.
 - **Dropping files:** moves on the same drive and copies to another drive. Option copies, Command moves.
 - **Explorer keys:** Return opens the item; F2 renames it, as does a slow second click on the name.
+- **Preview pane:** off at first. A button at the right end of the command bar, the View menu or ⇧⌘P turns it on in every window. Explorer remembers that and its width.
 - **Explorer start:** reopens at the last folder.
 - **Folder views:** each folder keeps the layout and sorting it was last given, by its path. Other folders show Details sorted by name, or the view last chosen with "Apply to all folders" in the View menu, which also replaces the views of single folders. Hidden items are one setting for every folder.
 - **Three-finger tap:** in a file dialog, opens the path box with the last copied path filled in; the user presses Return. In an Explorer window, turns the address bar into selected text.
