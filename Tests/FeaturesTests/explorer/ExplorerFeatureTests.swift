@@ -95,7 +95,13 @@ extension ExplorerStoreTests {
         first.goBack()
         #expect(first.content is FolderIconView)
         #expect(pane("/usr").content is FolderIconView)
-        #expect(pane("/usr/lib").content is FolderListView)
+        let second = pane("/usr/lib")
+        #expect(second.content is FolderListView)
+        store.onViewsReplaced = { [first, second].forEach { $0.reloadOptions() } }
+        store.setOptionsForAllFolders(first.options)
+        #expect(second.content is FolderIconView)
+        store.setOptionsForAllFolders(FolderViewOptions())
+        #expect(first.content is FolderListView && second.content is FolderListView)
     }
 }
 

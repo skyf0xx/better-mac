@@ -114,13 +114,25 @@ final class PaneController: NSViewController {
     }
 
     func changeOptions(_ change: (inout FolderViewOptions) -> Void) {
+        var changed = options
+        change(&changed)
+        guard changed != options else { return }
+        store.setOptions(changed, for: location)
+        apply(changed, takesKeyboard: true)
+    }
+
+    /// Shows the folder the way the store now has it.
+    func reloadOptions() {
+        let saved = store.options(for: location)
+        if saved != options { apply(saved, takesKeyboard: hasKeyboard) }
+    }
+
+    private func apply(_ new: FolderViewOptions, takesKeyboard: Bool) {
         let old = options
-        change(&options)
-        guard options != old else { return }
-        store.setOptions(options, for: location)
+        options = new
         if !location.isPage {
             let selection = content?.selectedPaths ?? []
-            if options.mode != old.mode { showFolderView() }
+            if options.mode != old.mode { showFolderView(takesKeyboard: takesKeyboard) }
             if options.showsHidden != old.showsHidden { searchAgain() }
             arrange(selecting: selection)
         }

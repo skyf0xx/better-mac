@@ -256,6 +256,8 @@ private struct CommandBar: View {
                     Text("Details").tag(FolderViewMode.list)
                 }
                 .pickerStyle(.inline).labelsHidden().disabled(model.location.isPage)
+                Button("Apply to all folders…", action: actions.applyToAllFolders).disabled(model.location.isPage)
+                Divider()
                 Picker("Text size", selection: textSize) {
                     ForEach(ExplorerTextSize.allCases, id: \.self) { size in Text(size.title).tag(size) }
                 }

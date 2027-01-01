@@ -14,6 +14,8 @@ final class ExplorerStore {
     private var state: ExplorerState
     var onQuickAccessChange: () -> Void = {}
     var onTextSizeChange: () -> Void = {}
+    /// Every folder got the same view.
+    var onViewsReplaced: () -> Void = {}
 
     init(settings: SettingsStore, standard: [URL] = Places.standardFolders()) throws {
         self.settings = settings
@@ -28,6 +30,10 @@ final class ExplorerStore {
 
     func setOptions(_ options: FolderViewOptions, for location: ExplorerLocation) {
         change { $0.setOptions(options, for: location) }
+    }
+
+    func setOptionsForAllFolders(_ options: FolderViewOptions) {
+        if change({ $0.setOptionsForAllFolders(options) }) { onViewsReplaced() }
     }
 
     /// The last location, or Home when it is gone.

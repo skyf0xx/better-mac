@@ -68,6 +68,8 @@ struct ChromeActions {
     /// Opens a menu of the folders inside a location.
     var showChildren: (ExplorerLocation) -> Void
     var change: ((inout FolderViewOptions) -> Void) -> Void
+    /// Gives every folder the view of the one shown.
+    var applyToAllFolders: () -> Void
     var toggleSplit: () -> Void
     var setTextSize: (ExplorerTextSize) -> Void
     var perform: (FileCommand) -> Void

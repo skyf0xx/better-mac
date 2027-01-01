@@ -88,6 +88,8 @@ final class ExplorerWindowController: NSWindowController, NSWindowDelegate {
         tabs.flatMap(\.all).forEach { $0.textSizeChanged() }
     }
 
+    func viewsReplaced() { tabs.flatMap(\.all).forEach { $0.reloadOptions() } }
+
     func clipboardChanged() { tabs.flatMap(\.all).forEach { $0.clipboardChanged() } }
 
     /// Another app may have changed the clipboard in the meantime.
@@ -124,6 +126,19 @@ final class ExplorerWindowController: NSWindowController, NSWindowDelegate {
         }
         updateChrome()
         activePane.takeKeyboard()
+    }
+
+    private func applyViewToAllFolders() {
+        guard let window else { return }
+        let options = activePane.options
+        let alert = NSAlert()
+        alert.messageText = "Show all folders like this one?"
+        alert.informativeText = "Every folder will get this folder’s layout and sorting. This replaces the views you chose for other folders."
+        alert.addButton(withTitle: "Apply to All")
+        alert.addButton(withTitle: "Cancel")
+        alert.beginSheetModal(for: window) { [store] in
+            if $0 == .alertFirstButtonReturn { store.setOptionsForAllFolders(options) }
+        }
     }
 
     private func makePane(_ location: ExplorerLocation) -> PaneController {
@@ -179,7 +194,8 @@ final class ExplorerWindowController: NSWindowController, NSWindowDelegate {
             go: { [weak self] in self?.activePane.go(to: $0) }, goToText: { [weak self] in self?.go(toTyped: $0) },
             returnToFiles: { [weak self] in self?.activePane.takeKeyboard() },
             showChildren: { [weak self] in self?.showChildren(of: $0) },
-            change: { [weak self] in self?.activePane.changeOptions($0) }, toggleSplit: { [weak self] in self?.toggleSplit() },
+            change: { [weak self] in self?.activePane.changeOptions($0) }, applyToAllFolders: { [weak self] in self?.applyViewToAllFolders() },
+            toggleSplit: { [weak self] in self?.toggleSplit() },
             setTextSize: { [weak self] in self?.store.setTextSize($0) },
             perform: { [weak self] in self?.activePane.perform($0) }, undo: { [weak self] in self?.activePane.undoLast() },
             extract: { [weak self] in self?.activePane.extractArchive() }, search: { [weak self] in self?.activePane.search(for: $0) },
