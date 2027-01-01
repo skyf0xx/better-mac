@@ -1,0 +1,6 @@
+{
+  "task": "EXPLORER-PREVIEW-PANE-PROBE",
+  "commit_message": "test(explorer-preview-pane): probe macOS behaviour",
+  "verified_at": "2027-01-01T01:30:46.278Z",
+  "verify_ran": false
+}

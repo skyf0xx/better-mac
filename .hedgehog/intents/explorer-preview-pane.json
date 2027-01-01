@@ -1,0 +1,9 @@
+{
+  "id": "explorer-preview-pane",
+  "goal": "A pane on the right of Explorer previews the selected file",
+  "outcome": "With the pane on, selecting one image, text, PDF or other file Quick Look can draw shows it on the right; other selections show a short message; the pane can be resized, and its width and whether it is on are remembered; files that exist only in iCloud are not downloaded",
+  "priority": 100,
+  "requirements": [],
+  "depends_on": [],
+  "extends": "explorer"
+}
