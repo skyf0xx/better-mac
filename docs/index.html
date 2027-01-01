@@ -36,19 +36,13 @@ p { margin: 0; }
 .download { display: inline-block; padding: 13px 26px; border-radius: 999px; background: var(--blue); color: #fff; font-weight: 600; font-size: 1.1rem; text-decoration: none; }
 .download:hover { background: #124fb4; }
 
-.screen { position: relative; height: clamp(380px, 54vw, 560px); overflow: clip; border-radius: 18px; background: linear-gradient(#2a8cf5, #1450c0); user-select: none; -webkit-user-select: none; }
-.menubar { position: absolute; inset: 0 0 auto; height: 28px; padding: 0 16px; color: #fff; font-size: .82rem; font-weight: 600; line-height: 28px; }
-.window { position: absolute; display: flex; flex-direction: column; border-radius: 12px; background: var(--window); box-shadow: 0 18px 50px rgb(5 20 60 / .38); overflow: hidden; }
-.settle { transition: left .2s, top .2s, width .2s, height .2s; }
-.titlebar { display: flex; align-items: center; gap: 1px; height: 40px; padding: 0 8px; cursor: grab; touch-action: none; font-size: .88rem; font-weight: 600; }
-.titlebar:active { cursor: grabbing; }
-.light { width: 24px; height: 24px; padding: 5px; }
-.light::before { content: ""; display: block; width: 14px; height: 14px; border-radius: 50%; background: var(--c); }
-.red { --c: #f0483e; } .green { --c: #35b84b; }
-.titlebar span { margin-left: 8px; }
-.tips { flex: 1; display: grid; place-content: center; gap: 4px; padding: 0 24px 28px; text-align: center; font-size: 1.15rem; line-height: 1.4; }
-.ghost { display: none; position: absolute; border-radius: 12px; background: rgb(255 255 255 / .25); border: 2px solid rgb(255 255 255 / .7); }
-.ghost.on { display: block; }
+.taskbar { --size: min(84px, (100vw - 56px) / 9); display: flex; margin-top: clamp(16px, 3vw, 32px); padding: 8px; border-radius: clamp(16px, 2.200vw, 24px); background: linear-gradient(#2a8cf5, #1450c0); box-shadow: inset 0 1px rgb(255 255 255 / .35), 0 18px 44px rgb(20 80 192 / .28); }
+.taskbar span { position: relative; display: grid; place-items: center; width: var(--size); height: var(--size); border-radius: 22%; }
+.taskbar svg { width: 70%; height: 70%; }
+.taskbar .end { margin-left: auto; }
+.taskbar .on { background: rgb(255 255 255 / .2); }
+.taskbar .on::after, .taskbar .open::after { content: ""; position: absolute; bottom: 2%; width: 16%; height: max(2px, 4%); border-radius: 9px; background: rgb(255 255 255 / .65); }
+.taskbar .on::after { width: 40%; background: #fff; }
 
 kbd { display: inline-block; min-width: 28px; padding: 3px 8px; border-radius: 7px; background: var(--key); font: inherit; font-size: .88rem; font-weight: 500; text-align: center; }
 
@@ -173,8 +167,8 @@ html { scroll-behavior: smooth; }
 .install ul li { padding: 3px 0; }
 .install blockquote { margin: 0 0 14px; padding: 16px 20px; border-radius: 14px; background: var(--key); font-size: 1rem; }
 .install a:not(.download) { color: inherit; }
-@media (max-width: 560px) { .install ol > li { padding-left: 0; padding-top: 58px; } .install .download { font-size: 1rem; padding: 14px 20px; } .tips { font-size: 1rem; padding-inline: 12px; } }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .settle { transition: none; } .stage *, .features kbd { animation: none !important; } }
+@media (max-width: 560px) { .install ol > li { padding-left: 0; padding-top: 58px; } .install .download { font-size: 1rem; padding: 14px 20px; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .stage *, .features kbd { animation: none !important; } }
 </style>
 </head>
 <body>
@@ -187,17 +181,16 @@ html { scroll-behavior: smooth; }
     <a class="download" href="#install">Install</a>
   </header>
 
-  <div class="screen" id="screen">
-    <div class="menubar" id="menubar">Better Mac</div>
-    <div class="ghost" id="ghost"></div>
-    <div class="window" id="window">
-      <div class="titlebar" id="titlebar">
-        <i class="light red" aria-hidden="true"></i>
-        <i class="light green" aria-hidden="true"></i>
-        <span>Try me</span>
-      </div>
-      <div class="tips"><p>Drag me to an edge or corner</p></div>
-    </div>
+  <div class="taskbar" aria-hidden="true">
+    <span><svg viewBox="0 0 40 40"><rect width="40" height="40" rx="9.500" fill="#fff"/><path fill="#e5a51e" d="M8 12q0-2 2-2h7l3 3h10q2 0 2 2v4H8z"/><rect x="8" y="16" width="24" height="15" rx="2" fill="#ffc93c"/></svg></span>
+    <span class="on"><svg viewBox="0 0 40 40"><rect width="40" height="40" rx="9.500" fill="#1f9e8a"/><circle cx="20" cy="20" r="11" fill="none" stroke="#fff" stroke-width="2.500"/><path fill="#fff" d="m25.500 14.500-3.500 7.500-7.500 3.500 3.500-7.500z"/></svg></span>
+    <span><svg viewBox="0 0 40 40"><rect width="40" height="40" rx="9.500" fill="#8a6cf6"/><rect x="8" y="12" width="24" height="17" rx="3" fill="#fff"/><path fill="none" stroke="#8a6cf6" stroke-width="2.200" d="m9 14 11 8 11-8"/></svg></span>
+    <span class="open"><svg viewBox="0 0 40 40"><rect width="40" height="40" rx="9.500" fill="#ffb43a"/><rect x="10" y="9" width="20" height="23" rx="3" fill="#fff"/><path stroke="#ffb43a" stroke-width="2.200" stroke-linecap="round" d="M14 16h12m-12 5h12m-12 5h7"/></svg></span>
+    <span><svg viewBox="0 0 40 40"><rect width="40" height="40" rx="9.500" fill="#14264d"/><circle cx="27" cy="14" r="3.500" fill="#ffd966"/><path fill="#7ed957" d="m7 30 9-13 7 9 3-4 7 8z"/></svg></span>
+    <span class="open"><svg viewBox="0 0 40 40"><rect width="40" height="40" rx="9.500" fill="#f2657a"/><path fill="none" stroke="#fff" stroke-width="2.600" d="M16 27V13l12-2.500V24"/><circle cx="13.500" cy="27" r="3.500" fill="#fff"/><circle cx="25.500" cy="24.500" r="3.500" fill="#fff"/></svg></span>
+    <span><svg viewBox="0 0 40 40"><rect width="40" height="40" rx="9.500" fill="#fff"/><path fill="#f0483e" d="M0 9.500Q0 0 9.500 0h21Q40 0 40 9.500V12H0z"/><text x="20" y="32" text-anchor="middle" font-size="18" font-weight="600" fill="#0c1d3d">12</text></svg></span>
+    <span class="end"><svg viewBox="0 0 40 40"><path fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M20 8v16m-7-7 7 7 7-7M9 27v4h22v-4"/></svg></span>
+    <span><svg viewBox="0 0 40 40"><path fill="#fff" fill-opacity=".85" d="M10 13h20l-2.200 19q-.2 2-2.200 2H14.400q-2 0-2.200-2z"/><path stroke="#fff" stroke-width="3" stroke-linecap="round" d="M9 10h22M17 7h6"/></svg></span>
   </div>
 
   <div class="features">
@@ -258,67 +251,6 @@ html { scroll-behavior: smooth; }
 <footer><a href="https://github.com/skyf0xx/better-mac" aria-label="Source code on GitHub" title="GitHub"><svg viewBox="0 0 16 16"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg></a></footer>
 
 <script>
-const $ = id => document.getElementById(id);
-const screen_ = $("screen"), win = $("window"), ghost = $("ghost"), bar = $("titlebar");
-const TOP = 28, EDGE = 26;
-let zone = null, free = null, drag = null;
-
-const area = () => ({ w: screen_.clientWidth, h: screen_.clientHeight - TOP });
-const place = (el, r) => Object.assign(el.style, { left: r.x + "px", top: r.y + "px", width: r.w + "px", height: r.h + "px" });
-function start() {
-  const { w, h } = area(), width = Math.min(440, w * .8), height = Math.min(250, h * .7);
-  return { x: (w - width) / 2, y: TOP + (h - height) / 2, w: width, h: height };
-}
-function zoneRect(z) {
-  const { w, h } = area(), half = z.includes("left") || z.includes("right"), quarter = z.includes("-");
-  return { x: z.includes("right") ? w / 2 : 0, y: TOP + (z.startsWith("bottom") ? h / 2 : 0), w: half ? w / 2 : w, h: quarter ? h / 2 : h };
-}
-function zoneAt(x, y) {
-  const w = screen_.clientWidth, h = screen_.clientHeight;
-  const side = x < EDGE ? "left" : x > w - EDGE ? "right" : "";
-  if (side) return y < TOP + 60 ? "top-" + side : y > h - 60 ? "bottom-" + side : side;
-  return y < TOP + 6 ? "full" : null;
-}
-function show(settle = true) { win.classList.toggle("settle", settle); place(win, zone ? zoneRect(zone) : free); }
-
-bar.addEventListener("pointerdown", e => {
-  drag = { x: e.clientX, y: e.clientY, moved: false };
-  bar.setPointerCapture(e.pointerId);
-});
-bar.addEventListener("pointermove", e => {
-  if (!drag) return;
-  const box = screen_.getBoundingClientRect(), x = e.clientX - box.left, y = e.clientY - box.top;
-  if (!drag.moved) {
-    if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 4) return;
-    drag.moved = true;
-    drag.from = free;
-    free = { ...free };
-    // A snapped window gets its own size back under the pointer.
-    if (zone) { free = { ...free, x: x - free.w / 2, y: y - 20 }; zone = null; }
-    drag.dx = x - free.x; drag.dy = y - free.y;
-  }
-  free.x = x - drag.dx;
-  free.y = Math.max(TOP, Math.min(y - drag.dy, screen_.clientHeight - 40));
-  show(false);
-  drag.zone = zoneAt(x, y);
-  ghost.classList.toggle("on", !!drag.zone);
-  if (drag.zone) place(ghost, zoneRect(drag.zone));
-});
-function drop() {
-  if (drag?.moved) {
-    const w = screen_.clientWidth;
-    if (drag.zone) { zone = drag.zone; free = drag.from; }
-    free.x = Math.max(0, Math.min(free.x, w - free.w));
-    show();
-  }
-  ghost.classList.remove("on");
-  drag = null;
-}
-bar.addEventListener("pointerup", drop);
-bar.addEventListener("pointercancel", drop);
-addEventListener("resize", () => { if (!zone) free = start(); show(false); });
-free = start(); show(false);
-
 // A picture plays only while it is on screen, from its beginning.
 if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
   const seen = new IntersectionObserver(list => list.forEach(e => e.target.classList.toggle("playing", e.isIntersecting)), { threshold: .35 });
