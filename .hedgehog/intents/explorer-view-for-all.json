@@ -1,0 +1,9 @@
+{
+  "id": "explorer-view-for-all",
+  "goal": "One folder's view can be applied to all folders",
+  "outcome": "Apply to all folders in the View menu asks first, then gives every folder the shown layout and sorting, replaces single folders' views and updates every open pane",
+  "priority": 100,
+  "requirements": [],
+  "depends_on": [],
+  "extends": "explorer"
+}
