@@ -100,3 +100,10 @@ struct ExplorerSystemTests {
         #expect(!DefaultFileManager.isInstalled("local.macdesktop.missing"))
     }
 }
+
+struct CloudFileTests {
+    @Test func aFileOnThisMacNeedsNoDownload() {
+        #expect(!CloudFile.needsDownload(URL(filePath: "/bin/ls")))
+        #expect(!CloudFile.needsDownload(URL(filePath: "/no/such/file")))
+    }
+}
