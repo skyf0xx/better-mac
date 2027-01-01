@@ -162,7 +162,7 @@ Denied access, disconnected drives, read-only locations and failed operations sh
 - **Dropping files:** moves on the same drive and copies to another drive. Option copies, Command moves.
 - **Explorer keys:** Return opens the item; F2 renames it, as does a slow second click on the name.
 - **Explorer start:** reopens at the last folder.
-- **Folder views:** each folder keeps the layout and sorting it was last given, by its path. Other folders show Details sorted by name, or the view saved before folders had their own. Hidden items are one setting for every folder.
+- **Folder views:** each folder keeps the layout and sorting it was last given, by its path. Other folders show Details sorted by name, or the view last chosen with "Apply to all folders" in the View menu, which also replaces the views of single folders. Hidden items are one setting for every folder.
 - **Three-finger tap:** in a file dialog, opens the path box with the last copied path filled in; the user presses Return. In an Explorer window, turns the address bar into selected text.
 - **Name:** Better Mac. Explorer keeps its own name. Bundle identifiers and the settings folder still say "macdesktop", because permissions and settings follow them.
 
