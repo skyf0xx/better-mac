@@ -6,8 +6,9 @@ import SwiftUI
 
 /// One window: the bars, the navigation pane and the tabs.
 @MainActor
-final class ExplorerWindowController: NSWindowController, NSWindowDelegate {
+final class ExplorerWindowController: NSWindowController, NSWindowDelegate, NSSplitViewDelegate {
     private static let navigationWidth: CGFloat = 220
+    private static let previewWidth: CGFloat = 320
     private static let size = NSSize(width: 1120, height: 700)
 
     private let store: ExplorerStore
@@ -15,6 +16,10 @@ final class ExplorerWindowController: NSWindowController, NSWindowDelegate {
     private unowned let windows: ExplorerWindows
     private let model = ChromeModel()
     private let tabHolder = NSViewController()
+    /// The navigation pane, the tab and, when it is on, the preview pane.
+    private let split = NSSplitView()
+    private var preview: PreviewPane?
+    private var savingWidth: Task<Void, Never>?
     private lazy var navigation = NavigationPane(
         store: store, choose: { [weak self] in self?.activePane.go(to: $0) }, openInNewTab: { [weak self] in self?.openTab($0) }
     )
@@ -85,6 +90,7 @@ final class ExplorerWindowController: NSWindowController, NSWindowDelegate {
 
     func textSizeChanged() {
         navigation.textSizeChanged()
+        preview?.textSizeChanged()
         tabs.flatMap(\.all).forEach { $0.textSizeChanged() }
     }
 
@@ -99,6 +105,42 @@ final class ExplorerWindowController: NSWindowController, NSWindowDelegate {
     }
 
     func windowWillClose(_ notification: Notification) { windows.closed(self) }
+
+    // MARK: Preview pane
+
+    func previewToggled() {
+        showOrHidePreview()
+        updateChrome()
+    }
+
+    private func showOrHidePreview() {
+        guard store.showsPreview != (preview != nil) else { return }
+        if let shown = preview {
+            shown.show(.nothing)
+            shown.removeFromSuperview()
+            preview = nil
+            return
+        }
+        let made = PreviewPane()
+        preview = made
+        split.addArrangedSubview(made)
+        // The files take up the change when the window is resized.
+        split.setHoldingPriority(.defaultLow + 1, forSubviewAt: 2)
+        split.layoutSubtreeIfNeeded()
+        let width = store.previewWidth.map { CGFloat($0) } ?? Self.previewWidth
+        split.setPosition(split.bounds.width - width - split.dividerThickness, ofDividerAt: 1)
+    }
+
+    func splitViewDidResizeSubviews(_ notification: Notification) {
+        // Only a divider that moves has an index, a resized window does not.
+        guard let preview, notification.userInfo?["NSSplitViewDividerIndex"] as? Int == 1 else { return }
+        savingWidth?.cancel()
+        savingWidth = Task { [weak self, weak preview] in
+            try? await Task.sleep(for: .milliseconds(400))
+            guard !Task.isCancelled, let self, let preview, preview === self.preview else { return }
+            store.setPreviewWidth(preview.frame.width)
+        }
+    }
 
     // MARK: Tabs
 
@@ -176,6 +218,8 @@ final class ExplorerWindowController: NSWindowController, NSWindowDelegate {
         model.options = pane.options
         model.isSplit = activeTab.isSplit
         model.status = pane.status
+        model.showsPreview = store.showsPreview
+        preview?.show(PreviewSubject(pane.selectedItems, in: pane.location))
         model.commands = pane.availableCommands
         model.undoTitle = FileOperations.shared.undoTitle
         model.canExtract = pane.extractable != nil
@@ -196,6 +240,7 @@ final class ExplorerWindowController: NSWindowController, NSWindowDelegate {
             showChildren: { [weak self] in self?.showChildren(of: $0) },
             change: { [weak self] in self?.activePane.changeOptions($0) }, applyToAllFolders: { [weak self] in self?.applyViewToAllFolders() },
             toggleSplit: { [weak self] in self?.toggleSplit() },
+            togglePreview: { [store] in store.togglePreview() },
             setTextSize: { [weak self] in self?.store.setTextSize($0) },
             perform: { [weak self] in self?.activePane.perform($0) }, undo: { [weak self] in self?.activePane.undoLast() },
             extract: { [weak self] in self?.activePane.extractArchive() }, search: { [weak self] in self?.activePane.search(for: $0) },
@@ -208,7 +253,6 @@ final class ExplorerWindowController: NSWindowController, NSWindowDelegate {
         let status = NSHostingView(rootView: ExplorerStatusBar(model: model, actions: actions))
         status.sizingOptions = [.intrinsicContentSize]
         tabHolder.view = NSView()
-        let split = NSSplitView()
         split.isVertical = true
         split.dividerStyle = .thin
         split.addArrangedSubview(navigation.view)
@@ -231,6 +275,8 @@ final class ExplorerWindowController: NSWindowController, NSWindowDelegate {
         ])
         root.layoutSubtreeIfNeeded()
         split.setPosition(Self.navigationWidth, ofDividerAt: 0)
+        showOrHidePreview()
+        split.delegate = self
         return root
     }
 

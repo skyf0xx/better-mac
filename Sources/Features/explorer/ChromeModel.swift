@@ -25,6 +25,7 @@ final class ChromeModel {
     var crumbs: [Crumb] = []
     var options = FolderViewOptions()
     var isSplit = false
+    var showsPreview = false
     var commands: Set<FileCommand> = []
     var undoTitle: String?
     var canExtract = false
@@ -71,6 +72,7 @@ struct ChromeActions {
     /// Gives every folder the view of the one shown.
     var applyToAllFolders: () -> Void
     var toggleSplit: () -> Void
+    var togglePreview: () -> Void
     var setTextSize: (ExplorerTextSize) -> Void
     var perform: (FileCommand) -> Void
     var undo: () -> Void

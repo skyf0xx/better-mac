@@ -105,6 +105,61 @@ extension ExplorerStoreTests {
     }
 }
 
+extension ExplorerStoreTests {
+    @Test func thePreviewPaneStaysOnAndKeepsItsWidthAfterARestart() throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = try store()
+        #expect(!store.showsPreview)
+        var changes = 0
+        store.onPreviewToggle = { changes += 1 }
+        store.togglePreview()
+        store.setPreviewWidth(410)
+        #expect(try self.store().showsPreview)
+        #expect(try self.store().previewWidth == 410)
+        store.togglePreview()
+        #expect(try !self.store().showsPreview)
+        #expect(changes == 2)
+    }
+
+    @Test func aWindowShowsAndHidesThePreviewPane() throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = try store()
+        store.togglePreview()
+        store.setPreviewWidth(410)
+        let windows = ExplorerWindows(store: store)
+        let window = ExplorerWindowController(location: .at(URL(filePath: "/usr")), store: store, pictures: FilePictures(), windows: windows)
+        func pane(in view: NSView?) -> PreviewPane? {
+            guard let view else { return nil }
+            return view as? PreviewPane ?? view.subviews.lazy.compactMap(pane).first
+        }
+        window.window?.layoutIfNeeded()
+        let shown = try #require(pane(in: window.window?.contentView))
+        #expect(abs(shown.frame.width - 410) < 2)
+        store.togglePreview()
+        window.previewToggled()
+        #expect(pane(in: window.window?.contentView) == nil)
+        window.close()
+    }
+}
+
+@MainActor
+struct PreviewPaneTests {
+    @Test func showsOneFileAndExplainsOtherSelections() async throws {
+        let file = FileManager.default.temporaryDirectory.appending(path: "preview-\(UUID().uuidString).txt")
+        try Data("hello".utf8).write(to: file)
+        defer { try? FileManager.default.removeItem(at: file) }
+        let pane = PreviewPane()
+        #expect(pane.shownMessage == "Select a file to preview it.")
+        pane.show(.item(FolderItem(url: file, name: "a.txt", isFolder: false)))
+        for _ in 0..<100 where pane.shownFile == nil { try await Task.sleep(for: .milliseconds(20)) }
+        #expect(pane.shownFile?.path == file.path)
+        #expect(pane.shownMessage == nil)
+        pane.show(.several(3))
+        #expect(pane.shownFile == nil)
+        #expect(pane.shownMessage == "3 items selected.")
+    }
+}
+
 @MainActor
 struct TypedAddressTests {
     @Test func understandsPlacesFoldersAndFiles() {

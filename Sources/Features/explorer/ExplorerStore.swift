@@ -14,6 +14,7 @@ final class ExplorerStore {
     private var state: ExplorerState
     var onQuickAccessChange: () -> Void = {}
     var onTextSizeChange: () -> Void = {}
+    var onPreviewToggle: () -> Void = {}
     /// Every folder got the same view.
     var onViewsReplaced: () -> Void = {}
 
@@ -55,6 +56,17 @@ final class ExplorerStore {
         guard let index = sizes.firstIndex(of: ExplorerText.shared.size) else { return }
         setTextSize(sizes[min(max(index + step, 0), sizes.count - 1)])
     }
+
+    var showsPreview: Bool { state.showsPreview ?? false }
+
+    func togglePreview() {
+        change { $0.showsPreview = !showsPreview }
+        onPreviewToggle()
+    }
+
+    var previewWidth: Double? { state.previewWidth }
+
+    func setPreviewWidth(_ width: Double) { change { $0.previewWidth = width } }
 
     var quickAccess: [URL] { state.quickAccess(standard: standard) }
 

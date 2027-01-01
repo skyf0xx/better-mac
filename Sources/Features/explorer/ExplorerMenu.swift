@@ -103,6 +103,9 @@ enum ExplorerMenu {
             unshifted,
             ActionMenuItem("Smaller Text", key: "-") { store.stepTextSize(by: -1) },
             ActionMenuItem("Default Text Size", key: "0") { store.setTextSize(.medium) },
+            .separator(),
+            // A capital letter means Shift.
+            ActionMenuItem("Show or Hide Preview Pane", key: "P") { store.togglePreview() },
         ]
         let go = NSMenu(title: "Go")
         go.items = [

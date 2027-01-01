@@ -263,6 +263,7 @@ private struct CommandBar: View {
                 }
                 Divider()
                 Toggle("Split view", isOn: Binding(get: { model.isSplit }, set: { _ in actions.toggleSplit() }))
+                Toggle("Preview pane", isOn: Binding(get: { model.showsPreview }, set: { _ in actions.togglePreview() }))
                 Toggle("Hidden items", isOn: Binding(
                     get: { model.options.showsHidden }, set: { shows in actions.change { $0.showsHidden = shows } }
                 ))
@@ -276,6 +277,7 @@ private struct CommandBar: View {
                 .buttonStyle(.plain)
             }
             Spacer()
+            ChromeButton(symbol: "sidebar.right", title: "Preview pane", isOn: model.showsPreview, action: actions.togglePreview)
         }
         .padding(.horizontal, 10)
         .frame(height: 44)
