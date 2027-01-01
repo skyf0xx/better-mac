@@ -1,6 +1,28 @@
 import AppKit
 import DeskCore
 
+/// Failed searches for windows on other Spaces. A busy app can fail one, so each is tried again, but only a few times:
+/// some windows are never found, and every search holds up the main thread.
+struct WindowSearches {
+    static let wait = Duration.seconds(10)
+    static let limit = 5
+
+    private var failures: [WindowID: (count: Int, last: ContinuousClock.Instant)] = [:]
+
+    func due(_ wanted: Set<WindowID>, at now: ContinuousClock.Instant) -> Set<WindowID> {
+        wanted.filter { id in
+            guard let failure = failures[id] else { return true }
+            return failure.count < Self.limit && failure.last.duration(to: now) >= Self.wait
+        }
+    }
+
+    /// Forgets the windows that no longer need a search.
+    mutating func record(_ searched: Set<WindowID>, missing: Set<WindowID>, at now: ContinuousClock.Instant) {
+        failures = failures.filter { missing.contains($0.key) }
+        for id in searched.intersection(missing) { failures[id] = ((failures[id]?.count ?? 0) + 1, now) }
+    }
+}
+
 public struct CatalogSubscription: Sendable {
     let id: Int
 }
@@ -20,8 +42,7 @@ public final class WindowCatalog {
         var entries: [Entry] = []
         /// Closed windows the app keeps in memory, which the window server still lists.
         var closed: Set<WindowID> = []
-        /// Windows on other Spaces that could not be reached, so they are not searched for on every change.
-        var unreachable: Set<WindowID> = []
+        var searches = WindowSearches()
     }
 
     /// Groups bursts of notifications into one refresh.
@@ -192,10 +213,11 @@ public final class WindowCatalog {
         let distantIDs = server.elsewhere.subtracting(hereIDs).subtracting(app.closed)
         // A closed window's element stops answering.
         var distant = app.entries.map(\.window).filter { distantIDs.contains($0.id) && $0.element.role != nil }
-        let missing = distantIDs.subtracting(distant.map(\.id)).subtracting(app.unreachable)
+        let now = ContinuousClock.now
+        let missing = app.searches.due(distantIDs.subtracting(distant.map(\.id)), at: now)
         let found = DistantWindows.find(missing, of: pid).filter(Self.isUserWindow)
         distant += found
-        app.unreachable = distantIDs.subtracting(distant.map(\.id))
+        app.searches.record(missing, missing: distantIDs.subtracting(distant.map(\.id)), at: now)
 
         app.entries = (here + distant).map { window in
             Entry(

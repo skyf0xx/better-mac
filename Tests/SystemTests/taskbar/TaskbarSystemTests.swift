@@ -4,6 +4,32 @@ import DeskCore
 import Testing
 @testable import DeskSystem
 
+struct WindowSearchesTests {
+    private let window = WindowID(1)
+    private let start = ContinuousClock.now
+
+    @Test func triesAFailedSearchAgainAfterAWait() {
+        var searches = WindowSearches()
+        #expect(searches.due([window], at: start) == [window])
+        searches.record([window], missing: [window], at: start)
+        #expect(searches.due([window], at: start).isEmpty)
+        #expect(searches.due([window], at: start + WindowSearches.wait) == [window])
+    }
+
+    @Test func givesUpAfterTheLimit() {
+        var searches = WindowSearches()
+        for _ in 0..<WindowSearches.limit { searches.record([window], missing: [window], at: start) }
+        #expect(searches.due([window], at: start + WindowSearches.wait).isEmpty)
+    }
+
+    @Test func forgetsAWindowThatNeedsNoSearch() {
+        var searches = WindowSearches()
+        searches.record([window], missing: [window], at: start)
+        searches.record([], missing: [], at: start)
+        #expect(searches.due([window], at: start) == [window])
+    }
+}
+
 @MainActor
 @Suite(.serialized, .enabled(if: AXIsProcessTrusted()))
 struct LiveCatalogTests {
