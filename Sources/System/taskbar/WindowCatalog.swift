@@ -23,6 +23,21 @@ struct WindowSearches {
     }
 }
 
+/// Windows that an app keeps in memory but no longer lists: closed ones and background tabs. The window server still has them.
+struct UnlistedWindows {
+    private(set) var ids: Set<WindowID> = []
+
+    /// An app that has just woken, or whose Space has just changed, can leave out windows that are open. Its list counts
+    /// only when it has a window of the current Space.
+    static func isReliable(listed: Set<WindowID>, current: Set<WindowID>) -> Bool { !listed.isDisjoint(with: current) }
+
+    mutating func update(listed: Set<WindowID>, current: Set<WindowID>, elsewhere: Set<WindowID>) {
+        if Self.isReliable(listed: listed, current: current) { ids.formUnion(current) }
+        ids.subtract(listed)
+        ids.formIntersection(current.union(elsewhere))
+    }
+}
+
 public struct CatalogSubscription: Sendable {
     let id: Int
 }
@@ -40,8 +55,7 @@ public final class WindowCatalog {
         let bundleID: String
         var observer: AppObserver?
         var entries: [Entry] = []
-        /// Closed windows the app keeps in memory, which the window server still lists.
-        var closed: Set<WindowID> = []
+        var unlisted = UnlistedWindows()
         var searches = WindowSearches()
     }
 
@@ -49,13 +63,18 @@ public final class WindowCatalog {
     private static let debounce = Duration.milliseconds(80)
     /// Launching apps cannot be watched until they are ready.
     private static let watchRetries = [Duration.milliseconds(200), .milliseconds(400), .seconds(1), .seconds(2), .seconds(5)]
+    /// Apps answer slowly, or wrongly, for a while after the Mac wakes.
+    private static let wakeChecks = [Duration.zero, .seconds(2), .seconds(10), .seconds(30)]
+    private static let unlocked = Notification.Name("com.apple.screenIsUnlocked")
     /// Smaller windows on other Spaces are helpers that apps never show.
     private static let smallestWindow = CGSize(width: 120, height: 80)
 
     private var apps: [pid_t: TrackedApp] = [:]
     private var pending: Set<pid_t> = []
     private var refreshTask: Task<Void, Never>?
+    private var wakeTask: Task<Void, Never>?
     private var tokens: [any NSObjectProtocol] = []
+    private var unlockToken: (any NSObjectProtocol)?
 
     /// The one catalog every feature shares, so each app is watched once.
     public static let shared = WindowCatalog()
@@ -127,6 +146,10 @@ public final class WindowCatalog {
         }
         observe(NSWorkspace.didActivateApplicationNotification) { [weak self] in $0.map { self?.track($0) } }
         observe(NSWorkspace.activeSpaceDidChangeNotification) { [weak self] _ in self?.scheduleAll() }
+        observe(NSWorkspace.didWakeNotification) { [weak self] _ in self?.recheckAfterWaking() }
+        unlockToken = DistributedNotificationCenter.default().addObserver(forName: Self.unlocked, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.recheckAfterWaking() }
+        }
         for app in NSWorkspace.shared.runningApplications { app.pid.map(track) }
         refreshTask?.cancel()
         refreshPending()
@@ -135,6 +158,10 @@ public final class WindowCatalog {
     func stop() {
         refreshTask?.cancel()
         refreshTask = nil
+        wakeTask?.cancel()
+        wakeTask = nil
+        unlockToken.map(DistributedNotificationCenter.default().removeObserver)
+        unlockToken = nil
         tokens.forEach(NSWorkspace.shared.notificationCenter.removeObserver)
         tokens.removeAll()
         apps.removeAll()
@@ -180,6 +207,19 @@ public final class WindowCatalog {
         apps.keys.forEach(schedule)
     }
 
+    /// Searches that failed before or during the sleep start over.
+    private func recheckAfterWaking() {
+        wakeTask?.cancel()
+        wakeTask = Task { [weak self] in
+            for pid in self?.apps.keys.map({ $0 }) ?? [] { self?.apps[pid]?.searches = WindowSearches() }
+            for delay in Self.wakeChecks {
+                try? await Task.sleep(for: delay)
+                guard !Task.isCancelled, let self else { return }
+                scheduleAll()
+            }
+        }
+    }
+
     private func schedule(_ pid: pid_t) {
         pending.insert(pid)
         guard refreshTask == nil else { return }
@@ -206,23 +246,26 @@ public final class WindowCatalog {
         let here = listed.compactMap { AppWindow(AccessibilityElement($0)) }.filter(Self.isUserWindow)
         let server = Self.serverWindows(of: pid)
         let hereIDs = Set(here.map(\.id))
-        app.closed.formUnion(server.current.subtracting(hereIDs))
-        app.closed.subtract(hereIDs)
-        app.closed.formIntersection(server.current.union(server.elsewhere))
+        let listedIDs = Set(listed.compactMap { WindowServer.id(of: AccessibilityElement($0)) })
+        app.unlisted.update(listed: listedIDs, current: server.current, elsewhere: server.elsewhere)
 
-        let distantIDs = server.elsewhere.subtracting(hereIDs).subtracting(app.closed)
-        // A closed window's element stops answering.
-        var distant = app.entries.map(\.window).filter { distantIDs.contains($0.id) && $0.element.role != nil }
+        let known = app.entries.map(\.window).filter { !hereIDs.contains($0.id) && !$0.element.isGone }
+        let isReliable = UnlistedWindows.isReliable(listed: listedIDs, current: server.current)
+        // Listed windows are missing from `here` when the app was too slow to describe them.
+        let unconfirmed = known.filter { server.current.contains($0.id) && (!isReliable || listedIDs.contains($0.id)) }
+        let distantIDs = server.elsewhere.subtracting(hereIDs).subtracting(app.unlisted.ids)
+        var distant = known.filter { distantIDs.contains($0.id) }
         let now = ContinuousClock.now
         let missing = app.searches.due(distantIDs.subtracting(distant.map(\.id)), at: now)
         let found = DistantWindows.find(missing, of: pid).filter(Self.isUserWindow)
         distant += found
         app.searches.record(missing, missing: distantIDs.subtracting(distant.map(\.id)), at: now)
 
-        app.entries = (here + distant).map { window in
+        let old = Dictionary(app.entries.map { ($0.window.id, $0) }, uniquingKeysWith: { first, _ in first })
+        app.entries = (here + unconfirmed + distant).map { window in
             Entry(
-                window: window, title: window.element.value(kAXTitleAttribute) ?? "",
-                isMinimised: window.element.value(kAXMinimizedAttribute) ?? false
+                window: window, title: window.element.value(kAXTitleAttribute) ?? old[window.id]?.title ?? "",
+                isMinimised: window.element.value(kAXMinimizedAttribute) ?? old[window.id]?.isMinimised ?? false
             )
         }
         apps[pid] = app
@@ -254,5 +297,13 @@ public final class WindowCatalog {
             }
         }
         return (current, elsewhere)
+    }
+}
+
+private extension AccessibilityElement {
+    /// True once the window is closed. An app that is too slow to answer gives another error.
+    var isGone: Bool {
+        var role: CFTypeRef?
+        return AXUIElementCopyAttributeValue(raw, kAXRoleAttribute as CFString, &role) == .invalidUIElement
     }
 }

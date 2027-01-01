@@ -4,6 +4,35 @@ import DeskCore
 import Testing
 @testable import DeskSystem
 
+struct UnlistedWindowsTests {
+    private let a = WindowID(1), b = WindowID(2)
+
+    /// What an app answers just after the Mac wakes.
+    @Test func anEmptyListHidesNothing() {
+        var unlisted = UnlistedWindows()
+        unlisted.update(listed: [], current: [a], elsewhere: [b])
+        #expect(unlisted.ids.isEmpty)
+    }
+
+    @Test func aListFromTheSpaceJustLeftHidesNothing() {
+        var unlisted = UnlistedWindows()
+        unlisted.update(listed: [a], current: [b], elsewhere: [a])
+        #expect(unlisted.ids.isEmpty)
+    }
+
+    @Test func aBackgroundTabStaysHiddenOnAnotherSpaceUntilItIsListed() {
+        var unlisted = UnlistedWindows()
+        unlisted.update(listed: [a], current: [a, b], elsewhere: [])
+        #expect(unlisted.ids == [b])
+        unlisted.update(listed: [], current: [], elsewhere: [a, b])
+        #expect(unlisted.ids == [b])
+        unlisted.update(listed: [b], current: [a, b], elsewhere: [])
+        #expect(unlisted.ids == [a])
+        unlisted.update(listed: [b], current: [b], elsewhere: [])
+        #expect(unlisted.ids.isEmpty)
+    }
+}
+
 struct WindowSearchesTests {
     private let window = WindowID(1)
     private let start = ContinuousClock.now
