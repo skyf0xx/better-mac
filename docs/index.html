@@ -58,7 +58,7 @@ footer svg { display: block; width: 28px; height: 28px; fill: currentColor; stro
 .features article { padding-top: clamp(56px, 8vw, 96px); }
 h3 { margin: 0 auto 28px; max-width: 24ch; font-size: clamp(1.6rem, 3.6vw, 2.5rem); font-weight: 600; letter-spacing: -.025em; line-height: 1.25; text-wrap: balance; }
 .chip { display: inline-block; width: .7em; height: .7em; margin-right: .4em; border-radius: 50%; background: var(--c); }
-.keys { margin-right: .5em; white-space: nowrap; }
+.keys { white-space: nowrap; }
 kbd { display: inline-block; min-width: 1.7em; padding: 0 .35em; border-radius: .3em; background: var(--key); font: inherit; font-size: .85em; line-height: 1.6; text-align: center; }
 
 /* Each picture is drawn at its finished state. The animation starts from the state before. */
@@ -103,13 +103,31 @@ kbd { display: inline-block; min-width: 1.7em; padding: 0 .35em; border-radius: 
 .playing .c-snap { animation-name: csnap; }
 @keyframes csnap { 0% { left: 62%; top: 60%; opacity: 1; } 18% { left: 50%; top: 18%; opacity: 1; } 46%, 56% { left: 2%; top: 28%; opacity: 1; } 68%, 100% { left: 6%; top: 34%; opacity: 0; } }
 
-.s-tab .back { opacity: .35; }
+.sh { flex: 1; display: grid; place-items: center; background: var(--p); }
+.sh i { width: 20%; aspect-ratio: 1; background: var(--q); }
+.gold { --p: #ffedcc; --q: #ffb43a; } .teal { --p: #d3f3ea; --q: #35c2a0; } .pink { --p: #ffdbe1; --q: #f2657a; }
+.sq { border-radius: 14%; } .ro { border-radius: 50%; } .tr { clip-path: polygon(50% 7%, 100% 93%, 0 93%); }
+.s-tab { --t: 6s; }
+.chosen, .now { opacity: 0; }
+.s-tab .sw .mini { position: relative; inset: auto; }
 .sw { position: absolute; left: 10%; right: 10%; top: 27%; height: 40%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.4cqw; padding: 2.4cqw; border-radius: 2.4cqw; background: rgb(255 255 255 / .65); box-shadow: 0 1.6cqw 4cqw rgb(5 20 60 / .35); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); }
 .sw .mini, .pv .mini { position: static; width: auto; height: auto; box-shadow: none; }
 .mini .wb { padding: 1cqw 2cqw; }
-.pick { position: absolute; top: 1.2cqw; bottom: 1.2cqw; left: 1.2cqw; width: calc((100% - 9.6cqw) / 3 + 2.4cqw); border: .6cqw solid #fff; border-radius: 2cqw; translate: calc(100% + 0cqw) 0; }
-.playing .pick { animation-name: pick; --t: 4s; animation-timing-function: steps(1); }
-@keyframes pick { 0% { translate: 0 0; } 33% { translate: 100% 0; } 66% { translate: 200% 0; } }
+.pick { position: absolute; top: 1.2cqw; bottom: 1.2cqw; left: 1.2cqw; width: calc((100% - 9.6cqw) / 3 + 2.4cqw); border: .6cqw solid #1a62d6; border-radius: 2cqw; background: rgb(26 98 214 / .16); translate: 100% 0; }
+.playing .sw { animation-name: switcher; }
+@keyframes switcher { 0%, 14%, 57%, 100% { opacity: 0; } 16%, 55% { opacity: 1; } }
+.playing .pick { animation-name: pick; }
+@keyframes pick { 0%, 34% { translate: 100% 0; } 38%, 100% { translate: 200% 0; } }
+.playing .chosen { animation-name: chosen; }
+@keyframes chosen { 0%, 55%, 100% { opacity: 0; scale: .97; } 60%, 95% { opacity: 1; scale: 1; } }
+.playing .now { animation-name: now; }
+@keyframes now { 0%, 55%, 100% { opacity: 0; } 60%, 95% { opacity: 1; } }
+.playing .was { animation-name: was; }
+@keyframes was { 0%, 55%, 100% { opacity: 1; } 60%, 95% { opacity: 0; } }
+.features article:has(.playing) .kc { animation: command 6s infinite; }
+@keyframes command { 0%, 9%, 57%, 100% { background: var(--key); color: inherit; } 11%, 55% { background: #1a62d6; color: #fff; } }
+.features article:has(.playing) .kt { animation: tab 6s infinite; }
+@keyframes tab { 0%, 12%, 21%, 32%, 41%, 100% { background: var(--key); color: inherit; } 14%, 19%, 34%, 39% { background: #1a62d6; color: #fff; } }
 
 .mb { position: absolute; inset: 0 0 auto; height: 5%; background: rgb(255 255 255 / .25); }
 .tap { position: absolute; left: 46%; top: 3.500%; width: 6cqw; height: 6cqw; border: .5cqw solid #2a8cf5; border-radius: 50%; opacity: 0; z-index: 2; }
@@ -198,8 +216,8 @@ html { scroll-behavior: smooth; }
     <h2>Windows</h2>
     <article><h3>Maximise windows with the <span class="chip" style="--c:#35b84b" aria-hidden="true"></span>green button</h3><div class="stage s-green" role="img" aria-label="A window grows to fill the screen, leaving the taskbar showing"><div class="w grow" style=""><div class="wh"><b class="r"></b><b class="g"></b></div><div class="wb"><i class="ln" style="width:62%"></i><i class="ln" style="width:84%"></i><i class="ln" style="width:48%"></i></div></div><svg class="cur c-green" viewBox="0 0 16 22"><path d="M1 1v17l4.200-4 3 7 3-1.300-3-6.800H14z"/></svg><div class="tb"><b class="ic a"></b><b class="ic b"></b><b class="ic c"></b></div></div></article>
     <article><h3>Quit apps with the <span class="chip" style="--c:#f0483e" aria-hidden="true"></span>red button</h3><div class="stage s-red" role="img" aria-label="A window closes and its app leaves the taskbar"><div class="w shut" style=""><div class="wh"><b class="r"></b><b class="g"></b></div><div class="wb"><i class="ln" style="width:62%"></i><i class="ln" style="width:84%"></i><i class="ln" style="width:48%"></i></div></div><svg class="cur c-red" viewBox="0 0 16 22"><path d="M1 1v17l4.200-4 3 7 3-1.300-3-6.800H14z"/></svg><div class="tb"><b class="ic a"></b><b class="ic b"></b><b class="ic c"></b><b class="ic d"><u></u></b></div></div></article>
-    <article><h3>Snap windows by dragging to an edge or corner</h3><div class="stage s-snap" role="img" aria-label="A window is dragged to the left edge and takes half the screen"><div class="gh"></div><div class="w snap" style=""><div class="wh"><b class="r"></b><b class="g"></b></div><div class="wb"><i class="ln" style="width:62%"></i><i class="ln" style="width:84%"></i><i class="ln" style="width:48%"></i></div></div><svg class="cur c-snap" viewBox="0 0 16 22"><path d="M1 1v17l4.200-4 3 7 3-1.300-3-6.800H14z"/></svg><div class="tb"><b class="ic a"></b><b class="ic b"></b><b class="ic c"></b></div></div></article>
-    <article><h3>Switch windows with <span class="keys"><kbd>⌘</kbd> <kbd>Tab</kbd></span></h3><div class="stage s-tab" role="img" aria-label="A switcher showing every window, with the selection moving between them"><div class="w back" style="left:8%;top:10%;width:56%;height:58%"><div class="wh"><b class="r"></b><b class="g"></b></div><div class="wb"><i class="ln" style="width:62%"></i><i class="ln" style="width:84%"></i><i class="ln" style="width:48%"></i></div></div><div class="w back" style="left:34%;top:22%;width:56%;height:58%"><div class="wh"><b class="r"></b><b class="g"></b></div><div class="wb"><i class="ln" style="width:62%"></i><i class="ln" style="width:84%"></i><i class="ln" style="width:48%"></i></div></div><div class="sw"><span class="pick"></span><div class="w mini" style=""><div class="wh"><b class="r"></b><b class="g"></b></div><div class="wb"><i class="ln" style="width:62%"></i><i class="ln" style="width:84%"></i><i class="ln" style="width:48%"></i></div></div><div class="w mini" style=""><div class="wh"><b class="r"></b><b class="g"></b></div><div class="wb"><i class="ln" style="width:62%"></i><i class="ln" style="width:84%"></i><i class="ln" style="width:48%"></i></div></div><div class="w mini" style=""><div class="wh"><b class="r"></b><b class="g"></b></div><div class="wb"><i class="ln" style="width:62%"></i><i class="ln" style="width:84%"></i><i class="ln" style="width:48%"></i></div></div></div><div class="tb"><b class="ic a"></b><b class="ic b"></b><b class="ic c"></b></div></div></article>
+    <article><h3>Better window snapping</h3><div class="stage s-snap" role="img" aria-label="A window is dragged to the left edge and takes half the screen"><div class="gh"></div><div class="w snap" style=""><div class="wh"><b class="r"></b><b class="g"></b></div><div class="wb"><i class="ln" style="width:62%"></i><i class="ln" style="width:84%"></i><i class="ln" style="width:48%"></i></div></div><svg class="cur c-snap" viewBox="0 0 16 22"><path d="M1 1v17l4.200-4 3 7 3-1.300-3-6.800H14z"/></svg><div class="tb"><b class="ic a"></b><b class="ic b"></b><b class="ic c"></b></div></div></article>
+    <article><h3>Better <span class="keys"><kbd class="kc">⌘</kbd> <kbd class="kt">Tab</kbd></span> switching</h3><div class="stage s-tab" role="img" aria-label="A switcher showing every window. The selection moves to another window, which then comes to the front"><div class="w " style="left:47%;top:24%;width:46%;height:54%"><div class="wh"><b class="r"></b><b class="g"></b></div><div class="sh pink"><i class="ro"></i></div></div><div class="w " style="left:27%;top:6%;width:46%;height:54%"><div class="wh"><b class="r"></b><b class="g"></b></div><div class="sh teal"><i class="tr"></i></div></div><div class="w " style="left:7%;top:16%;width:46%;height:54%"><div class="wh"><b class="r"></b><b class="g"></b></div><div class="sh gold"><i class="sq"></i></div></div><div class="w chosen" style="left:47%;top:24%;width:46%;height:54%"><div class="wh"><b class="r"></b><b class="g"></b></div><div class="sh pink"><i class="ro"></i></div></div><div class="sw"><span class="pick"></span><div class="w mini" style=""><div class="wh"><b class="r"></b><b class="g"></b></div><div class="sh gold"><i class="sq"></i></div></div><div class="w mini" style=""><div class="wh"><b class="r"></b><b class="g"></b></div><div class="sh teal"><i class="tr"></i></div></div><div class="w mini" style=""><div class="wh"><b class="r"></b><b class="g"></b></div><div class="sh pink"><i class="ro"></i></div></div></div><div class="tb"><b class="ic a"><u class="was"></u></b><b class="ic c"></b><b class="ic e"><u class="now"></u></b></div></div></article>
   </section>
   <section>
     <h2>Shortcuts</h2>

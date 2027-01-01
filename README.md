@@ -26,8 +26,8 @@ An enhanced Dock, Explorer and window controller for your Mac.
 **Windows**
 - Maximise windows with the green button
 - Quit apps with the red button
-- Snap windows by dragging to an edge or corner
-- Switch windows with <kbd>⌘</kbd> <kbd>Tab</kbd>
+- Better window snapping
+- Better <kbd>⌘</kbd> <kbd>Tab</kbd> switching
 
 **Shortcuts**
 - Maximise windows by double tapping the title bar or menu bar
