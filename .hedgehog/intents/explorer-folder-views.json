@@ -1,0 +1,9 @@
+{
+  "id": "explorer-folder-views",
+  "goal": "Each folder remembers its own layout and sorting once they are set",
+  "outcome": "A folder set to Large icons or another sorting reopens that way after navigation, in new tabs and after a restart, while other folders keep theirs; hidden items stay one setting for all folders",
+  "priority": 100,
+  "requirements": [],
+  "depends_on": [],
+  "extends": "explorer"
+}
