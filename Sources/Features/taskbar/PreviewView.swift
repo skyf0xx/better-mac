@@ -104,10 +104,7 @@ private struct PreviewCard: View {
         }
         .padding(8)
         .frame(width: 204, alignment: .leading)
-        .background(ButtonHighlight(level: isHovered ? .strong : .none))
-        .overlay {
-            RoundedRectangle(cornerRadius: 11, style: .continuous).strokeBorder(.tint.opacity(card.isActive ? 0.8 : 0), lineWidth: 1.5)
-        }
+        .background(ButtonHighlight(level: isHovered ? .strong : card.isActive ? .active : .none))
         .onHoverAlways(followsLayout: true) {
             isHovered = $0
             peek($0)
