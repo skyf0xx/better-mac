@@ -23,7 +23,7 @@ final class Playground {
         App(name: "Edge of screen", symbol: "arrow.left.to.line", color: .systemTeal, place: 0.03, windows: 2),
         App(name: "One", symbol: "1.circle.fill", color: .systemBlue, place: 0.38, windows: 1),
         App(name: "Three", symbol: "3.circle.fill", color: .systemGreen, place: 0.42, windows: 3),
-        App(name: "Two", symbol: "2.circle.fill", color: .systemOrange, place: 0.46, windows: 2),
+        App(name: "Slow pictures", symbol: "2.circle.fill", color: .systemOrange, place: 0.46, windows: 2),
         App(name: "Eight", symbol: "8.circle.fill", color: .systemPurple, place: 0.5, windows: 8),
         App(name: "No pictures", symbol: "textformat", color: .systemGray, place: 0.54, windows: 2, hasPictures: false),
         App(name: "Other edge", symbol: "arrow.right.to.line", color: .systemPink, place: 0.97, windows: 1),
@@ -34,6 +34,7 @@ final class Playground {
     private static let bottom: CGFloat = 110
     /// Real windows take about this long.
     private static let pictureDelay = Duration.milliseconds(120)
+    private static let slowPictureDelay = Duration.milliseconds(1200)
     private static let closingDelay = Duration.milliseconds(150)
     static let slow = 5.0
 
@@ -46,11 +47,11 @@ final class Playground {
     func open() {
         let previews = PreviewPanel(
             picture: { window in
-                try? await Task.sleep(for: Self.pictureDelay)
+                try? await Task.sleep(for: window.item.bundleID == "Slow pictures" ? Self.slowPictureDelay : Self.pictureDelay)
                 return Self.picture(of: window)
             },
-            fullSize: { _ in nil },
-            choose: { [weak self] _ in self?.previews?.hide() },
+            fullSize: { [weak self] in self?.fullSize(of: $0) },
+            choose: { [weak self] in self?.choose($0) },
             close: { [weak self] in self?.close($0) }
         )
         previews.barHeight = Self.bottom + Self.barHeight
@@ -75,9 +76,9 @@ final class Playground {
             let windows = (1...app.windows).map { index in
                 number += 1
                 let title = index == 2 ? "A window with a title that is too long for its card" : "\(app.name), window \(index)"
-                return TaskbarWindow(id: WindowID(number), item: app.id, title: title, isMinimised: false)
+                return TaskbarWindow(id: WindowID(number), item: app.id, title: title, isMinimised: index == 2)
             }
-            return TaskbarItem(id: app.id, isPinned: true, windows: windows, activeWindow: nil)
+            return TaskbarItem(id: app.id, isPinned: true, windows: windows, activeWindow: app.name == "Three" ? windows[0].id : nil)
         }
         previews?.update(items: items)
     }
@@ -98,14 +99,18 @@ final class Playground {
         Task {
             func pause(_ seconds: Double) async { try? await Task.sleep(for: .seconds(seconds)) }
             await pause(1)
-            for name in ["One", "Three", "Eight", "No pictures", "Two"] {
+            for name in ["One", "Three", "Eight", "No pictures", "Slow pictures"] {
                 print(name)
                 Self.apps.first { $0.name == name }.map(clicked)
                 await pause(2)
             }
-            for _ in 0..<2 {
+            Self.apps.first { $0.name == "Three" }.map(clicked)
+            await pause(2)
+            // As if the pointer were on the last card's close button.
+            previews?.isPointerInside = true
+            for _ in 0..<3 {
                 print("close")
-                items.first { $0.id.bundleID == "Two" }?.windows.first.map { close($0.id) }
+                items.first { $0.id.bundleID == "Three" }?.windows.last.map { close($0.id) }
                 await pause(2)
             }
             NSApp.terminate(nil)
@@ -118,10 +123,27 @@ final class Playground {
         Task {
             try? await Task.sleep(for: Self.closingDelay)
             items = items.map { item in
-                TaskbarItem(id: item.id, isPinned: true, windows: item.windows.filter { $0.id != id }, activeWindow: nil)
+                TaskbarItem(id: item.id, isPinned: true, windows: item.windows.filter { $0.id != id }, activeWindow: item.activeWindow)
             }
             previews?.update(items: items)
         }
+    }
+
+    /// The chosen window becomes the active one, and is no longer minimised.
+    private func choose(_ id: WindowID) {
+        previews?.hide()
+        items = items.map { item in
+            let windows = item.windows.map {
+                TaskbarWindow(id: $0.id, item: $0.item, title: $0.title, isMinimised: $0.isMinimised && $0.id != id)
+            }
+            return TaskbarItem(id: item.id, isPinned: true, windows: windows, activeWindow: windows.contains { $0.id == id } ? id : nil)
+        }
+    }
+
+    private func fullSize(of id: WindowID) -> PeekPanel.Shot? {
+        guard let window = items.flatMap(\.windows).first(where: { $0.id == id }), let picture = Self.picture(of: window) else { return nil }
+        let offset = CGFloat(id.number % 4) * 60
+        return (picture, CGRect(x: 160 + offset, y: 80 + offset / 2, width: 900, height: 565))
     }
 
     private static func picture(of window: TaskbarWindow) -> CGImage? {
