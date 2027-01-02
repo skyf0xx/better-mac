@@ -96,12 +96,10 @@ private struct PreviewCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 6) {
-                Text(title).font(.system(size: 12, weight: .medium)).lineLimit(1).truncationMode(.tail)
-                if case .missing = card.picture, card.window.isMinimised { minimisedMark }
-            }
-            .padding(.trailing, 28)
-            .frame(height: 24)
+            Text(title)
+                .font(.system(size: 12, weight: .medium)).lineLimit(1).truncationMode(.tail)
+                .padding(.trailing, 28)
+                .frame(height: 24)
             if case .missing = card.picture {} else { picture }
         }
         .padding(8)
@@ -138,19 +136,10 @@ private struct PreviewCard: View {
             }
         }
         .frame(width: Self.pictureSize.width, height: Self.pictureSize.height)
-        .overlay(alignment: .bottomLeading) {
-            if card.window.isMinimised { minimisedMark.padding(6) }
-        }
     }
 
     private var hasPicture: Bool {
         if case .ready = card.picture { true } else { false }
-    }
-
-    private var minimisedMark: some View {
-        Text("Minimised").font(.system(size: 10, weight: .medium)).foregroundStyle(.white).fixedSize()
-            .padding(.horizontal, 7).padding(.vertical, 2)
-            .background(Capsule().fill(.black.opacity(0.55)))
     }
 
     private var closeButton: some View {
