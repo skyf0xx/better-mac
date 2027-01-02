@@ -2,7 +2,7 @@ import AppKit
 
 /// The lines that set widths are a point or so wide. These take a press from a little to each side.
 enum Dividers {
-    static let reach: CGFloat = 6
+    static let reach: CGFloat = 8
 
     static func grabArea(of line: NSRect) -> NSRect { line.insetBy(dx: -reach, dy: 0) }
 }
@@ -45,7 +45,7 @@ final class ColumnHeaderView: NSTableHeaderView {
         window.invalidateCursorRects(for: self)
     }
 
-    private func column(resizedAt point: NSPoint) -> NSTableColumn? {
+    func column(resizedAt point: NSPoint) -> NSTableColumn? {
         guard let columns = tableView?.tableColumns else { return nil }
         return columns.indices.first { Dividers.grabArea(of: edge(of: $0)).contains(point) }.map { columns[$0] }
     }
@@ -54,5 +54,27 @@ final class ColumnHeaderView: NSTableHeaderView {
     private func edge(of index: Int) -> NSRect {
         let header = headerRect(ofColumn: index)
         return NSRect(x: header.maxX, y: header.minY, width: 0, height: header.height)
+    }
+}
+
+/// Shows the resize pointer over the whole grab area. The lists beside a line set the arrow again as the pointer moves,
+/// so this has the last word.
+final class ExplorerWindow: NSWindow {
+    private var isResizePointer = false
+
+    override func sendEvent(_ event: NSEvent) {
+        super.sendEvent(event)
+        guard event.type == .mouseMoved || event.type == .cursorUpdate else { return }
+        let isOnLine = isOnResizeLine(event.locationInWindow)
+        if isOnLine { NSCursor.columnResize.set() } else if isResizePointer { NSCursor.arrow.set() }
+        isResizePointer = isOnLine
+    }
+
+    private func isOnResizeLine(_ point: NSPoint) -> Bool {
+        guard let frame = contentView?.superview, let view = frame.hitTest(frame.convert(point, from: nil)) else { return false }
+        // A split view is hit only around its dividers, its panes cover the rest.
+        if view is NSSplitView { return true }
+        guard let header = view as? ColumnHeaderView else { return false }
+        return header.column(resizedAt: header.convert(point, from: nil)) != nil
     }
 }

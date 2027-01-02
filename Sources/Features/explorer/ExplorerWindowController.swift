@@ -33,11 +33,12 @@ final class ExplorerWindowController: NSWindowController, NSWindowDelegate, NSSp
         let box = PaneEventsBox()
         let pane = PaneController(location: location, store: store, pictures: pictures, events: box.events)
         activeTab = ExplorerTab(pane: pane)
-        let window = NSWindow(
+        let window = ExplorerWindow(
             contentRect: NSRect(origin: .zero, size: Self.size),
             styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView], backing: .buffered, defer: true
         )
         window.titlebarAppearsTransparent = true
+        window.acceptsMouseMovedEvents = true
         window.titleVisibility = .hidden
         window.tabbingMode = .disallowed
         window.minSize = NSSize(width: 640, height: 360)
