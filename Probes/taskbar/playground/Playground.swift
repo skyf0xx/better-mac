@@ -35,7 +35,7 @@ final class Playground {
     /// Real windows take about this long.
     private static let pictureDelay = Duration.milliseconds(120)
     private static let closingDelay = Duration.milliseconds(150)
-    static let slow = 6.0
+    static let slow = 5.0
 
     private(set) var items: [TaskbarItem] = []
     var isSlow = false { didSet { PreviewMotion.slowdown = isSlow ? Self.slow : 1 } }
