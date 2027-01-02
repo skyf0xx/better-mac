@@ -5,8 +5,8 @@ import SwiftUI
 /// How the previews move. Every part of one change uses the same time and curve, so the cards stay in step with the panel.
 @MainActor
 enum PreviewMotion {
-    static let change = 0.2
-    static let dismissal = 0.13
+    static let change = 0.35
+    static let dismissal = 0.25
     /// Above 1, everything plays slower. Only the playground changes it.
     static var slowdown = 1.0
 
@@ -17,14 +17,14 @@ enum PreviewMotion {
     /// For the cards.
     static var animation: Animation? {
         let time = duration(change)
-        return time > 0 ? .timingCurve(0.2, 0, 0, 1, duration: time) : nil
+        return time > 0 ? .timingCurve(0.3, 0, 0.2, 1, duration: time) : nil
     }
 
     /// For the panel.
     static func run(_ seconds: Double, _ changes: () -> Void, then finish: @escaping @MainActor () -> Void = {}) {
         NSAnimationContext.runAnimationGroup { context in
             context.duration = duration(seconds)
-            context.timingFunction = CAMediaTimingFunction(controlPoints: 0.2, 0, 0, 1)
+            context.timingFunction = CAMediaTimingFunction(controlPoints: 0.3, 0, 0.2, 1)
             changes()
         } completionHandler: {
             MainActor.assumeIsolated(finish)
@@ -69,8 +69,8 @@ final class PreviewPanel {
     /// Long enough to move the pointer from the button to the cards.
     private static let closeDelay = Duration.milliseconds(250)
     private static let gap: CGFloat = 8
-    /// How far the panel rises as it opens.
-    private static let rise: CGFloat = 10
+    /// How far the panel rises as it opens, and drops as it goes.
+    private static let rise: CGFloat = 16
     private static let slide: CGFloat = 40
 
     private let model = PreviewModel()
@@ -150,8 +150,9 @@ final class PreviewPanel {
             panel.alphaValue = 0
             panel.setFrame(frame.offsetBy(dx: 0, dy: -Self.rise), display: true)
         } else if !isOpen {
-            // Still fading out, perhaps above another button.
-            PreviewMotion.run(0) { panel.animator().setFrame(frame.offsetBy(dx: 0, dy: -Self.rise), display: true) }
+            // Still on its way out, perhaps above another button. It turns back from the height it has reached.
+            let start = NSRect(origin: CGPoint(x: frame.minX, y: panel.frame.minY), size: frame.size)
+            PreviewMotion.run(0) { panel.animator().setFrame(start, display: true) }
         }
         panel.ignoresMouseEvents = false
         panel.orderFrontRegardless()
@@ -165,7 +166,9 @@ final class PreviewPanel {
         guard shown != nil else { return }
         shown = nil
         panel.ignoresMouseEvents = true
+        let end = (target() ?? panel.frame).offsetBy(dx: 0, dy: -Self.rise)
         PreviewMotion.run(PreviewMotion.dismissal) {
+            panel.animator().setFrame(end, display: true)
             panel.animator().alphaValue = 0
         } then: { [weak self, panel] in
             // The previews can have opened again meanwhile.
