@@ -131,6 +131,12 @@ final class ExplorerWindowController: NSWindowController, NSWindowDelegate, NSSp
         split.setPosition(split.bounds.width - width - split.dividerThickness, ofDividerAt: 1)
     }
 
+    func splitView(
+        _ splitView: NSSplitView, effectiveRect proposed: NSRect, forDrawnRect drawn: NSRect, ofDividerAt index: Int
+    ) -> NSRect {
+        Dividers.grabArea(of: drawn)
+    }
+
     func splitViewDidResizeSubviews(_ notification: Notification) {
         // Only a divider that moves has an index, a resized window does not.
         guard let preview, notification.userInfo?["NSSplitViewDividerIndex"] as? Int == 1 else { return }

@@ -5,7 +5,7 @@ import DeskCore
 @MainActor
 final class ExplorerTab {
     let id = UUID()
-    let view = NSSplitView()
+    let view: NSSplitView = PaneSplitView()
     private var panes: [PaneController] = []
     private var activeIndex = 0
 

@@ -35,6 +35,7 @@ final class FolderListView: NSObject, FolderContent, NSTableViewDataSource, NSTa
             if column.key == .size { added.headerCell.alignment = .right }
             table.addTableColumn(added)
         }
+        table.headerView = ColumnHeaderView(frame: table.headerView?.frame ?? .zero)
         table.style = .plain
         table.intercellSpacing = NSSize(width: 12, height: 0)
         table.backgroundColor = ExplorerTheme.content
