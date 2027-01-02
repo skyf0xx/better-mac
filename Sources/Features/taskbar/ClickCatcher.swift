@@ -21,6 +21,9 @@ struct ClickCatcher: NSViewRepresentable {
     }
 
     var click: () -> Void = {}
+    var middleClick: (() -> Void)?
+    /// The main button went down, or came up again.
+    var press: (Bool) -> Void = { _ in }
     var drag: ((Drag) -> Void)?
     var menuPlace = MenuPlace.leftEdge
     var menu: (() -> NSMenu)?
@@ -51,6 +54,7 @@ struct ClickCatcher: NSViewRepresentable {
         override func mouseDown(with event: NSEvent) {
             pressed = event.locationInWindow
             isDragging = false
+            actions.press(true)
         }
 
         override func mouseDragged(with event: NSEvent) {
@@ -79,7 +83,18 @@ struct ClickCatcher: NSViewRepresentable {
             if operation != [] { actions.fileDragged() }
         }
 
+        override func otherMouseDown(with event: NSEvent) {
+            // Taking the press is what brings the release here.
+            if event.buttonNumber != 2 || actions.middleClick == nil { super.otherMouseDown(with: event) }
+        }
+
+        override func otherMouseUp(with event: NSEvent) {
+            guard event.buttonNumber == 2, let middleClick = actions.middleClick else { return super.otherMouseUp(with: event) }
+            if bounds.contains(convert(event.locationInWindow, from: nil)) { middleClick() }
+        }
+
         override func mouseUp(with event: NSEvent) {
+            actions.press(false)
             if isDragging {
                 isDragging = false
                 actions.drag?(.ended)

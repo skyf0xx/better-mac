@@ -25,7 +25,8 @@ final class PeekPanel {
         panel.backgroundColor = NSColor.black.withAlphaComponent(0.45)
         panel.ignoresMouseEvents = true
         panel.hidesOnDeactivate = false
-        panel.animationBehavior = .utilityWindow
+        panel.animationBehavior = .none
+        panel.alphaValue = 0
         window.shadowOpacity = 0.5
         window.shadowRadius = 24
         window.shadowOffset = CGSize(width: 0, height: -8)
@@ -59,9 +60,16 @@ final class PeekPanel {
 
     func hide() {
         waiting?.cancel()
+        guard shown != nil else { return }
         shown = nil
-        panel.orderOut(nil)
-        window.contents = nil
+        PreviewMotion.run(PreviewMotion.dismissal) {
+            panel.animator().alphaValue = 0
+        } then: { [weak self, panel, window] in
+            // Another window can have taken its place meanwhile.
+            guard self?.shown == nil else { return }
+            panel.orderOut(nil)
+            window.contents = nil
+        }
     }
 
     /// Turns a frame measured from the top left of the main display into AppKit's, measured from its bottom left.
@@ -78,6 +86,12 @@ final class PeekPanel {
         }
         let screen = NSScreen.screens.max { covered($0) < covered($1) } ?? main
         panel.setFrame(screen.frame, display: false)
+        if shown != nil {
+            // From one window to the next.
+            let fade = CATransition()
+            fade.duration = PreviewMotion.duration(PreviewMotion.change)
+            panel.contentView?.layer?.add(fade, forKey: kCATransition)
+        }
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         window.contents = taken.picture
@@ -85,5 +99,6 @@ final class PeekPanel {
         CATransaction.commit()
         shown = id
         panel.orderFrontRegardless()
+        PreviewMotion.run(PreviewMotion.change) { panel.animator().alphaValue = 1 }
     }
 }

@@ -122,3 +122,31 @@ struct TaskbarPanelTests {
         #expect(!panel.ignoresMouseEvents)
     }
 }
+
+@MainActor
+struct PreviewPageTests {
+    private let item = TaskbarItemID(bundleID: "app")
+
+    private func cards(_ numbers: [UInt32]) -> [PreviewModel.Card] {
+        numbers.map {
+            PreviewModel.Card(window: TaskbarWindow(id: WindowID($0), item: item, title: "", isMinimised: false), picture: .loading)
+        }
+    }
+
+    @Test func aCardStaysUnderThePointerWhenOneCloses() {
+        let page = PreviewModel.Page(item: item, name: "App", cards: cards([1, 2, 3]))
+        let middle = page.replacing(cards([1, 3]))
+        #expect(middle.lead == 0 && middle.places == 3)
+        let last = page.replacing(cards([1, 2]))
+        #expect(last.lead == 1 && last.places == 3)
+        let lastAgain = last.replacing(cards([1]))
+        #expect(lastAgain.lead == 2 && lastAgain.places == 3)
+    }
+
+    @Test func aNewCardTakesAnEmptyPlaceFirst() {
+        let page = PreviewModel.Page(item: item, name: "App", cards: cards([1, 2])).replacing(cards([1]))
+        let filled = page.replacing(cards([1, 4]))
+        #expect(filled.lead == 0 && filled.places == 2)
+        #expect(filled.replacing(cards([1, 4, 5])).places == 3)
+    }
+}

@@ -2,36 +2,6 @@ import AppKit
 import DeskCore
 import SwiftUI
 
-/// How the previews move. Every part of one change uses the same time and curve, so the cards stay in step with the panel.
-@MainActor
-enum PreviewMotion {
-    static let change = 0.35
-    static let dismissal = 0.25
-    /// Above 1, everything plays slower. Only the playground changes it.
-    static var slowdown = 1.0
-
-    static func duration(_ seconds: Double) -> Double {
-        NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? 0 : seconds * slowdown
-    }
-
-    /// For the cards.
-    static var animation: Animation? {
-        let time = duration(change)
-        return time > 0 ? .timingCurve(0.3, 0, 0.2, 1, duration: time) : nil
-    }
-
-    /// For the panel.
-    static func run(_ seconds: Double, _ changes: () -> Void, then finish: @escaping @MainActor () -> Void = {}) {
-        NSAnimationContext.runAnimationGroup { context in
-            context.duration = duration(seconds)
-            context.timingFunction = CAMediaTimingFunction(controlPoints: 0.3, 0, 0.2, 1)
-            changes()
-        } completionHandler: {
-            MainActor.assumeIsolated(finish)
-        }
-    }
-}
-
 @MainActor
 @Observable
 final class PreviewModel {
@@ -45,6 +15,7 @@ final class PreviewModel {
 
     struct Card: Identifiable {
         let window: TaskbarWindow
+        var isActive = false
         var picture: Picture
 
         var id: WindowID { window.id }
@@ -55,6 +26,29 @@ final class PreviewModel {
         let item: TaskbarItemID
         let name: String
         var cards: [Card]
+        /// Empty places before the first card.
+        var lead = 0
+        /// All places, empty ones included.
+        var places: Int
+
+        init(item: TaskbarItemID, name: String, cards: [Card]) {
+            self.item = item
+            self.name = name
+            self.cards = cards
+            places = cards.count
+        }
+
+        /// Keeps the size of the page when cards go, so the pointer stays on a close button: the cards after a closed one
+        /// move up to its place, or else the cards before it do.
+        func replacing(_ new: [Card]) -> Page {
+            let open = Set(new.map(\.id))
+            var page = self
+            page.cards = new
+            page.lead += cards.reversed().prefix { !open.contains($0.id) }.count
+            page.places = max(places, new.count)
+            page.lead = min(page.lead, page.places - new.count)
+            return page
+        }
     }
 
     var page: Page?
@@ -87,6 +81,9 @@ final class PreviewPanel {
     private var anchor: CGFloat = 0
     var barHeight = TaskbarSize.standard.barHeight
     private var timer: Task<Void, Never>?
+    /// Cards that are sliding to a new place must not take a click meant for the one before.
+    private var settled = ContinuousClock.now
+    var isPointerInside = false
 
     init(
         picture: @escaping (TaskbarWindow) async -> CGImage?,
@@ -96,7 +93,7 @@ final class PreviewPanel {
         self.picture = picture
         peek = PeekPanel(shot: fullSize)
         panel = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
-        host = NSHostingView(rootView: PreviewView(model: model, choose: choose, close: close))
+        host = NSHostingView(rootView: PreviewView(model: model))
         // The panel sets the size. The cards would otherwise hold it open while it shrinks.
         host.sizingOptions = []
         panel.level = NSWindow.Level(rawValue: TaskbarPanel.stackLevel.rawValue + 1)
@@ -107,7 +104,16 @@ final class PreviewPanel {
         panel.hidesOnDeactivate = false
         panel.animationBehavior = .none
         panel.contentView = host
+        host.rootView.choose = { [weak self] in
+            guard let self, settled <= .now else { return }
+            choose($0)
+        }
+        host.rootView.close = { [model] id in
+            // A card on its way out is already closed.
+            if model.page?.cards.contains(where: { $0.id == id }) == true { close(id) }
+        }
         host.rootView.hover = { [weak self] inside in
+            self?.isPointerInside = inside
             if inside { self?.timer?.cancel() } else { self?.pointerLeft() }
         }
         host.rootView.peek = { [peek] window, inside in
@@ -118,7 +124,7 @@ final class PreviewPanel {
     /// Opens after a pause, or at once when another button's previews are already open.
     func pointerEntered(_ item: TaskbarItem, name: String, above anchor: CGFloat) {
         timer?.cancel()
-        guard shown != item.id else { return }
+        guard shown != item.id else { return closeGaps() }
         guard shown == nil else { return show(item, name: name, above: anchor) }
         timer = Task { [weak self] in
             try? await Task.sleep(for: Self.openDelay)
@@ -165,6 +171,7 @@ final class PreviewPanel {
         peek.hide()
         guard shown != nil else { return }
         shown = nil
+        isPointerInside = false
         panel.ignoresMouseEvents = true
         let end = (target() ?? panel.frame).offsetBy(dx: 0, dy: -Self.rise)
         PreviewMotion.run(PreviewMotion.dismissal) {
@@ -184,16 +191,34 @@ final class PreviewPanel {
         pictures = pictures.filter { open.contains($0.key) }
         guard let shown, let page = model.page else { return }
         guard let item = items.first(where: { $0.id == shown }), !item.windows.isEmpty else { return hide() }
-        guard item.windows != page.cards.map(\.window) else { return }
+        let new = cards(of: item)
+        guard item.windows != page.cards.map(\.window) || new.map(\.isActive) != page.cards.map(\.isActive) else { return }
         if let peeked = peek.shown, !open.contains(peeked) { peek.hide() }
-        withAnimation(PreviewMotion.animation) { setPage(item, name: page.name) }
+        if new.count < page.cards.count { settled = .now + .seconds(PreviewMotion.duration(PreviewMotion.change)) }
+        withAnimation(PreviewMotion.animation) {
+            model.page = isPointerInside ? page.replacing(new) : PreviewModel.Page(item: item.id, name: page.name, cards: new)
+        }
         place()
         loadPictures(of: item.windows)
     }
 
+    /// Fits the panel to its cards again, once the pointer no longer needs them to hold still.
+    private func closeGaps() {
+        guard let page = model.page, page.places != page.cards.count else { return }
+        withAnimation(PreviewMotion.animation) {
+            model.page = PreviewModel.Page(item: page.item, name: page.name, cards: page.cards)
+        }
+        place()
+    }
+
     private func setPage(_ item: TaskbarItem, name: String) {
-        let cards = item.windows.map { PreviewModel.Card(window: $0, picture: pictures[$0.id] ?? .loading) }
-        model.page = PreviewModel.Page(item: item.id, name: name, cards: cards)
+        model.page = PreviewModel.Page(item: item.id, name: name, cards: cards(of: item))
+    }
+
+    private func cards(of item: TaskbarItem) -> [PreviewModel.Card] {
+        item.windows.map {
+            PreviewModel.Card(window: $0, isActive: $0.id == item.activeWindow, picture: pictures[$0.id] ?? .loading)
+        }
     }
 
     private func loadPictures(of windows: [TaskbarWindow]) {
@@ -224,139 +249,5 @@ final class PreviewPanel {
         let size = ruler.fittingSize
         let x = min(max(screen.frame.minX + anchor - size.width / 2, screen.frame.minX + Self.gap), screen.frame.maxX - size.width - Self.gap)
         return NSRect(x: x.rounded(), y: screen.frame.minY + barHeight + Self.gap, width: size.width, height: size.height)
-    }
-}
-
-/// Fills the panel with glass and keeps the page in the middle of it, whatever size the panel has on the way.
-struct PreviewView: View {
-    let model: PreviewModel
-    let choose: (WindowID) -> Void
-    let close: (WindowID) -> Void
-    var hover: (Bool) -> Void = { _ in }
-    /// The pointer came onto a card, or left it.
-    var peek: (TaskbarWindow, Bool) -> Void = { _, _ in }
-
-    var body: some View {
-        ZStack(alignment: .bottom) {
-            if let page = model.page {
-                PreviewPageView(page: page, choose: choose, close: close, peek: peek)
-                    .id(page.item)
-                    .transition(.asymmetric(insertion: .offset(x: model.entry).combined(with: .opacity), removal: .opacity))
-            }
-        }
-        .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .bottom)
-        .clipShape(.rect(cornerRadius: 16))
-        .glassEffect(.regular, in: .rect(cornerRadius: 16))
-        .onHoverAlways(hover)
-    }
-}
-
-struct PreviewPageView: View {
-    let page: PreviewModel.Page
-    var choose: (WindowID) -> Void = { _ in }
-    var close: (WindowID) -> Void = { _ in }
-    var peek: (TaskbarWindow, Bool) -> Void = { _, _ in }
-
-    var body: some View {
-        CardGrid {
-            ForEach(page.cards) { card in
-                PreviewCard(
-                    card: card, name: page.name, choose: { choose(card.id) }, close: { close(card.id) },
-                    peek: { peek(card.window, $0) }
-                )
-                .transition(.scale(scale: 0.8).combined(with: .opacity))
-            }
-        }
-        .padding(8)
-        .fixedSize()
-    }
-}
-
-/// Rows of cards. Unlike a lazy grid, it knows its exact size before it is on screen.
-private struct CardGrid: Layout {
-    /// Windows beyond one row wrap, so an app with many stays on screen.
-    private static let perRow = 6
-    private static let spacing: CGFloat = 6
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let frames = frames(subviews)
-        return CGSize(width: frames.map(\.maxX).max() ?? 0, height: frames.map(\.maxY).max() ?? 0)
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        for (card, frame) in zip(subviews, frames(subviews)) {
-            card.place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY), proposal: .unspecified)
-        }
-    }
-
-    private func frames(_ cards: Subviews) -> [CGRect] {
-        var frames: [CGRect] = []
-        var corner = CGPoint.zero, rowHeight: CGFloat = 0
-        for (index, card) in cards.enumerated() {
-            if index > 0, index.isMultiple(of: Self.perRow) {
-                corner = CGPoint(x: 0, y: corner.y + rowHeight + Self.spacing)
-                rowHeight = 0
-            }
-            let size = card.sizeThatFits(.unspecified)
-            frames.append(CGRect(origin: corner, size: size))
-            corner.x += size.width + Self.spacing
-            rowHeight = max(rowHeight, size.height)
-        }
-        return frames
-    }
-}
-
-private struct PreviewCard: View {
-    let card: PreviewModel.Card
-    let name: String
-    let choose: () -> Void
-    let close: () -> Void
-    let peek: (Bool) -> Void
-    @State private var isHovered = false
-    @State private var isCloseHovered = false
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(card.window.title.isEmpty ? name : card.window.title)
-                .font(.system(size: 12, weight: .medium)).lineLimit(1).truncationMode(.tail)
-                .padding(.trailing, 28)
-                .frame(height: 24)
-            switch card.picture {
-            case .loading: Color.clear.frame(width: 188, height: 118)
-            case .missing: EmptyView()
-            case .ready(let picture):
-                Image(decorative: picture, scale: 2).resizable().scaledToFit()
-                    .frame(width: 188, height: 118).clipShape(RoundedRectangle(cornerRadius: 4))
-            }
-        }
-        .padding(8)
-        .frame(width: 204, alignment: .leading)
-        .background(ButtonHighlight(level: isHovered ? .strong : .none))
-        .onHoverAlways {
-            isHovered = $0
-            peek($0)
-        }
-        // Both click areas are separate views, so the close button never also chooses the window.
-        .overlay { ClickCatcher(click: choose) }
-        .accessibilityElement()
-        .accessibilityLabel(card.window.title.isEmpty ? name : card.window.title)
-        .accessibilityAddTraits(.isButton)
-        .accessibilityAction(.default, choose)
-        .overlay(alignment: .topTrailing) { closeButton.padding(8) }
-    }
-
-    private var closeButton: some View {
-        Image(systemName: "xmark")
-            .font(.system(size: 10, weight: .bold))
-            .frame(width: 24, height: 24)
-            .background(RoundedRectangle(cornerRadius: 5).fill(.red.opacity(isCloseHovered ? 0.85 : 0)))
-            .foregroundStyle(isCloseHovered ? .white : .primary)
-            .overlay { ClickCatcher(click: close) }
-            .onHoverAlways { isCloseHovered = $0 }
-            .opacity(isHovered ? 1 : 0)
-            .accessibilityElement()
-            .accessibilityLabel("Close window")
-            .accessibilityAddTraits(.isButton)
-            .accessibilityAction(.default, close)
     }
 }
