@@ -104,7 +104,10 @@ private struct PreviewCard: View {
         }
         .padding(8)
         .frame(width: 204, alignment: .leading)
-        .background(ButtonHighlight(level: isHovered ? .strong : card.isActive ? .active : .none))
+        .background(ButtonHighlight(level: isHovered || card.isActive ? .strong : .none))
+        .overlay(alignment: .bottom) {
+            if card.isActive { Capsule().fill(.tint).frame(height: 3).padding(.horizontal, 8).padding(.bottom, 2) }
+        }
         .onHoverAlways(followsLayout: true) {
             isHovered = $0
             peek($0)
