@@ -216,8 +216,10 @@ final class PreviewPanel {
     }
 
     private func cards(of item: TaskbarItem) -> [PreviewModel.Card] {
-        item.windows.map {
-            PreviewModel.Card(window: $0, isActive: $0.id == item.activeWindow, picture: pictures[$0.id] ?? .loading)
+        // A lone window has nothing to be told apart from, so it is not marked.
+        let marked = item.windows.count > 1 ? item.activeWindow : nil
+        return item.windows.map {
+            PreviewModel.Card(window: $0, isActive: $0.id == marked, picture: pictures[$0.id] ?? .loading)
         }
     }
 
