@@ -36,7 +36,8 @@ public enum WindowServer {
         let assigned = numbers.filter { isAssigned($0, to: everySpace) }
         let reported: [AXUIElement]? = AccessibilityElement.app(pid).value(kAXWindowsAttribute)
         guard let reported else { return Set(assigned.map(WindowID.init)) }
-        let elsewhere = assigned.filter { !isAssigned($0, to: currentSpaces) }.map(WindowID.init)
+        let showing = showingSpaces()
+        let elsewhere = assigned.filter { !isShowing($0, on: showing) }.map(WindowID.init)
         return Set(elsewhere).union(reported.compactMap { id(of: AccessibilityElement($0)) })
     }
 
@@ -52,7 +53,23 @@ public enum WindowServer {
     }
 
     static func isAssigned(_ number: CGWindowID, to spaces: Int32) -> Bool {
-        let found = CGSCopySpacesForWindows(CGSMainConnectionID(), spaces, [number] as CFArray)?.takeRetainedValue()
-        return found.map { CFArrayGetCount($0) > 0 } ?? false
+        !self.spaces(of: number, matching: spaces).isEmpty
+    }
+
+    /// The Space that each display is showing.
+    static func showingSpaces(_ displays: [[String: Any]] = FullScreenSpace.displays()) -> Set<UInt64> {
+        Set(displays.compactMap { (($0["Current Space"] as? [String: Any])?["id64"] as? NSNumber)?.uint64Value })
+    }
+
+    /// While the user switches Spaces or uses Mission Control, the window server counts windows of other Spaces as current,
+    /// before their apps list them. The Space each display is showing stays right.
+    static func isShowing(_ number: CGWindowID, on showing: Set<UInt64>) -> Bool {
+        guard !showing.isEmpty else { return isAssigned(number, to: currentSpaces) }
+        return spaces(of: number, matching: everySpace).contains(where: showing.contains)
+    }
+
+    private static func spaces(of number: CGWindowID, matching mask: Int32) -> [UInt64] {
+        let found = CGSCopySpacesForWindows(CGSMainConnectionID(), mask, [number] as CFArray)?.takeRetainedValue()
+        return (found as? [NSNumber] ?? []).map(\.uint64Value)
     }
 }

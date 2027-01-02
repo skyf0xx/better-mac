@@ -93,3 +93,14 @@ struct LiveWindowTests {
         #expect(WindowServer.windows(of: fixture.pid).isEmpty, "a closed window kept in memory is not counted")
     }
 }
+
+@MainActor
+struct ShowingSpacesTests {
+    @Test func takesTheSpaceEachDisplayShows() {
+        let displays: [[String: Any]] = [
+            ["Current Space": ["id64": NSNumber(value: 5)], "Spaces": [["id64": NSNumber(value: 4)]]],
+            ["Current Space": ["id64": NSNumber(value: 9)]],
+        ]
+        #expect(WindowServer.showingSpaces(displays) == [5, 9])
+    }
+}

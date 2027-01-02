@@ -283,6 +283,7 @@ public final class WindowCatalog {
     private static func serverWindows(of pid: pid_t) -> (current: Set<WindowID>, elsewhere: Set<WindowID>) {
         let list = CGWindowListCopyWindowInfo([.optionAll, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
         var current: Set<WindowID> = [], elsewhere: Set<WindowID> = []
+        let showing = WindowServer.showingSpaces()
         for info in list {
             guard info[kCGWindowOwnerPID as String] as? pid_t == pid, info[kCGWindowLayer as String] as? Int == 0,
                   info[kCGWindowAlpha as String] as? Double ?? 0 > 0,
@@ -290,7 +291,7 @@ public final class WindowCatalog {
                   let bounds = info[kCGWindowBounds as String] as? NSDictionary,
                   let frame = CGRect(dictionaryRepresentation: bounds),
                   frame.width >= smallestWindow.width, frame.height >= smallestWindow.height else { continue }
-            if WindowServer.isAssigned(number, to: WindowServer.currentSpaces) {
+            if WindowServer.isShowing(number, on: showing) {
                 current.insert(WindowID(number))
             } else if WindowServer.isAssigned(number, to: WindowServer.everySpace) {
                 elsewhere.insert(WindowID(number))
