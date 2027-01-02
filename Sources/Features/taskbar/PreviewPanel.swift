@@ -23,6 +23,8 @@ final class PreviewPanel {
     /// Long enough to move the pointer from the button to the cards.
     private static let closeDelay = Duration.milliseconds(250)
     private static let gap: CGFloat = 8
+    /// How long a closed window's card, or the last of them with its panel, takes to go.
+    private static let removal = 0.18
 
     private let model = PreviewModel()
     private let panel: NSPanel
@@ -34,6 +36,8 @@ final class PreviewPanel {
     private var anchor: CGFloat = 0
     var barHeight = TaskbarSize.standard.barHeight
     private var timer: Task<Void, Never>?
+    /// The panel keeps its size while a card leaves, so the card is not cut off.
+    private var isRemoving = false
 
     init(
         picture: @escaping (TaskbarWindow) async -> CGImage?,
@@ -86,7 +90,9 @@ final class PreviewPanel {
         shown = item.id
         self.anchor = anchor
         model.name = name
+        isRemoving = false
         fill(item.windows)
+        panel.alphaValue = 1
         panel.orderFrontRegardless()
     }
 
@@ -100,15 +106,44 @@ final class PreviewPanel {
     /// Follows windows that open or close while the previews are showing.
     func update(items: [TaskbarItem]) {
         guard let shown else { return }
-        guard let item = items.first(where: { $0.id == shown }), !item.windows.isEmpty else { return hide() }
-        if item.windows != model.cards.map(\.window) { fill(item.windows) }
+        guard let item = items.first(where: { $0.id == shown }), !item.windows.isEmpty else { return fadeOut() }
+        guard item.windows != model.cards.map(\.window) else { return }
+        let open = Set(item.windows.map(\.id))
+        fill(item.windows, removing: model.cards.contains { !open.contains($0.id) })
     }
 
-    private func fill(_ windows: [TaskbarWindow]) {
+    /// Hides after the last window closes.
+    private func fadeOut() {
+        timer?.cancel()
+        shown = nil
+        peek.hide()
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = Self.removal
+            panel.animator().alphaValue = 0
+        } completionHandler: { [weak self] in
+            // The previews can have opened again meanwhile.
+            MainActor.assumeIsolated {
+                if self?.shown == nil { self?.panel.orderOut(nil) }
+            }
+        }
+    }
+
+    private func fill(_ windows: [TaskbarWindow], removing: Bool = false) {
         let known = Dictionary(uniqueKeysWithValues: model.cards.map { ($0.id, $0.picture) })
         if let peeked = peek.shown, !windows.contains(where: { $0.id == peeked }) { peek.hide() }
-        model.cards = windows.map { PreviewModel.Card(window: $0, picture: known[$0.id] ?? nil) }
-        place()
+        let cards = windows.map { PreviewModel.Card(window: $0, picture: known[$0.id] ?? nil) }
+        if removing {
+            isRemoving = true
+            withAnimation(.easeOut(duration: Self.removal)) {
+                model.cards = cards
+            } completion: { [weak self] in
+                self?.isRemoving = false
+                if self?.shown != nil { self?.place() }
+            }
+        } else {
+            model.cards = cards
+            place()
+        }
         for window in windows {
             Task {
                 let image = await picture(window)
@@ -120,7 +155,7 @@ final class PreviewPanel {
     }
 
     private func place() {
-        guard let screen = NSScreen.screens.first else { return }
+        guard !isRemoving, let screen = NSScreen.screens.first else { return }
         host.layoutSubtreeIfNeeded()
         let size = host.fittingSize
         let x = min(max(screen.frame.minX + anchor - size.width / 2, screen.frame.minX + Self.gap), screen.frame.maxX - size.width - Self.gap)
@@ -147,6 +182,7 @@ struct PreviewView: View {
                     card: card, name: model.name, choose: { choose(card.id) }, close: { close(card.id) },
                     peek: { peek(card.window, $0) }
                 )
+                .transition(.asymmetric(insertion: .identity, removal: .scale(scale: 0.8).combined(with: .opacity)))
             }
         }
         .padding(8)
