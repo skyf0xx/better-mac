@@ -17,3 +17,10 @@ let package = Package(
         .testTarget(name: "FeaturesTests", dependencies: ["DeskFeatures"]),
     ]
 )
+
+// A developer tool that releases must not contain. scripts/playground.sh asks for it.
+if Context.environment["PREVIEW_PLAYGROUND"] != nil {
+    package.targets.append(
+        .executableTarget(name: "PreviewPlayground", dependencies: ["DeskFeatures", "DeskCore"], path: "Probes/taskbar/playground")
+    )
+}
